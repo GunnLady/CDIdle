@@ -751,14 +751,15 @@ test("keeps dodge, critical, KO, result and reduced motion tied to the authorita
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&step=3");
   const scene = page.getByTestId("dungeon-combat-scene");
   await expect(scene.locator("[data-testid='dungeon-combat-actor'][data-active='true']")).toHaveAttribute("data-team", "enemies");
-  await expect(page.getByTestId("dungeon-combat-effect")).toHaveText("Esquive");
+  await expect(page.getByTestId("dungeon-combat-effect").locator("[data-effect-value]")).toHaveText("Esquive");
   expect(await scene.locator("[data-testid='dungeon-combat-actor'][data-active='true']").evaluate((element) => (
     getComputedStyle(element).getPropertyValue("--actor-aura-solid").trim()
   ))).toBe("#f05252");
 
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&step=4");
   await expect(page.getByTestId("dungeon-combat-effect")).toHaveAttribute("data-kind", "critical");
-  await expect(page.getByTestId("dungeon-combat-effect")).toHaveText("−10");
+  await expect(page.getByTestId("dungeon-combat-effect").locator("[data-effect-value]")).toHaveText("−10");
+  await expect(page.getByTestId("dungeon-combat-effect")).toHaveAccessibleName(/^Critique −10, /);
   await expect(scene.locator("[data-testid='dungeon-combat-actor'][data-state='ko']")).toHaveAttribute("data-team", "enemies");
 
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&step=5");
@@ -800,39 +801,27 @@ for (const width of [1024, 1280, 1440] as const) {
     await expect(restScene.getByTestId("dungeon-combat-actor")).toHaveCount(4);
     await expect(restScene.getByTestId("dungeon-combat-effect")).toHaveCount(10);
     await expect(restScene.getByText("Réanimé", { exact: true })).toHaveCount(2);
-    await expect(restScene.getByText("PV +16 · 16/80", { exact: true })).toHaveAttribute("data-kind", "recovery-health");
-    await expect(restScene.getByText("PM +4 · 4/20", { exact: true })).toHaveAttribute("data-kind", "recovery-mana");
-    await expect(restScene.getByText("PV +18 · 18/90", { exact: true })).toHaveAttribute("data-kind", "recovery-health");
-    await expect(restScene.getByText("PM +4 · 6/18", { exact: true })).toHaveAttribute("data-kind", "recovery-mana");
-    const restoredTarget = await restScene.getByText("PV +16 · 16/80", { exact: true }).getAttribute("data-target-actor-id");
+    await expect(restScene.getByLabel(/^PV \+16 · 16\/80, /)).toHaveAttribute("data-kind", "recovery-health");
+    await expect(restScene.getByLabel(/^PM \+4 · 4\/20, /)).toHaveAttribute("data-kind", "recovery-mana");
+    await expect(restScene.getByLabel(/^PV \+18 · 18\/90, /)).toHaveAttribute("data-kind", "recovery-health");
+    await expect(restScene.getByLabel(/^PM \+4 · 6\/18, /)).toHaveAttribute("data-kind", "recovery-mana");
+    await expect(restScene.getByLabel(/^PV \+16 · 16\/80, /)).toHaveText("+16");
+    await expect(restScene.getByLabel(/^PM \+4 · 4\/20, /)).toHaveText("+4");
+    const restoredTarget = await restScene.getByLabel(/^PV \+16 · 16\/80, /).getAttribute("data-target-actor-id");
     expect(restoredTarget).not.toBeNull();
-    const sequentialEffects = restScene.locator(`[data-target-actor-id='${restoredTarget}']`);
+    const sequentialEffects = restScene.locator(`[data-testid='dungeon-combat-effect'][data-target-actor-id='${restoredTarget}']`);
     await expect(sequentialEffects).toHaveCount(3);
-    expect(await sequentialEffects.evaluateAll((effects) => effects.map((effect) => getComputedStyle(effect).animationDelay))).toEqual([
+    // Mana is portalled below the gauges, so DOM order is not chronological.
+    expect(await sequentialEffects.evaluateAll((effects) => effects
+      .map((effect) => getComputedStyle(effect).animationDelay).sort((a, b) => parseFloat(a) - parseFloat(b)))).toEqual([
       "0s",
-      "0.6s",
       "1.2s",
+      "2.4s",
     ]);
     expect(new Set(await sequentialEffects.evaluateAll((effects) => effects.map((effect) => getComputedStyle(effect).whiteSpace)))).toEqual(new Set(["nowrap"]));
-    const cascade = await sequentialEffects.evaluateAll((effects) => {
-      for (const effect of effects.slice(0, 2)) {
-        const animation = effect.getAnimations()[0];
-        animation?.pause();
-        if (animation) animation.currentTime = 750;
-      }
-      const first = effects[0]?.getBoundingClientRect();
-      const second = effects[1]?.getBoundingClientRect();
-      return {
-        firstBottom: first?.bottom ?? 0,
-        firstHeight: first?.height ?? 0,
-        firstOpacity: Number(getComputedStyle(effects[0]!).opacity),
-        secondOpacity: Number(getComputedStyle(effects[1]!).opacity),
-        secondTop: second?.top ?? 0,
-      };
-    });
-    expect(cascade.firstOpacity).toBeGreaterThan(0.4);
-    expect(cascade.secondOpacity).toBeGreaterThan(0.4);
-    expect(cascade.firstBottom - cascade.secondTop).toBeLessThanOrEqual(cascade.firstHeight * 0.25);
+    // Shortened result labels finish before the next resource announcement.
+    expect(new Set(await sequentialEffects.evaluateAll((effects) => effects
+      .map((effect) => getComputedStyle(effect).animationDuration)))).toEqual(new Set(["0.8s"]));
     await expectNonCombatSceneComposed(page, "rest-camp-v2", [1.6, 2.1]);
   });
 }

@@ -36,7 +36,9 @@ export interface DungeonPageProps {
   onToggleAutoExplore: () => void;
   activeEncounter: CanonicalActiveDungeonEncounter | null;
   encounterHistory: CanonicalDungeonEncounterRecord[];
-  encounterPlayback: { encounterId: string; visibleCount: number; complete: boolean } | null;
+  encounterPlayback: { encounterId: string; visibleCount: number; complete: boolean; speed?: 1 | 2 } | null;
+  playbackSpeed?: 1 | 2;
+  onChangePlaybackSpeed?: (speed: 1 | 2) => void;
   isExploring: boolean;
   onExplore: () => void;
   onChangeFloor: (direction: "prev" | "next") => void;
@@ -118,7 +120,7 @@ export default function DungeonPage(props: DungeonPageProps) {
     <DungeonFarmVocationNotice heroNames={farmVocations} />
     <DungeonProgressControls view={progress} journey={journey} autoExplore={props.autoExplore} canMutate={props.canMutate && !checkpointPending} encounterActive={Boolean(props.activeEncounter)} activeHeroCount={activeHeroCount} resetConfirming={resetConfirming} onChangeFloor={props.onChangeFloor} onToggleAutoExplore={props.onToggleAutoExplore} onRetreatParty={props.onRetreatParty} onResetLevel={handleReset} onResume={props.onResume} onSelectFarmZone={props.onSelectFarmZone} />
     <div className="grid grid-cols-1 items-start gap-4">
-      <CurrentEncounterPanel view={encounter} canMutate={props.canMutate && !checkpointPending && !journey.halted && !journey.awaitingFarmSelection} activeHeroCount={activeHeroCount} isExploring={props.isExploring} animationsEnabled={animationsEnabled} animationsRunning={animationsRunning} onExplore={props.onExplore} onToggleAnimations={toggleAnimations} />
+      <CurrentEncounterPanel view={encounter} canMutate={props.canMutate && !checkpointPending && !journey.halted && !journey.awaitingFarmSelection} activeHeroCount={activeHeroCount} isExploring={props.isExploring} animationsEnabled={animationsEnabled} animationsRunning={animationsRunning} onExplore={props.onExplore} onToggleAnimations={toggleAnimations} playbackSpeed={props.playbackSpeed} actionSpeed={props.encounterPlayback?.speed} onChangePlaybackSpeed={props.onChangePlaybackSpeed} />
       <DungeonPartyWorkspace party={party.party} reserves={party.reserves} selectedHeroId={resolvedSelectedId} selectedHero={selectedHeroView} equipment={equipment} skills={skills} canMutate={props.canMutate && !props.activeEncounter && props.dungeonProgress.expedition.phase === "preparing"} onSelectHero={setSelectedHeroId} onToggleHeroActive={props.onToggleHeroActive} />
     </div>
     <DungeonHistoryPanel view={history} onClearBattleLogs={props.onClearBattleLogs} />

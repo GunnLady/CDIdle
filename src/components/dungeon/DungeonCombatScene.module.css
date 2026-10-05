@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Grenze";
+  src: url("/assets/fonts/grenze/Grenze.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 .scene {
   container-name: dungeon-combat;
   container-type: inline-size;
@@ -21,6 +29,40 @@
   box-shadow: inset 0 0 2.5rem rgb(0 0 0 / 32%);
 }
 
+.skillName {
+  position: absolute;
+  z-index: 45;
+  bottom: calc(100% + 2.2rem);
+  left: 50%;
+  width: max-content;
+  max-width: 11rem;
+  padding: 0.3rem 0.75rem;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px #141211;
+  text-shadow: 0 2px 2px rgb(0 0 0 / 75%);
+  color: #fff0c7;
+  font-family: "Grenze", serif;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: skill-name var(--effect-duration) ease-out both;
+}
+
+@keyframes skill-name {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.scene[data-animations="disabled"] .skillName { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .skillName { animation: none; }
+}
+
 .stage::after {
   position: absolute;
   z-index: 0;
@@ -34,6 +76,8 @@
 }
 
 .actor {
+  --actor-visual-height: clamp(5.5rem, 15cqi, 9.2rem);
+  --actor-visual-width: clamp(4.8rem, 11.5cqi, 7.2rem);
   --team-direction: 1;
   --actor-aura-solid: #ffd36d;
   --actor-aura-glow: rgb(255 191 58 / 68%);
@@ -41,7 +85,7 @@
   z-index: calc(10 + var(--actor-layer));
   left: var(--actor-x);
   top: var(--actor-y);
-  width: clamp(4.8rem, 11.5cqi, 7.2rem);
+  width: var(--actor-visual-width);
   margin: 0;
   list-style: none;
   transform: translate(-50%, -72%) scale(var(--actor-scale));
@@ -89,9 +133,30 @@
   transform-origin: 50% 82%;
 }
 
+/* Each hit owns its flash so a later critical cannot color an earlier hit.
+   Durations stay brief in real time; only their impact delays follow speed. */
+.hitFlash {
+  position: relative;
+  width: 100%;
+  animation: hit-flash 70ms ease-out;
+}
+.hitFlash[data-hit-flash="critical"] { animation: critical-flash 120ms ease-out; }
+@keyframes hit-flash {
+  0%, 25% { filter: brightness(1.5) saturate(0.9); }
+  100% { filter: none; }
+}
+@keyframes critical-flash {
+  0%, 45% {
+    filter: brightness(1.9) sepia(1) saturate(3)
+      drop-shadow(1px 0 0 #ffd15c) drop-shadow(-1px 0 0 #ffd15c)
+      drop-shadow(0 0 0.25rem #ffb52e);
+  }
+  100% { filter: none; }
+}
+
 .visualShell {
   display: grid;
-  height: clamp(5.5rem, 15cqi, 9.2rem);
+  height: var(--actor-visual-height);
   place-items: end center;
 }
 
@@ -118,7 +183,7 @@
 
 .actor[data-active="true"] .sprite,
 .actor[data-active="true"] .visualShell > span {
-  animation: active-actor-outline 400ms ease-out both;
+  animation: active-actor-outline calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
 .visualShell > span {
@@ -190,12 +255,27 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #8d1d29, #dc3e43);
-  transition: width 180ms ease-out;
+  transition: width calc(180ms * var(--timing-scale, 1)) ease-out;
   transition-delay: var(--resource-delay, 0ms);
 }
 
 .vitalBar[data-resource="mana"] > span {
   background: linear-gradient(90deg, #22549b, #3e9fe0);
+}
+
+.manaRow {
+  position: relative;
+  width: 100%;
+}
+
+.manaRow .vitalBar { margin-inline: auto; }
+
+.manaOverlay {
+  position: absolute;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
 .unknownVital {
@@ -213,11 +293,140 @@
 }
 
 .motionLayer[data-motion="enter"] {
-  animation: actor-enter 400ms cubic-bezier(0.18, 0.85, 0.34, 1) both;
+  animation: actor-enter calc(400ms * var(--timing-scale, 1)) cubic-bezier(0.18, 0.85, 0.34, 1) both;
 }
 
 .motionLayer[data-motion="melee"] {
   animation: melee-action var(--combat-contact-duration) cubic-bezier(0.35, 0, 0.3, 1) both;
+}
+
+.motionLayer[data-contact-style] {
+  --contact-recoil: -0.15rem;
+  --contact-advance: 0.8rem;
+  --contact-angle: 2deg;
+  animation: contact-action var(--contact-duration) ease-out both;
+}
+
+.motionLayer[data-contact-style="heavy"] {
+  --contact-advance: 1rem;
+  --contact-angle: 3deg;
+}
+
+.motionLayer[data-contact-style="thrust"] {
+  --contact-angle: 0deg;
+  --contact-advance: 1.1rem;
+}
+
+.motionLayer[data-contact-pace="heavy"] { animation-name: contact-heavy; }
+.motionLayer[data-contact-pace="quick"] { animation-name: contact-quick; }
+.motionLayer[data-contact-pace="double"] { animation-name: contact-first; }
+.motionLayer[data-contact-pace="double"][data-contact-count="2"] { animation-name: contact-double; }
+
+.reactionLayer[data-contact-reaction][data-reaction] {
+  animation: contact-reception var(--contact-reaction-duration) ease-out var(--contact-reaction-delay) both;
+}
+.reactionLayer[data-contact-reaction][data-reaction] { animation-iteration-count: var(--contact-reaction-count, 1); }
+.reactionLayer[data-contact-reaction][data-reaction="dodge"] { animation-name: contact-dodge; }
+
+.contactMark {
+  --slash-duration: 350ms;
+  --slash-steps: 7;
+  --slash-columns: 800%;
+  --slash-art: url('/assets/dungeon/contact-slashes/horizontal.svg');
+  position: absolute;
+  pointer-events: none;
+  z-index: 35;
+  left: var(--contact-target-x, 50%);
+  top: var(--contact-target-y, calc(var(--actor-visual-height) * 0.35));
+  width: 7.4rem;
+  aspect-ratio: 788 / 348;
+  /* The target-facing edge, not the center, touches the anatomical anchor. */
+  transform: translate(calc(-50% + var(--team-direction) * 50%), -50%) scaleX(calc(-1 * var(--team-direction)));
+  visibility: hidden;
+  animation: contact-mark calc(var(--slash-duration) * var(--timing-scale, 1)) step-end var(--contact-delay) forwards;
+}
+.contactMark::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: var(--slash-art) 0 0 / var(--slash-columns) 100% no-repeat;
+  animation: contact-frames calc(var(--slash-duration) * var(--timing-scale, 1)) steps(var(--slash-steps)) var(--contact-delay) forwards;
+}
+.contactMark[data-contact-style="heavy"] {
+  --slash-duration: 300ms;
+  --slash-steps: 6;
+  --slash-columns: 700%;
+  --slash-art: url('/assets/dungeon/contact-slashes/vertical.svg');
+  width: 4.8rem;
+  aspect-ratio: 698 / 888;
+}
+.contactMark[data-slash-pace="quick"] {
+  --dagger-angle: 0deg;
+  --slash-duration: 300ms;
+  width: 7.4rem;
+  aspect-ratio: 788 / 348;
+}
+/* A shared square keeps both rotated sweeps centered in front of the target. */
+.contactMark[data-slash-pace="double"] {
+  --slash-duration: 300ms;
+  --slash-steps: 6;
+  --slash-columns: 700%;
+  --slash-art: url('/assets/dungeon/contact-slashes/vertical.svg');
+  width: 8rem;
+  aspect-ratio: 1;
+}
+.contactMark[data-slash-pace="double"]::before {
+  inset: 11.25% 19.54%;
+  transform: rotate(-40deg);
+}
+.contactMark[data-slash-pace="double"][data-reverse="true"]::before {
+  transform: rotate(40deg);
+}
+.contactMark[data-contact-style="thrust"][data-slash-pace="normal"] {
+  --dagger-angle: 45deg;
+  --slash-duration: 300ms;
+  width: 5.8rem;
+  aspect-ratio: 1;
+}
+.contactMark[data-contact-style="thrust"][data-slash-pace="normal"]::before,
+.contactMark[data-slash-pace="quick"]::before {
+  position: absolute;
+  content: "";
+  inset: calc(50% - 0.5rem) 0 auto;
+  height: 1rem;
+  background: #ed2034;
+  clip-path: polygon(0 50%, 30% 37%, 72% 24%, 100% 50%, 72% 76%, 30% 63%);
+  transform: rotate(var(--dagger-angle));
+  opacity: 0;
+  animation: dagger-slash calc(var(--slash-duration) * var(--timing-scale, 1)) linear var(--contact-delay) forwards;
+}
+.contactMark[data-slash-pace="quick"]::before {
+  top: calc(50% - 0.65rem);
+  height: 1.3rem;
+}
+@keyframes dagger-slash {
+  0% { opacity: 0; transform: rotate(var(--dagger-angle)) scaleX(0.15); }
+  14%, 80% { opacity: 1; transform: rotate(var(--dagger-angle)) scaleX(1); }
+  100% { opacity: 0; transform: rotate(var(--dagger-angle)) scaleX(1); }
+}
+
+/* Pilot rats are square, bottom-aligned images with transparent padding.
+   Project their head/chest points through the manifest anchor and scale:
+   x = .5 + scale * (pointX - .5),
+   y = (anchorY + scale * (1 - anchorY)) * height - scale * (1 - pointY) * width.
+   Image points: a (.36, .51), b (.36, .44), c (.36, .45).
+   Keep these offsets tied to the corresponding sewers v1 artwork. */
+.actor:has([data-visual-key="undercity:rat-pack:a"]) {
+  --contact-target-x: 38.24%;
+  --contact-target-y: calc(var(--actor-visual-height) * 0.9776 - var(--actor-visual-width) * 0.4116);
+}
+.actor:has([data-visual-key="undercity:rat-pack:b"]) {
+  --contact-target-x: 37.54%;
+  --contact-target-y: calc(var(--actor-visual-height) * 0.9868 - var(--actor-visual-width) * 0.4984);
+}
+.actor:has([data-visual-key="undercity:rat-pack:c"]) {
+  --contact-target-x: 37.26%;
+  --contact-target-y: calc(var(--actor-visual-height) * 0.9883 - var(--actor-visual-width) * 0.5005);
 }
 
 .motionLayer[data-motion="ranged"] {
@@ -236,82 +445,91 @@
 }
 
 .motionLayer[data-motion="focus"] {
-  animation: actor-focus 400ms ease-out both;
+  animation: actor-focus calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
 .reactionLayer[data-reaction="impact"] {
-  animation: actor-impact 400ms ease-out both;
+  animation: actor-impact calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
 .reactionLayer[data-reaction="dodge"] {
-  animation: actor-dodge 400ms ease-out both;
+  animation: actor-dodge calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
 .reactionLayer[data-reaction="ko"] {
-  animation: actor-ko 400ms ease-out both;
+  animation: actor-ko calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
 .effect {
   position: absolute;
   z-index: 40;
-  left: 50%;
-  top: -1rem;
+  left: var(--effect-origin-x, 50%);
+  top: var(--effect-origin-y, calc(-1rem + var(--effect-lane-y, 0rem)));
   width: max-content;
-  min-width: 2.2rem;
-  border: 1px solid rgb(255 225 160 / 46%);
-  border-radius: 999px;
-  background: rgb(20 7 7 / 82%);
-  box-shadow: 0 0.15rem 0.5rem rgb(0 0 0 / 54%);
-  color: #ff9b85;
-  font-family: serif;
-  font-size: clamp(0.72rem, 1.6cqi, 1rem);
-  font-weight: 900;
+  color: #fff1d6;
+  font-family: "Grenze", serif;
+  font-size: clamp(1.6rem, 3.2cqi, 2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #171116;
   line-height: 1;
-  padding: 0.23rem 0.4rem;
   text-align: center;
-  text-shadow: 0 0.08rem 0.12rem #240300;
+  text-shadow: 0 2px 0 #171116, 0 3px 3px rgb(0 0 0 / 65%);
   white-space: nowrap;
-  transform: translateX(-50%);
+  pointer-events: none;
+  transform: var(--effect-rest-transform, translateX(-50%));
   animation: floating-effect var(--effect-duration) ease-out var(--effect-delay) both;
 }
 
 .effect[data-kind="critical"] {
-  border-color: #ffd36d;
-  color: #ffe187;
-  font-size: clamp(0.85rem, 1.9cqi, 1.15rem);
+  color: #ffd15c;
+  font-size: clamp(2rem, 4cqi, 2.5rem);
+}
+
+.effectMarker {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.38em;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  -webkit-text-stroke-width: 2px;
+}
+
+.effectIcon { margin-right: 0.2em; }
+
+.effect[data-kind="dodge"],
+.effect[data-kind="revival"] {
+  font-size: clamp(1rem, 2cqi, 1.25rem);
+  text-transform: uppercase;
 }
 
 .effect[data-kind="dodge"] {
-  background: rgb(4 18 25 / 84%);
   color: #93dcff;
 }
 
 .effect[data-kind="defeat"] {
-  border-color: #f05252;
   color: #ff7d72;
 }
 
 .effect[data-kind="recovery-health"] {
-  background: rgb(35 6 10 / 88%);
-  border-color: #e45d68;
-  color: #ff98a1;
+  color: #9fecaa;
 }
 
-.effect[data-kind="recovery-mana"] {
-  background: rgb(4 17 31 / 88%);
-  border-color: #479ed8;
-  color: #8bd3ff;
-}
-
+.effect[data-kind="recovery-mana"],
 .effect[data-kind="mana-spent"] {
-  background: rgb(4 17 31 / 88%);
-  border-color: #397ead;
-  color: #70c5f7;
+  --effect-origin-x: 0%;
+  --effect-origin-y: 0%;
+  --effect-rest-transform: translate(-50%, 0.3rem);
+  color: #86d9ff;
+  font-size: 1rem;
+  -webkit-text-stroke-width: 2px;
+  animation-name: mana-effect;
 }
 
 .effect[data-kind="revival"] {
-  background: rgb(5 26 17 / 88%);
-  border-color: #78e6a1;
   color: #9ff3bc;
 }
 
@@ -435,7 +653,7 @@
   aspect-ratio: 1.08;
   place-items: end center;
   translate: -50% -100%;
-  animation: accessory-arrival 400ms cubic-bezier(0.18, 0.85, 0.34, 1) both;
+  animation: accessory-arrival calc(400ms * var(--timing-scale, 1)) cubic-bezier(0.18, 0.85, 0.34, 1) both;
   pointer-events: none;
 }
 
@@ -477,12 +695,12 @@
   filter: drop-shadow(0 0.65rem 0.35rem rgb(0 0 0 / 62%));
 }
 
-.scene[data-encounter-kind="trap"] .accessory { animation: challenge-trap-arrival 620ms ease-out both; }
-.scene[data-encounter-kind="enigma"] .accessory { width: clamp(8rem, 15cqi, 11rem); animation: challenge-enigma-arrival 720ms ease-out both; }
-.scene[data-encounter-kind="ambush"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-ambush-arrival 680ms ease-out both; }
-.scene[data-encounter-kind="ritual"] .accessory { width: clamp(9rem, 18cqi, 13rem); animation: challenge-ritual-arrival 760ms ease-out both; }
-.scene[data-encounter-kind="obstacle"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-obstacle-arrival 600ms ease-out both; }
-.scene[data-encounter-kind="negotiation"] .accessory { width: clamp(11rem, 21cqi, 15rem); animation: challenge-negotiation-arrival 700ms ease-out both; }
+.scene[data-encounter-kind="trap"] .accessory { animation: challenge-trap-arrival calc(620ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="enigma"] .accessory { width: clamp(8rem, 15cqi, 11rem); animation: challenge-enigma-arrival calc(720ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="ambush"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-ambush-arrival calc(680ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="ritual"] .accessory { width: clamp(9rem, 18cqi, 13rem); animation: challenge-ritual-arrival calc(760ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="obstacle"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-obstacle-arrival calc(600ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="negotiation"] .accessory { width: clamp(11rem, 21cqi, 15rem); animation: challenge-negotiation-arrival calc(700ms * var(--timing-scale, 1)) ease-out both; }
 
 .scene[data-encounter-kind="trap"] .accessory::before,
 .scene[data-encounter-kind="enigma"] .accessory::before,
@@ -538,7 +756,7 @@
   padding: 0;
   list-style: none;
   translate: -50% 0;
-  animation: encounter-summary-arrival 400ms ease-out both;
+  animation: encounter-summary-arrival calc(400ms * var(--timing-scale, 1)) ease-out both;
   pointer-events: auto;
 }
 
@@ -555,7 +773,7 @@
   font-size: 0.9rem;
   font-weight: 700;
   overflow-wrap: anywhere;
-  animation: encounter-summary-item-arrival 420ms ease-out var(--summary-delay, 0ms) both;
+  animation: encounter-summary-item-arrival calc(420ms * var(--timing-scale, 1)) ease-out var(--summary-delay, 0ms) both;
 }
 
 .scene[data-encounter-outcome="victory"] .nonCombatSummaryItem:first-child {
@@ -643,6 +861,59 @@
   100% { transform: translateX(0) rotate(0); }
 }
 
+@keyframes contact-action {
+  0%, 100% { transform: none; }
+  18% { transform: translateX(calc(var(--team-direction) * var(--contact-recoil))) rotate(calc(var(--team-direction) * -1 * var(--contact-angle))); }
+  40% { transform: translateX(calc(var(--team-direction) * var(--contact-advance))) rotate(calc(var(--team-direction) * var(--contact-angle))); }
+  62% { transform: translateX(calc(var(--team-direction) * 0.3rem)); }
+}
+@keyframes contact-heavy {
+  0%, 100% { transform: none; }
+  22%, 40% { transform: translateX(calc(var(--team-direction) * -1.1rem)) rotate(calc(var(--team-direction) * -11deg)); }
+  55%, 67% { transform: translateX(calc(var(--team-direction) * 2.5rem)) rotate(calc(var(--team-direction) * 9deg)); }
+  83% { transform: translateX(calc(var(--team-direction) * 0.9rem)) rotate(calc(var(--team-direction) * 3deg)); }
+}
+@keyframes contact-quick {
+  0%, 80%, 100% { transform: none; }
+  22% { transform: translateX(calc(var(--team-direction) * -0.55rem)); }
+  40%, 46% { transform: translateX(calc(var(--team-direction) * 2.9rem)) rotate(calc(var(--team-direction) * 4deg)); }
+  62% { transform: translateX(calc(var(--team-direction) * 0.45rem)); }
+}
+@keyframes contact-first {
+  0%, 100% { transform: none; }
+  12% { transform: translateX(calc(var(--team-direction) * -0.5rem)) rotate(calc(var(--team-direction) * -5deg)); }
+  27.5% { transform: translate(calc(var(--team-direction) * 2.1rem), -0.2rem) rotate(calc(var(--team-direction) * 7deg)); }
+  60% { transform: none; }
+}
+@keyframes contact-double {
+  0%, 100% { transform: none; }
+  12% { transform: translateX(calc(var(--team-direction) * -0.5rem)) rotate(calc(var(--team-direction) * -5deg)); }
+  27.5% { transform: translate(calc(var(--team-direction) * 2.1rem), -0.2rem) rotate(calc(var(--team-direction) * 7deg)); }
+  40% { transform: translate(calc(var(--team-direction) * 2.1rem), -0.1rem) rotate(calc(var(--team-direction) * 4deg)); }
+  47.5%, 55% { transform: translate(calc(var(--team-direction) * 2.3rem), -0.2rem) rotate(calc(var(--team-direction) * 8deg)); }
+  90% { transform: none; }
+}
+@keyframes contact-reception {
+  0% { filter: none; transform: none; }
+  8%, 24% { transform: translateX(calc(var(--team-direction) * -0.4rem)); }
+  42% { transform: translateX(calc(var(--team-direction) * 0.22rem)); }
+  62% { filter: none; transform: translateX(calc(var(--team-direction) * -0.15rem)); }
+  80% { filter: none; transform: translateX(calc(var(--team-direction) * 0.07rem)); }
+  100% { filter: none; transform: none; }
+}
+@keyframes contact-dodge {
+  0% { transform: none; }
+  25% { transform: translateX(calc(var(--team-direction) * -0.8rem)); }
+  100% { transform: none; }
+}
+@keyframes contact-mark {
+  0% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+@keyframes contact-frames {
+  to { background-position: 100% 0; }
+}
+
 @keyframes ranged-action {
   0%, 100% { transform: translateX(0) rotate(0); }
   28% { transform: translateX(calc(var(--team-direction) * -0.32rem)) rotate(calc(var(--team-direction) * -1deg)); }
@@ -704,6 +975,12 @@
   6% { opacity: 1; transform: translate(-50%, -0.1rem) scale(1.06); }
   62% { opacity: 1; transform: translate(-50%, -1.15rem) scale(1); }
   to { opacity: 0; transform: translate(-50%, -2.15rem) scale(0.98); }
+}
+
+@keyframes mana-effect {
+  0% { opacity: 0; transform: translate(-50%, 0.5rem); }
+  10%, 70% { opacity: 1; transform: translate(-50%, 0.3rem); }
+  100% { opacity: 0; transform: translate(-50%, 0.1rem); }
 }
 
 @keyframes action-effect-trail {
@@ -781,6 +1058,7 @@
 .scene[data-animations="disabled"] .motionLayer,
 .scene[data-animations="disabled"] .idleLayer,
 .scene[data-animations="disabled"] .reactionLayer,
+.scene[data-animations="disabled"] .hitFlash,
 .scene[data-animations="disabled"] .actor[data-active="true"] .sprite,
 .scene[data-animations="disabled"] .actor[data-active="true"] .visualShell > span,
 .scene[data-animations="disabled"] .effect,
@@ -821,10 +1099,13 @@
 }
 
 .scene[data-animations="disabled"] .effect {
-  top: calc(-1rem - var(--effect-static-y));
+  top: var(--effect-origin-y, calc(-1rem - var(--effect-static-y)));
   opacity: 1;
-  transform: translateX(-50%);
+  transform: var(--effect-rest-transform, translateX(-50%));
 }
+
+.scene[data-animations="disabled"] .contactMark { display: none; animation: none; }
+.scene[data-animations="disabled"] .contactMark::before { animation: none !important; }
 
 .scene[data-animations="disabled"] .actor[data-active="true"] .sprite,
 .scene[data-animations="disabled"] .actor[data-active="true"] .visualShell > span {
@@ -837,9 +1118,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .contactMark { display: none; animation: none; }
+  .contactMark::before { animation: none !important; }
   .motionLayer,
   .idleLayer,
   .reactionLayer,
+  .hitFlash,
   .actor[data-active="true"] .sprite,
   .actor[data-active="true"] .visualShell > span,
   .effect,
@@ -880,9 +1164,9 @@
   }
 
   .effect {
-    top: calc(-1rem - var(--effect-static-y));
+    top: var(--effect-origin-y, calc(-1rem - var(--effect-static-y)));
     opacity: 1;
-    transform: translateX(-50%);
+    transform: var(--effect-rest-transform, translateX(-50%));
   }
 
   .actor[data-active="true"] .sprite,

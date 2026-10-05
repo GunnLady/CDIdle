@@ -23,10 +23,16 @@ import {
   parseHeroPortraitCacheKey,
   type HeroPortraitPose,
 } from "./heroPortrait";
+import { getDungeonContactProfile, type DungeonContactProfile, type DungeonContactStyle } from "./dungeonContactProfile";
 
 export const DUNGEON_COMBAT_EFFECT_LIMIT = 16;
 export const DUNGEON_COMBAT_EFFECT_STAGGER_MS = 600;
-export const DUNGEON_COMBAT_EFFECT_DURATION_MS = 1_000;
+export const DUNGEON_COMBAT_EFFECT_DURATION_MS = 1_300;
+// Base durations at ×2. Keep announcements readable, but clear result numbers
+// before the next independent impact (Normal doubles these durations).
+export function getDungeonCombatEffectDurationMs(kind: DungeonCombatEffectKind): number {
+  return kind === "skill" ? DUNGEON_COMBAT_EFFECT_DURATION_MS : kind === "critical" ? 500 : 400;
+}
 export const DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS = 720;
 export const DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS = 430;
 export const DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS = 430;
@@ -43,6 +49,7 @@ export type DungeonCombatActionMode = "entry" | "idle" | DungeonCombatActionProf
 export type DungeonCombatActorMotion = "enter" | "idle" | "melee" | "ranged" | "cast" | "focus";
 export type DungeonCombatActorReaction = "none" | "impact" | "dodge" | "ko";
 export type DungeonCombatEffectKind =
+  | "skill"
   | "damage"
   | "critical"
   | "dodge"
@@ -51,6 +58,17 @@ export type DungeonCombatEffectKind =
   | "recovery-mana"
   | "mana-spent"
   | "revival";
+
+/** Compact visual text; keep the complete label for accessible resource totals. */
+export function getDungeonCombatEffectPresentation(effect: Pick<DungeonCombatSceneEffectView, "kind" | "label">) {
+  const resource = effect.kind === "mana-spent" || effect.kind === "recovery-mana" || effect.kind === "recovery-health";
+  return {
+    text: resource ? effect.label.replace(/^(?:PV|PM) /, "").split(" · ")[0] : effect.label,
+    accessibleLabel: effect.kind === "critical" ? `Critique ${effect.label}` : effect.label,
+    marker: effect.kind === "critical" ? "CRIT" : null,
+    icon: effect.kind === "dodge" ? "↗" : effect.kind === "revival" ? "↑" : null,
+  };
+}
 export type DungeonCombatActionEffectKind = "projectile" | "magic" | "healing" | "support";
 
 export interface DungeonCombatSceneActorView {
@@ -71,6 +89,10 @@ export interface DungeonCombatSceneActorView {
   state: "ready" | "wounded" | "ko";
   active: boolean;
   motion: DungeonCombatActorMotion;
+  contact?: DungeonContactProfile;
+  healthChanges?: Array<{ value: number; delayMs: number }>;
+  reactionContact?: { delayMs: number; count: number; intervalMs: number };
+  hitFlashes?: Array<{ delayMs: number; critical: boolean }>;
   reaction: DungeonCombatActorReaction;
   idleDurationMs: number;
   idleDelayMs: number;
@@ -86,6 +108,8 @@ export interface DungeonCombatSceneEffectView {
   label: string;
   offset: number;
   delayMs: number;
+  lane?: number;
+  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"] };
 }
 
 export interface DungeonCombatSceneActionEffectView {
@@ -434,6 +458,12 @@ export function createDungeonCombatSceneView(
   const visibleImpacts = step
     ? step.impacts.filter((impact) => selectedIds.has(impact.targetActorId))
     : [];
+  const contact = mode === "melee" ? getDungeonContactProfile(step, activeActor) : null;
+  const contactImpacts = visibleImpacts.filter((impact) => impact.kind === "damage"
+    || impact.kind === "defeat" || impact.kind === "dodge");
+  const contactTime = (impact: EncounterSceneImpact) => contact?.contacts[
+    Math.min(contactImpacts.indexOf(impact), contact.contacts.length - 1)
+  ] ?? DUNGEON_COMBAT_MELEE_IMPACT_DELAY_MS;
   const impactsByActorId = new Map<string, EncounterSceneImpact[]>();
   for (const impact of visibleImpacts) {
     const actorImpacts = impactsByActorId.get(impact.targetActorId) ?? [];
@@ -467,6 +497,9 @@ export function createDungeonCombatSceneView(
     }
     const active = actor.id === activeActor?.id;
     const visualPose = actor.team === "heroes" ? heroVisualPose(mode) : null;
+    const received = contactImpacts.filter((impact) => impact.targetActorId === actor.id);
+    const healthChanges = contact ? received.flatMap((impact) => impact.hp
+      ? [{ value: impact.hp.after, delayMs: contactTime(impact) }] : []) : undefined;
     return [{
       id: actor.id,
       team: actor.team,
@@ -480,11 +513,25 @@ export function createDungeonCombatSceneView(
       currentMana: actor.currentMana,
       maximumMana: actor.maximumMana,
       manaPercent: percentage(actor.currentMana, actor.maximumMana),
-      healthDelayMs: actorResourceDelayMs(impactsByActorId.get(actor.id) ?? [], mode, "health"),
+      healthDelayMs: healthChanges?.at(-1)?.delayMs
+        ?? actorResourceDelayMs(impactsByActorId.get(actor.id) ?? [], mode, "health"),
+      healthChanges,
       manaDelayMs: actorResourceDelayMs(impactsByActorId.get(actor.id) ?? [], mode, "mana"),
       state: actorState(actor),
       active,
       motion: actorMotion(mode, active),
+      contact: active && contact ? contact : undefined,
+      reactionContact: received.length ? {
+        delayMs: contact ? contactTime(received[0]) : effectDelayMs(mode, "damage"),
+        count: received.length,
+        intervalMs: received.length > 1
+          ? contact ? contactTime(received[1]) - contactTime(received[0]) : DUNGEON_COMBAT_EFFECT_STAGGER_MS
+          : 150,
+      } : undefined,
+      hitFlashes: received.flatMap((impact, index) => impact.kind === "dodge" ? [] : [{
+        delayMs: contact ? contactTime(impact) : effectDelayMs(mode, "damage") + index * DUNGEON_COMBAT_EFFECT_STAGGER_MS,
+        critical: impact.critical === true || step?.type === "hero.hit.critical",
+      }]),
       reaction: impactReaction(actor, impactsByActorId.get(actor.id) ?? []),
       idleDurationMs: idleRhythm[0],
       idleDelayMs: idleRhythm[1],
@@ -495,10 +542,17 @@ export function createDungeonCombatSceneView(
   });
   const actorsById = new Map(actors.map((actor) => [actor.id, actor]));
   const targetOffsets = new Map<string, number>();
-  const effects: DungeonCombatSceneEffectView[] = [];
+  const effects: DungeonCombatSceneEffectView[] = activeActor && step?.skillId ? [{
+    id: `${step.actionId}:skill`,
+    targetActorId: activeActor.id,
+    kind: "skill",
+    label: step.skillName ?? "Compétence inconnue",
+    offset: 0,
+    delayMs: 0,
+  }] : [];
   const actionEffects: DungeonCombatSceneActionEffectView[] = [];
   const travelKind = actionEffectKind(mode);
-  let visualEffectCount = 0;
+  let visualEffectCount = effects.length;
   for (const impact of visibleImpacts) {
     const target = actorsById.get(impact.targetActorId);
     if (!target) continue;
@@ -528,13 +582,23 @@ export function createDungeonCombatSceneView(
     }
     for (const [idSuffix, kind, label] of effectDetails(step!, impact)) {
       if (visualEffectCount >= DUNGEON_COMBAT_EFFECT_LIMIT) break;
+      const paired = contact?.pace === "double" && contactImpacts.includes(impact);
       effects.push({
         id: `${impact.id}:${idSuffix}`,
         targetActorId: target.id,
         kind,
         label,
-        offset,
-        delayMs: effectDelayMs(mode, kind),
+        // Contact labels share the hit clock; their separation is spatial.
+        offset: paired ? 0 : offset,
+        lane: paired ? offset : undefined,
+        delayMs: contact && contactImpacts.includes(impact)
+          ? contactTime(impact) : effectDelayMs(mode, kind),
+        contact: contact && (kind === "damage" || kind === "critical" || kind === "defeat") ? {
+          style: contact.style,
+          pace: contact.pace,
+          delayMs: contactTime(impact),
+          reverse: contactImpacts.indexOf(impact) % 2 === 1,
+        } : undefined,
       });
       visualEffectCount += 1;
       offset += 1;

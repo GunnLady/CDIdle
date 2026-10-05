@@ -30,6 +30,7 @@ import type { Hero } from "../../../src/types";
 import { makeHero } from "../../fixtures/game";
 import { createUndercityProgress } from "../../../shared/domain/undercity-progression";
 import "../../../src/index.css";
+import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 
 const harnessParams = new URLSearchParams(window.location.search);
 const requestedWarriorCinemaPage = Number(harnessParams.get("warrior-cinema"));
@@ -76,7 +77,8 @@ const combatSceneOnly = harnessParams.get("combat-scene") === "1" || warriorCine
 const integratedCombat = harnessParams.get("integrated") === "1" || warriorCinema || rogueCinema || archerCinema || mageCinema || acolyteCinema || aedeCinema || druidCinema || artificerCinema || pugilistCinema;
 const advancedCombat = harnessParams.get("advanced-combat") === "1";
 const visualScenario = harnessParams.get("scenario") === "1";
-const continuousContactPilot = harnessParams.get("contact-pilot") === "1";
+const contactFamilies = harnessParams.get("contact-families") === "1";
+const continuousContactPilot = harnessParams.get("contact-pilot") === "1" || contactFamilies;
 const noviceReview = harnessParams.get("novice-review") === "1";
 const warriorReview = harnessParams.get("warrior-review") === "1" || warriorCinema;
 const rogueReview = rogueCinema;
@@ -394,7 +396,9 @@ const encounterRecord = {
   rewards: { gold: 8, loot: [] },
 } satisfies CanonicalDungeonEncounterRecord;
 
-const contactPilotRecord = withHeroReview(encounterRecord);
+const contactPilotRecord = contactFamilies
+  ? harnessParams.get("contact-lethal") === "1" ? contactFamiliesLethalRecord : contactFamiliesRecord
+  : withHeroReview(encounterRecord);
 
 const advancedCombatRecord = {
   encounterId: "advanced-combat-harness",
@@ -743,6 +747,8 @@ function Harness() {
   ]);
   const {
     encounterPlayback: contactPilotPlayback,
+    playbackSpeed: contactPilotSpeed,
+    changePlaybackSpeed: changeContactPilotSpeed,
     playEncounterTranscript: playContactPilot,
     resetEncounterPlayback: resetContactPilot,
   } = useEncounterPlayback("dungeon", "browser-contact-pilot");
@@ -831,7 +837,7 @@ function Harness() {
           aria-label="Contrôles du pilote de contact"
           className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded border border-amber-800 bg-[#110b06] px-3 py-2 text-amber-100"
         >
-          <span>Pilote de contact automatique · 400 ms par action</span>
+          <span>{contactFamilies ? "Frappes légères, lourdes, estoc et double entaille" : "Pilote de contact automatique"}</span>
           <button
             className="rounded border border-amber-700 px-3 py-2"
             onClick={() => {
@@ -887,6 +893,9 @@ function Harness() {
           isExploring={false}
           animationsEnabled={harnessAnimationsEnabled}
           animationsRunning={harnessAnimationsEnabled}
+          playbackSpeed={contactPilotSpeed}
+          actionSpeed={contactPilotPlayback?.speed}
+          onChangePlaybackSpeed={continuousContactPilot ? changeContactPilotSpeed : undefined}
           onExplore={() => undefined}
           onToggleAnimations={() => setHarnessAnimationsEnabled((enabled) => !enabled)}
         />

@@ -11,6 +11,7 @@ encore ouvert aujourd'hui.
 
 Les audits et le registre historique de suivis `game-api` sont référencés ici :
 
+- [2026-10-02-global-audit.md](2026-10-02-global-audit.md)
 - [hero-domain-audit.md](hero-domain-audit.md)
 - [authoritative-dungeon-parity-audit.md](authoritative-dungeon-parity-audit.md)
 - [inventory-equipment-audit.md](inventory-equipment-audit.md)

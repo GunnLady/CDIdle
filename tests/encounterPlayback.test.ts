@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { contactFamiliesRecord } from "./browser/fixtures/contactFamiliesRecord";
 import type { CanonicalDungeonEncounterRecord } from "../shared/contracts/authoritative";
 import {
   ENCOUNTER_PLAYBACK_DEDUPE_LIMIT,
@@ -104,7 +105,75 @@ function projectPlaybackState(
 }
 
 describe("encounter playback timing", () => {
-  it("keeps the exact (N + 1) × 400 ms calendar independently of render sampling", () => {
+  it.each([1, 2] as const)("separates whole melee actions without splitting a skill at speed %s", async (speed) => {
+    const clock = new FakePlaybackClock();
+    const states: EncounterPlaybackState[] = [];
+    const runtime = new EncounterPlaybackRuntime({ clock, isVisible: () => true, onChange: (state) => states.push(state) });
+    runtime.setSpeed(speed);
+    const timeline = createEncounterSceneTimeline(contactFamiliesRecord);
+    const playback = runtime.play(contactFamiliesRecord);
+    await clock.advanceTo(8800 / speed);
+    expect(states.at(-1)).toMatchObject({ visibleCount: 8, speed });
+    expect(projectPlaybackState(contactFamiliesRecord, states.at(-1))?.activeStep?.skillId).toBe("double_cut");
+    await clock.advanceTo(9999 / speed);
+    expect(states.at(-1)?.visibleCount).toBe(8);
+    await clock.advanceTo(10000 / speed);
+    expect(states.at(-1)?.visibleCount).toBe(9);
+    // The next independent hit must not begin on the former 800 ms boundary.
+    await clock.advanceTo(10800 / speed);
+    expect(states.at(-1)?.visibleCount).toBe(9);
+    await clock.advanceTo(11200 / speed);
+    expect(states.at(-1)?.visibleCount).toBe(10);
+    expect(getEncounterPlaybackCursorAtElapsed(timeline, 11199).visibleCount).toBe(9);
+    expect(getEncounterPlaybackCursorAtElapsed(timeline, 11200).visibleCount).toBe(10);
+    await clock.advanceTo(getEncounterPlaybackDurationMs(timeline) / speed);
+    await playback;
+    expect(states.at(-1)?.complete).toBe(true);
+    expect(clock.pendingCount).toBe(0);
+  });
+
+  it.each([true, false])("changes speed at the next boundary without restarting or duplicating (visible=%s)", async (visible) => {
+    const clock = new FakePlaybackClock();
+    const states: EncounterPlaybackState[] = [];
+    const runtime = new EncounterPlaybackRuntime({ clock, isVisible: () => visible, onChange: (state) => states.push(state) });
+    const playback = runtime.play(encounter);
+    await clock.advanceTo(300);
+    runtime.setSpeed(2);
+    await flushPromises();
+    await clock.advanceTo(799);
+    expect(states.at(-1)).toMatchObject({ visibleCount: 0, speed: 1 });
+    await clock.advanceTo(800);
+    if (visible) expect(states.at(-1)).toMatchObject({ visibleCount: 1, speed: 2 });
+    await clock.advanceTo(1000);
+    runtime.setSpeed(1);
+    await flushPromises();
+    await clock.advanceTo(1200);
+    if (visible) expect(states.at(-1)).toMatchObject({ visibleCount: 2, speed: 1 });
+    await clock.advanceTo(1999);
+    expect(states.at(-1)?.complete).toBe(false);
+    await clock.advanceTo(2000);
+    await playback;
+    expect(states.at(-1)).toMatchObject({ visibleCount: 2, complete: true });
+    expect(states.map((state) => `${state.visibleCount}:${state.complete}`)).toEqual(
+      visible ? ["0:false", "1:false", "2:false", "2:true"] : ["0:false", "2:true"],
+    );
+    expect(clock.pendingCount).toBe(0);
+  });
+
+  it("retains the former 400 ms pace at ×2 from the start", async () => {
+    const clock = new FakePlaybackClock();
+    const states: EncounterPlaybackState[] = [];
+    const runtime = new EncounterPlaybackRuntime({ clock, isVisible: () => true, onChange: (state) => states.push(state) });
+    runtime.setSpeed(2);
+    const playback = runtime.play(encounter);
+    await clock.advanceTo(400);
+    expect(states.at(-1)).toMatchObject({ visibleCount: 1, speed: 2, complete: false });
+    await clock.advanceTo(1200);
+    await playback;
+    expect(states.at(-1)?.complete).toBe(true);
+  });
+
+  it("keeps the exact (N + 1) × 800 ms normal calendar independently of render sampling", () => {
     const timeline = createEncounterSceneTimeline(encounter);
     const duration = getEncounterPlaybackDurationMs(timeline);
     expect(timeline.steps).toHaveLength(2);

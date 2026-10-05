@@ -302,7 +302,7 @@ describe("DungeonCombatScene", () => {
 
       rerender(<DungeonCombatScene view={projectile} />);
       expect(screen.getByLabelText(/Rat des canaux, Ennemi, 16\/16 PV, Prêt/)).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(429));
+      act(() => vi.advanceTimersByTime(859));
       expect(screen.getByLabelText(/Rat des canaux, Ennemi, 16\/16 PV, Prêt/)).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(1));
       expect(screen.getByLabelText(/Rat des canaux, Ennemi, 10\/16 PV, Prêt/)).toBeInTheDocument();
@@ -329,7 +329,7 @@ describe("DungeonCombatScene", () => {
       expect(screen.getAllByTestId("dungeon-combat-effect")).toHaveLength(2);
       expect(screen.getAllByTestId("dungeon-combat-effect")[0]).toBe(firstEffect);
 
-      act(() => vi.advanceTimersByTime(661));
+      act(() => vi.advanceTimersByTime(2421));
       expect(screen.getAllByTestId("dungeon-combat-effect")).toHaveLength(1);
       act(() => vi.advanceTimersByTime(500));
       expect(screen.queryByTestId("dungeon-combat-effect")).not.toBeInTheDocument();
@@ -420,7 +420,7 @@ describe("DungeonCombatScene", () => {
       const { rerender } = render(<DungeonCombatScene view={entry} />);
 
       rerender(<DungeonCombatScene view={contact} />);
-      act(() => vi.advanceTimersByTime(159));
+      act(() => vi.advanceTimersByTime(319));
       rerender(<DungeonCombatScene view={followingStep} />);
       expect(screen.getByLabelText(/Rat des canaux, Ennemi, 16\/16 PV/)).toBeInTheDocument();
 
@@ -456,9 +456,13 @@ describe("DungeonCombatScene", () => {
     expect(within(scene).getByLabelText("Réanimé, Ariane")).toHaveAttribute("data-kind", "revival");
     expect(within(scene).getByLabelText("PV +4 · 20/20, Ariane")).toHaveAttribute("data-kind", "recovery-health");
     expect(within(scene).getByLabelText("PM +2 · 5/10, Ariane")).toHaveAttribute("data-kind", "recovery-mana");
+    expect(within(scene).getByLabelText("PV +4 · 20/20, Ariane")).toHaveTextContent("+4");
+    expect(within(scene).getByLabelText("PM +2 · 5/10, Ariane")).toHaveTextContent("+2");
+    expect(within(scene).getByLabelText("PM +2 · 5/10, Ariane").parentElement)
+      .toHaveAttribute("data-testid", "dungeon-combat-mana-effects");
     expect(within(scene).getByLabelText("Réanimé, Ariane").style.getPropertyValue("--effect-delay")).toBe("0ms");
-    expect(within(scene).getByLabelText("PV +4 · 20/20, Ariane").style.getPropertyValue("--effect-delay")).toBe("600ms");
-    expect(within(scene).getByLabelText("PM +2 · 5/10, Ariane").style.getPropertyValue("--effect-delay")).toBe("1200ms");
+    expect(within(scene).getByLabelText("PV +4 · 20/20, Ariane").style.getPropertyValue("--effect-delay")).toBe("1200ms");
+    expect(within(scene).getByLabelText("PM +2 · 5/10, Ariane").style.getPropertyValue("--effect-delay")).toBe("2400ms");
     expect(scene.querySelector('img[src*="encounter%3Arest-camp"]')).not.toBeNull();
     expect(within(scene).queryByTestId("dungeon-combat-neutral-action")).not.toBeInTheDocument();
   });

@@ -113,7 +113,7 @@ describe("dungeon combat scene presentation", () => {
       releaseMs: 72,
       contactMs: 160,
       recoverMs: 248,
-      idleMs: ENCOUNTER_PLAYBACK_STEP_MS,
+      idleMs: ENCOUNTER_PLAYBACK_STEP_MS / 2,
     });
     expect(Object.values(DUNGEON_COMBAT_CONTACT_TIMELINE)).toEqual(
       [...Object.values(DUNGEON_COMBAT_CONTACT_TIMELINE)].sort((left, right) => left - right),
@@ -654,7 +654,7 @@ describe("dungeon combat scene presentation", () => {
         offset: 0,
       }),
     ]);
-    expect(ranged.effects[0]).toMatchObject({ kind: "damage", delayMs: 430 });
+    expect(ranged.effects.find((effect) => effect.kind === "damage")).toMatchObject({ kind: "damage", delayMs: 430 });
     expect(ranged.actors.find((actor) => actor.id === "enemy-0")?.healthDelayMs).toBe(430);
     expect(magic.actionMode).toBe("magic");
     expect(magic.actors.find((actor) => actor.id === "hero-0")?.motion).toBe("cast");
@@ -711,11 +711,12 @@ describe("dungeon combat scene presentation", () => {
       targetActorId: "hero-1",
     });
     expect(healing.effects).toEqual([
+      expect.objectContaining({ targetActorId: "hero-3", kind: "skill", delayMs: 0 }),
       expect.objectContaining({ targetActorId: "hero-1", kind: "recovery-health", label: "PV +6 \u00b7 16/20" }),
       expect.objectContaining({ targetActorId: "hero-3", kind: "mana-spent", label: "PM \u22124 \u00b7 1/10" }),
     ]);
     expect(healing.actors.find((actor) => actor.id === "hero-1")?.reaction).toBe("none");
-    expect(healing.effects.map((effect) => effect.delayMs)).toEqual([430, 0]);
+    expect(healing.effects.map((effect) => effect.delayMs)).toEqual([0, 430, 0]);
     expect(healing.actors.find((actor) => actor.id === "hero-1")?.healthDelayMs).toBe(430);
     expect(healing.actors.find((actor) => actor.id === "hero-3")?.manaDelayMs).toBe(0);
     expect(support.actionMode).toBe("support");
@@ -785,6 +786,7 @@ describe("dungeon combat scene presentation", () => {
     expect(view.actionMode).toBe("melee");
     expect(view.actionEffects).toEqual([]);
     expect(view.effects).toEqual([
+      expect.objectContaining({ targetActorId: "hero-0", kind: "skill", delayMs: 0 }),
       expect.objectContaining({ targetActorId: "enemy-0", kind: "damage", label: "\u22123", offset: 0 }),
       expect.objectContaining({ targetActorId: "enemy-0", kind: "critical", label: "\u22124", offset: 1 }),
       expect.objectContaining({ targetActorId: "enemy-0", kind: "damage", label: "\u22123", offset: 2 }),
@@ -792,7 +794,7 @@ describe("dungeon combat scene presentation", () => {
       expect.objectContaining({ targetActorId: "enemy-0", kind: "defeat", label: "\u22125", offset: 4 }),
     ]);
     expect(view.actors.find((actor) => actor.id === "enemy-0")?.reaction).toBe("ko");
-    expect(view.effects.map((effect) => effect.delayMs)).toEqual([160, 160, 160, 160, 160]);
+    expect(view.effects.map((effect) => effect.delayMs)).toEqual([0, 160, 160, 160, 160, 160]);
     expect(view.actors.find((actor) => actor.id === "enemy-0")?.healthDelayMs).toBe(2_560);
     expect(view.actors.find((actor) => actor.id === "enemy-1")?.reaction).toBe("none");
   });

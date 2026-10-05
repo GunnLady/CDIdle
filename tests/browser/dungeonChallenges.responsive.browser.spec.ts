@@ -70,7 +70,8 @@ test("shows exact failed consequences without presenting a party wipe", async ({
       await expect(effects).toHaveText(["−3", "−3", "−3", "−3"]);
     } else if (kind === "enigma" || kind === "ritual") {
       await expect(effects).toHaveCount(1);
-      await expect(effects).toHaveText("PM −2 · 17/20");
+      await expect(effects).toHaveText("−2");
+      await expect(effects).toHaveAccessibleName(/^PM −2 · 17\/20, /);
     } else {
       await expect(effects).toHaveCount(0);
       await expect(scene.getByText("Or −7")).toBeVisible();

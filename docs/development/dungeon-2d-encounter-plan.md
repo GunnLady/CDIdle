@@ -1,13 +1,13 @@
 # Donjon — scène 2D des combats et rencontres
 
 Date de recherche initiale : 10 septembre 2026. Révision de portée : 13 septembre 2026.
-État actualisé le 1er octobre 2026 ; plafonds budgétaires inchangés depuis le 27 septembre 2026.
+État actualisé le 5 octobre 2026 ; budget JavaScript révisé par décision utilisateur le 2 octobre (10 Mo gzip au total).
 Attributions du contrat de données corrigées le 1er octobre 2026 selon les tickets CDI-114/126/127.
 Statut : socles et premiers packs livrés ; suite du plan révisée après retour
 utilisateur sur les animations. Le découpage amélioré est appliqué au Workboard :
 31 nouveaux tickets CDI-117–147, cinq recadrés, puis dix tickets de gardes
 CDI-148–157 ajoutés le 15 septembre. Les statuts et dépendances ci-dessous
-reflètent les tickets Markdown au 1er octobre 2026.
+reflètent les tickets Markdown au 5 octobre 2026.
 
 **Référence directrice pour la suite : [production des sprites et animations
 d’action](dungeon-2d-action-production-plan.md).** Elle précise les 36 compétences,
@@ -444,9 +444,12 @@ acteurs visibles, avec cache borné et nettoyage en sortie de session.
 Garde-fous proposés à contrôler dans les tickets, à mesurer sur le produit
 complet dans CDI-116 puis à consolider lors de CDI-104 :
 
-- Budget JS : somme gzip des fichiers JS ≤ 256 KiB et plus gros fichier
-  ≤ 300 KiB, selon la décision utilisateur du 25 septembre 2026 confirmée
-  le 27 septembre (`check:bundle` contrôle la somme, pas uniquement l'entrée).
+- Budget JS : somme gzip des fichiers JS ≤ 10 Mo (10 000 000 octets), selon
+  la décision utilisateur du 2 octobre 2026. Remplace les plafonds précédents
+  de 256 KiB au total et 300 KiB par fichier ; aucun plafond distinct par fichier.
+  `check:bundle` contrôle tous les fichiers construits, pas uniquement l'entrée
+  ni les octets réellement chargés par une visite. Les performances réelles
+  restent à mesurer séparément.
 - Budget artistique initial proposé : ≤ 2 MiB de téléchargements supplémentaires
   à froid pour une scène de zone et son groupe affiché ; mesurer séparément le
   trafic déjà nécessaire aux portraits. Les nouvelles poses héros comptent dans
@@ -553,7 +556,7 @@ Nouveaux tickets du plan amélioré :
 | Ticket | Lot / livrable | Statut | Taille / risque | Dépendances |
 | --- | --- | --- | --- | --- |
 | [CDI-117](../../workboard/data/Done/CDI-117/ticket.md) | A0 — Caler la DA et sélectionner les retouches utiles | Done | M / medium | CDI-099, CDI-108, CDI-109, CDI-110, CDI-111, CDI-112 |
-| [CDI-118](../../workboard/data/Later/CDI-118/ticket.md) | C1 — Différencier les frappes de contact simples et jumelles | Later | M / medium | CDI-113, CDI-136, CDI-137, CDI-138, CDI-146, CDI-147, CDI-148, CDI-149, CDI-150 |
+| [CDI-118](../../workboard/data/Done/CDI-118/ticket.md) | C1 — Différencier les frappes de contact simples et jumelles | Done | M / medium | CDI-113, CDI-136, CDI-137, CDI-138, CDI-146, CDI-147, CDI-148, CDI-149, CDI-150 |
 | [CDI-119](../../workboard/data/Later/CDI-119/ticket.md) | C2 — Animer le balayage et les combos de pugilat | Later | M / high | CDI-118, CDI-137, CDI-145, CDI-149, CDI-157 |
 | [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | C3 — Donner aux créatures des attaques adaptées à leur corps | Later | M / medium | CDI-113 |
 | [CDI-121](../../workboard/data/Later/CDI-121/ticket.md) | D1 — Animer les tirs à l’arc et à l’arbalète | Later | M / medium | CDI-113, CDI-114, CDI-139, CDI-146, CDI-147, CDI-151 |
@@ -604,9 +607,14 @@ le pilote et de borner les seuls lots artistiques utiles, sans estimation
 globale arbitraire pour les 400 identités.
 
 Priorité : P1 pour les 61 tickets actuels du chantier ; ce rang ne signifie pas
-incident de production généralisé. Au 1er octobre 2026, CDI-097–103,
-CDI-105–113, CDI-117 et CDI-136–157 sont `Done` (39 tickets).
-CDI-115 est `Paused` sur le piège ; aucun ticket n’est `Doing` et les 21 autres sont `Later`. Les clôtures
+incident de production généralisé. Au 5 octobre 2026, CDI-097–103,
+CDI-105–113, CDI-117–118 et CDI-136–157 sont `Done` (40 tickets).
+CDI-115 est `Paused` sur le piège ; aucun ticket n’est `Doing` et les 20 autres sont `Later`.
+CDI-118 conserve sa validation visuelle du 2 octobre et clôt ses contrôles
+avec 97 tests ciblés et 65 tests Chromium réussis. Les observations
+session/timeout de l'audit réévalué ne constituent pas un blocage du lot.
+CDI-119 suit, après mise à jour de son ancien contrat de timings/couleurs.
+Les clôtures
 Aède CDI-154 et Druide CDI-155 sont dans le commit publié `c807ded`.
 CDI-156 est clos sur décision explicite de l’utilisateur le 29 septembre,
 après intégration locale et validations consignées dans son ticket ; aucun
@@ -688,7 +696,7 @@ déclarée passée par la présente recherche.
 | Sujet différé | Implication / dépendance | Condition de reprise et de clôture |
 | --- | --- | --- |
 | Poses dessinées de marche/attaque par variante, animation squelettique | Charge artistique supérieure ; dépend du verdict CDI-097 et nécessite de réestimer CDI-099/CDI-108–112 et les scènes concernées | Réouvrir si les silhouettes transformées ne satisfont pas la validation ; terminer après couverture et validation des poses retenues |
-| Boutons vitesse, pause de lecture et replay animé de tout l'historique | Risque de modifier la cadence économique ou de créer une file de scènes | Décision produit et contrat de cadence explicites, puis preuves sans commande ni gain supplémentaire |
+| Pause de lecture et replay animé de tout l'historique | Risque de modifier la cadence économique ou de créer une file de scènes | Décision produit et contrat de cadence explicites, puis preuves sans commande ni gain supplémentaire. Le sélecteur Normal/×2 est sorti de ce différé dans CDI-118 : au 2 octobre, Normal prend 1 200 ms par mêlée, 1 800 ms par projectile/magie/soin, 800 ms par autre pas ; ×2 divise ces durées par deux. Changement après le geste courant, aucune commande ni gain supplémentaire ; Normal retarde la suite de l'exploration puisque le dispatch attend le lecteur. |
 | Son et musique | Ressources, provenance et préférences supplémentaires | Demande dédiée ; contrôle utilisateur et réglages persistants après ajout |
 | Nouveau bestiaire, nouveaux combats, formations tactiques ou simulation physique | Changements de gameplay et d'équilibrage | Tickets produit dédiés et nouvelles preuves métier ; non requis pour représenter le contenu actuel |
 | Adoption d'un moteur Canvas/WebGL | Bundle et maintenance supplémentaires | Limite mesurée du rendu initial et prototype comparatif concluants |

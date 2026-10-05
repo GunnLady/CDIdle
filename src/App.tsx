@@ -80,6 +80,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const {
     encounterPlayback,
+    playbackSpeed,
+    changePlaybackSpeed,
     playEncounterTranscript,
     prepareEncounterPlayback,
     resetEncounterPlayback,
@@ -675,6 +677,8 @@ export default function App() {
                 activeEncounter={currentEncounter}
                 encounterHistory={encounterHistory}
                 encounterPlayback={encounterPlayback}
+                playbackSpeed={playbackSpeed}
+                onChangePlaybackSpeed={changePlaybackSpeed}
                 isExploring={dungeonAutomation.isRunning}
                 onExplore={handleExplore}
                 onChangeFloor={handleChangeFloor}

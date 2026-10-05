@@ -44,6 +44,9 @@ export default function CurrentEncounterPanel(props: {
   isExploring: boolean;
   animationsEnabled: boolean;
   animationsRunning: boolean;
+  playbackSpeed?: 1 | 2;
+  actionSpeed?: 1 | 2;
+  onChangePlaybackSpeed?: (speed: 1 | 2) => void;
   onExplore: () => void;
   onToggleAnimations: () => void;
 }) {
@@ -59,6 +62,15 @@ export default function CurrentEncounterPanel(props: {
           <div><h4 className="font-serif text-sm font-bold text-[#e7d7bc]">{props.view.title}</h4><p className="mt-1 text-[10px] text-[#8f7a67]">{props.view.location}</p></div>
           <div className="flex flex-col items-end gap-2">
             <span className={`text-[9px] font-bold uppercase ${stateClass[props.view.state]}`}>{props.view.statusLabel}</span>
+            {props.onChangePlaybackSpeed && <div role="group" aria-label="Vitesse de lecture" className="flex gap-1">
+              {([1, 2] as const).map((speed) => <button
+                key={speed}
+                type="button"
+                aria-pressed={(props.playbackSpeed ?? 1) === speed}
+                onClick={() => props.onChangePlaybackSpeed?.(speed)}
+                className="rounded border border-[#5a402b] px-2 py-1 text-[10px] text-[#bca88f] aria-pressed:border-amber-500 aria-pressed:text-amber-300"
+              >{speed === 1 ? "Normal" : "×2"}</button>)}
+            </div>}
             {visualScene && <button
               type="button"
               aria-pressed={props.animationsEnabled}
@@ -70,7 +82,7 @@ export default function CurrentEncounterPanel(props: {
           </div>
         </div>
         {visualScene ? <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2">
-          <DungeonCombatScene view={visualScene} animationsEnabled={props.animationsRunning} />
+          <DungeonCombatScene view={visualScene} animationsEnabled={props.animationsRunning} playbackSpeed={props.actionSpeed} />
           <details className="min-h-0 shrink rounded-lg border border-[#3a281a] bg-[#0f0a07] open:flex open:flex-1 open:flex-col">
             <summary className="cursor-pointer px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-[#a99378]">Journal détaillé</summary>
             <EncounterTranscript view={props.view} live={false} />

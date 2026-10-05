@@ -4,15 +4,18 @@ import {
   type EncounterSceneCursor,
   type EncounterSceneTimeline,
 } from "./encounterSceneProjection";
+import { getDungeonCombatActionProfile } from "./dungeonCombatActionProfile";
 
 export { getEncounterPlaybackTranscript } from "./encounterSceneProjection";
 
-export const ENCOUNTER_PLAYBACK_STEP_MS = 400;
+export const ENCOUNTER_PLAYBACK_STEP_MS = 800;
+export type EncounterPlaybackSpeed = 1 | 2;
 export const DUNGEON_AUTO_EXPLORE_DELAY_MS = 4_750;
 export const ENCOUNTER_PLAYBACK_DEDUPE_LIMIT = 32;
 
 export type EncounterPlaybackState = EncounterSceneCursor & {
   encounterId: string;
+  speed?: EncounterPlaybackSpeed;
 };
 
 export interface EncounterPlaybackClock {
@@ -38,6 +41,9 @@ export type EncounterPlaybackDiagnostics = {
 };
 
 type ActivePlayback = {
+  intervals: number[];
+  deadlines: number[];
+  speeds: EncounterPlaybackSpeed[];
   key: string;
   generation: number;
   cancelled: boolean;
@@ -50,7 +56,19 @@ function finiteElapsed(value: number): number {
 }
 
 export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline): number {
-  return (timeline.steps.length + 1) * ENCOUNTER_PLAYBACK_STEP_MS;
+  return getEncounterPlaybackIntervals(timeline).reduce((total, interval) => total + interval, 0);
+}
+
+// Each interval belongs to a whole action, never to the individual hits of a
+// skill. Melee tails finish before another actor starts; travel effects need
+// their own longer window (720 ms animation at the Normal scale of two).
+export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
+  return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
+    const profile = getDungeonCombatActionProfile(step);
+    return profile === "melee" ? 1200
+      : profile === "projectile" || profile === "magic" || profile === "healing" ? 1800
+      : ENCOUNTER_PLAYBACK_STEP_MS;
+  })];
 }
 
 export function getEncounterPlaybackCursorAtElapsed(
@@ -58,14 +76,13 @@ export function getEncounterPlaybackCursorAtElapsed(
   elapsedMs: number,
 ): EncounterSceneCursor {
   const elapsed = finiteElapsed(elapsedMs);
-  const duration = getEncounterPlaybackDurationMs(timeline);
-  if (elapsed >= duration) {
-    return { visibleCount: timeline.steps.length, complete: true };
+  const intervals = getEncounterPlaybackIntervals(timeline);
+  let deadline = 0;
+  for (const [index, interval] of intervals.entries()) {
+    deadline += interval;
+    if (elapsed < deadline) return { visibleCount: index, complete: false };
   }
-  return {
-    visibleCount: Math.min(timeline.steps.length, Math.floor(elapsed / ENCOUNTER_PLAYBACK_STEP_MS)),
-    complete: false,
-  };
+  return { visibleCount: timeline.steps.length, complete: true };
 }
 
 export function createSystemEncounterPlaybackClock(): EncounterPlaybackClock {
@@ -75,7 +92,6 @@ export function createSystemEncounterPlaybackClock(): EncounterPlaybackClock {
       if (signal.aborted) return Promise.resolve();
       return new Promise<void>((resolve) => {
         let settled = false;
-        let timeoutId: ReturnType<typeof globalThis.setTimeout>;
         const finish = () => {
           if (settled) return;
           settled = true;
@@ -83,7 +99,7 @@ export function createSystemEncounterPlaybackClock(): EncounterPlaybackClock {
           signal.removeEventListener("abort", finish);
           resolve();
         };
-        timeoutId = globalThis.setTimeout(
+        const timeoutId = globalThis.setTimeout(
           finish,
           Math.max(0, deadlineMs - globalThis.performance.now()),
         );
@@ -98,6 +114,7 @@ function sameCursor(left: EncounterSceneCursor | null, right: EncounterSceneCurs
 }
 
 export class EncounterPlaybackRuntime {
+  private speed: EncounterPlaybackSpeed = 1;
   private generation = 0;
   private sessionId = "default";
   private readonly clock: EncounterPlaybackClock;
@@ -128,6 +145,20 @@ export class EncounterPlaybackRuntime {
     this.active?.waitController?.abort();
   }
 
+  setSpeed(speed: EncounterPlaybackSpeed): void {
+    this.speed = speed;
+    const active = this.active;
+    if (!active) return;
+    // Finish the current gesture on its original clock; retime only later steps.
+    const next = active.deadlines.findIndex((deadline) => deadline > this.clock.now());
+    if (next < 0) return;
+    active.speeds.fill(speed, next + 1);
+    for (let index = next + 1; index < active.deadlines.length; index += 1) {
+      active.deadlines[index] = active.deadlines[index - 1] + active.intervals[index] / speed;
+    }
+    this.synchronize();
+  }
+
   diagnostics(): EncounterPlaybackDiagnostics {
     return {
       generation: this.generation,
@@ -154,7 +185,13 @@ export class EncounterPlaybackRuntime {
       resolvePlayback = resolve;
       rejectPlayback = reject;
     });
+    const startedAt = this.clock.now();
+    const intervals = getEncounterPlaybackIntervals(timeline);
+    let deadline = startedAt;
     const active: ActivePlayback = {
+      intervals,
+      deadlines: intervals.map((interval) => (deadline += interval / this.speed)),
+      speeds: Array.from({ length: timeline.steps.length + 1 }, () => this.speed),
       key,
       generation,
       cancelled: false,
@@ -208,6 +245,7 @@ export class EncounterPlaybackRuntime {
     this.options.onChange({
       encounterId: timeline.encounterId,
       ...cursor,
+      speed: active.speeds[cursor.visibleCount],
     });
   }
 
@@ -233,8 +271,6 @@ export class EncounterPlaybackRuntime {
   }
 
   private async run(active: ActivePlayback, timeline: EncounterSceneTimeline): Promise<boolean> {
-    const startedAt = this.clock.now();
-    const finalDeadline = startedAt + getEncounterPlaybackDurationMs(timeline);
     let publishedCursor: EncounterSceneCursor | null = null;
     const publishIfChanged = (cursor: EncounterSceneCursor) => {
       if (sameCursor(publishedCursor, cursor)) return;
@@ -244,7 +280,8 @@ export class EncounterPlaybackRuntime {
 
     publishIfChanged({ visibleCount: 0, complete: false });
     while (this.isCurrent(active)) {
-      const cursor = getEncounterPlaybackCursorAtElapsed(timeline, this.clock.now() - startedAt);
+      const next = active.deadlines.findIndex((deadline) => deadline > this.clock.now());
+      const cursor = { visibleCount: next < 0 ? timeline.steps.length : next, complete: next < 0 };
       if (cursor.complete) {
         publishIfChanged(cursor);
         return this.isCurrent(active);
@@ -252,8 +289,8 @@ export class EncounterPlaybackRuntime {
       const visible = this.options.isVisible();
       if (visible) publishIfChanged(cursor);
       const nextDeadline = visible
-        ? startedAt + ((cursor.visibleCount + 1) * ENCOUNTER_PLAYBACK_STEP_MS)
-        : finalDeadline;
+        ? active.deadlines[next]
+        : active.deadlines[active.deadlines.length - 1];
       await this.waitUntil(active, nextDeadline);
     }
     return false;

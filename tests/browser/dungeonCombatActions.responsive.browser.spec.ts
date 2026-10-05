@@ -60,12 +60,13 @@ test("preserves multi-hit order and advances an area action only on logged targe
   await expect(multi).toHaveAttribute("data-action-mode", "melee");
   const numbers = multi.getByTestId("dungeon-combat-effect");
   const damageNumbers = multi.locator(
-    "[data-testid='dungeon-combat-effect']:not([data-kind='mana-spent'])",
+    "[data-testid='dungeon-combat-effect']:is([data-kind='damage'], [data-kind='critical'])",
   );
-  await expect(numbers).toHaveCount(4);
+  await expect(numbers).toHaveCount(5);
+  await expect(multi.locator("[data-kind='skill']")).toHaveCount(1);
   await expect(damageNumbers).toHaveCount(3);
   await expect(damageNumbers.nth(0)).toHaveText("−4");
-  await expect(damageNumbers.nth(1)).toHaveText("−6");
+  await expect(damageNumbers.nth(1)).toHaveText("CRIT−6");
   await expect(damageNumbers.nth(1)).toHaveAttribute("data-kind", "critical");
   await expect(damageNumbers.nth(2)).toHaveText("−5");
   await expect(multi.locator("[data-testid='dungeon-combat-effect'][data-kind='mana-spent']")).toHaveCount(1);
@@ -74,7 +75,7 @@ test("preserves multi-hit order and advances an area action only on logged targe
     const area = await openAdvancedStep(page, step);
     const impacted = area.locator(`[data-testid='dungeon-combat-actor'][data-actor-id*='${target}']`);
     await expect(impacted.locator("[data-reaction='impact']")).toHaveCount(1);
-    await expect(area.getByTestId("dungeon-combat-effect")).toHaveCount(step === 7 ? 2 : 1);
+    await expect(area.locator("[data-testid='dungeon-combat-effect']:not([data-kind='skill'])")).toHaveCount(step === 7 ? 2 : 1);
   }
 });
 
@@ -126,10 +127,10 @@ test("provides a preloaded, replayable visual-review scenario", async ({ page })
   expect(await targetActorHandle?.evaluate((node) => node.isConnected)).toBe(true);
   const payload = scene.getByTestId("dungeon-combat-action-payload");
   await expect(payload).toHaveCSS("animation-name", /action-effect-payload/);
-  await expect(payload).toHaveCSS("animation-duration", "0.43s");
-  await expect(scene.locator("[data-kind='damage']")).toHaveCSS("animation-delay", "0.43s");
+  await expect(payload).toHaveCSS("animation-duration", "0.86s");
+  await expect(scene.locator("[data-kind='damage']")).toHaveCSS("animation-delay", "0.86s");
   await expect(scene.locator("[data-kind='mana-spent']")).toHaveCSS("animation-delay", "0s");
-  await expect(targetActor.locator("[data-resource='health'] > span")).toHaveCSS("transition-delay", "0.43s");
+  await expect(targetActor.locator("[data-resource='health'] > span")).toHaveCSS("transition-delay", "0.86s");
 
   const payloadHandle = await payload.elementHandle();
   await controls.getByRole("button", { name: "Rejouer" }).click();

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ENCOUNTER_VISUAL_KEYS } from "../../assets/encounterVisuals";
 import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualManifest";
 import {
@@ -9,6 +10,8 @@ import {
   DUNGEON_COMBAT_EFFECT_DURATION_MS,
   DUNGEON_COMBAT_EFFECT_LIMIT,
   DUNGEON_COMBAT_EFFECT_STAGGER_MS,
+  getDungeonCombatEffectDurationMs,
+  getDungeonCombatEffectPresentation,
   type DungeonCombatSceneActionEffectView,
   type DungeonCombatSceneActorView,
   type DungeonCombatSceneEffectView,
@@ -19,6 +22,7 @@ import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffect
 import styles from "./DungeonCombatScene.module.css";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
+type TimedEffect<T> = T & { timingScale: number; delayMs: number };
 
 function getBackgroundKey(environment: DungeonCombatSceneView["environment"]): string {
   if (environment === "fallback") return ENCOUNTER_VISUAL_KEYS.fallback.background;
@@ -46,7 +50,8 @@ function actorHealthLabel(actor: DungeonCombatSceneActorView): string {
   return `${actor.currentHp}/${actor.maximumHp} PV`;
 }
 
-function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEnabled: boolean): T {
+function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEnabled: boolean,
+  changes?: ReadonlyArray<{ value: T; delayMs: number }>, timingScale = 1): T {
   const [displayedValue, setDisplayedValue] = useState(value);
   const latestInput = useRef(value);
   const sequence = useRef(0);
@@ -54,33 +59,28 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   const timers = useRef(new Set<ReturnType<typeof globalThis.setTimeout>>());
 
   useEffect(() => {
+    if (animationsEnabled && Object.is(latestInput.current, value)) return;
+    latestInput.current = value;
+    const currentSequence = ++sequence.current;
     if (!animationsEnabled) {
       for (const timer of timers.current) globalThis.clearTimeout(timer);
       timers.current.clear();
-      latestInput.current = value;
-      const currentSequence = sequence.current + 1;
-      sequence.current = currentSequence;
+    }
+    if (!animationsEnabled || delayMs <= 0) {
       latestAppliedSequence.current = currentSequence;
       setDisplayedValue(value);
       return;
     }
-    if (Object.is(latestInput.current, value)) return;
-    latestInput.current = value;
-    const currentSequence = sequence.current + 1;
-    sequence.current = currentSequence;
-    if (delayMs <= 0) {
-      latestAppliedSequence.current = currentSequence;
-      setDisplayedValue(value);
-      return;
+    for (const change of changes?.length ? changes : [{ value, delayMs }]) {
+      const timeout = globalThis.setTimeout(() => {
+        timers.current.delete(timeout);
+        if (currentSequence < latestAppliedSequence.current) return;
+        latestAppliedSequence.current = currentSequence;
+        setDisplayedValue(change.value);
+      }, change.delayMs * timingScale);
+      timers.current.add(timeout);
     }
-    const timeout = globalThis.setTimeout(() => {
-      timers.current.delete(timeout);
-      if (currentSequence < latestAppliedSequence.current) return;
-      latestAppliedSequence.current = currentSequence;
-      setDisplayedValue(value);
-    }, delayMs);
-    timers.current.add(timeout);
-  }, [animationsEnabled, delayMs, value]);
+  }, [animationsEnabled, changes, delayMs, timingScale, value]);
 
   useEffect(() => () => {
     for (const timer of timers.current) globalThis.clearTimeout(timer);
@@ -157,19 +157,25 @@ function CombatActor(props: {
   actor: DungeonCombatSceneActorView;
   actionKey: string;
   animationsEnabled: boolean;
-  effects: DungeonCombatSceneEffectView[];
+  effects: TimedEffect<DungeonCombatSceneEffectView>[];
+  timingScale: number;
   key?: string;
 }) {
   const { actor } = props;
+  const lastSkill = props.effects.filter((effect) => effect.kind === "skill").at(-1);
   const displayedCurrentHp = useDelayedPresentationValue(
     actor.currentHp,
     actor.healthDelayMs,
     props.animationsEnabled,
+    actor.healthChanges,
+    props.timingScale,
   );
   const displayedState = useDelayedPresentationValue(
     actor.state,
     actor.healthDelayMs,
     props.animationsEnabled,
+    undefined,
+    props.timingScale,
   );
   const style = {
     "--actor-x": `${actor.standard.xPercent}%`,
@@ -182,6 +188,10 @@ function CombatActor(props: {
     "--actor-idle-duration": `${actor.idleDurationMs}ms`,
     "--actor-idle-delay": `${actor.idleDelayMs}ms`,
     "--actor-meta-offset-y": actor.metaOffsetYPercent,
+    "--contact-duration": `${(actor.contact?.durationMs ?? 400) * props.timingScale}ms`,
+    "--contact-reaction-delay": `${(actor.reactionContact?.delayMs ?? 0) * props.timingScale}ms`,
+    "--contact-reaction-duration": `${(actor.reactionContact?.intervalMs ?? 150) * props.timingScale}ms`,
+    "--contact-reaction-count": actor.reactionContact?.count ?? 1,
   } as SceneStyle;
   const health = actorHealthLabel({ ...actor, currentHp: displayedCurrentHp });
   const stateLabel = displayedState === "ko" ? "KO" : displayedState === "wounded" ? "Blessé" : "Prêt";
@@ -202,14 +212,23 @@ function CombatActor(props: {
         key={actor.active || actor.reaction !== "none" ? `${actor.id}:${props.actionKey}:motion` : `${actor.id}:idle`}
         className={styles.motionLayer}
         data-motion={actor.motion}
+        data-contact-style={actor.contact?.style}
+        data-contact-pace={actor.contact?.pace}
+        data-contact-count={actor.contact?.contacts.length}
       >
         <div className={styles.idleLayer} data-idle-motion="true">
-          <div className={styles.reactionLayer} data-reaction={actor.reaction}>
-            <VisualAsset
+          <div className={styles.reactionLayer} data-reaction={actor.reaction}
+            data-contact-reaction={actor.reactionContact ? actor.reactionContact.count > 1 ? "double" : "single" : undefined}>
+            {(actor.hitFlashes ?? []).reduceRight<ReactNode>((sprite, flash, index) => (
+              <div key={index} className={styles.hitFlash} data-hit-flash={flash.critical ? "critical" : "normal"}
+                style={{ animationDelay: `${flash.delayMs * props.timingScale}ms` }}>
+                {sprite}
+              </div>
+            ), <VisualAsset
               className={styles.visualShell}
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
-            />
+            />)}
           </div>
         </div>
       </div>
@@ -217,51 +236,110 @@ function CombatActor(props: {
         <span className={styles.actorName}>{actor.name}</span>
         <ResourceBar
           actorName={actor.name}
-          current={actor.currentHp}
+          current={actor.healthChanges ? displayedCurrentHp : actor.currentHp}
           kind="health"
           maximum={actor.maximumHp}
-          percentage={actor.healthPercent}
-          delayMs={actor.healthDelayMs}
+          percentage={actor.healthChanges && displayedCurrentHp !== null && actor.maximumHp
+            ? (displayedCurrentHp / actor.maximumHp) * 100 : actor.healthPercent}
+          delayMs={actor.healthChanges ? 0 : actor.healthDelayMs * props.timingScale}
         />
-        <ResourceBar
-          actorName={actor.name}
-          current={actor.currentMana}
-          kind="mana"
-          maximum={actor.maximumMana}
-          percentage={actor.manaPercent}
-          delayMs={actor.manaDelayMs}
-        />
+        <div className={styles.manaRow} data-testid="dungeon-combat-mana-row">
+          <ResourceBar
+            actorName={actor.name}
+            current={actor.currentMana}
+            kind="mana"
+            maximum={actor.maximumMana}
+            percentage={actor.manaPercent}
+            delayMs={actor.manaDelayMs * props.timingScale}
+          />
+          <ManaEffects actorName={actor.name}
+            effects={props.effects.filter((effect) => effect.kind === "mana-spent" || effect.kind === "recovery-mana")} />
+        </div>
         <span className={actor.healthPercent === null ? styles.unknownVital : styles.vitalText}>{health}</span>
       </div>
-      {props.effects.map((effect) => (
+      {props.effects.filter((effect) => effect.kind !== "mana-spent" && effect.kind !== "recovery-mana"
+        && (effect.kind !== "skill" || effect === lastSkill)).map((effect) => (
         <CombatEffect key={effect.id} actorName={actor.name} effect={effect} />
       ))}
     </li>
   );
 }
 
+/** Keep resource changes above sprites, anchored below their owner's gauges. */
+function ManaEffects({ actorName, effects }: {
+  actorName: string;
+  effects: TimedEffect<DungeonCombatSceneEffectView>[];
+}) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [placement, setPlacement] = useState<{ host: HTMLElement; x: number; y: number } | null>(null);
+  const active = effects.length > 0;
+  useLayoutEffect(() => {
+    if (!active) return;
+    const row = anchor.current?.parentElement;
+    const gauges = row?.parentElement;
+    const host = row?.closest<HTMLElement>('[data-testid="dungeon-combat-stage"]');
+    if (!row || !gauges || !host) return;
+    const update = () => {
+      const bounds = gauges.getBoundingClientRect();
+      const stage = host.getBoundingClientRect();
+      setPlacement({ host, x: bounds.left + bounds.width / 2 - stage.left - host.clientLeft,
+        y: bounds.bottom - stage.top - host.clientTop });
+    };
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(host);
+    observer?.observe(gauges);
+    window.addEventListener("resize", update);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", update); };
+  }, [active]);
+  return <>
+    <span ref={anchor} />
+    {active && placement && createPortal(
+      <div className={styles.manaOverlay} data-testid="dungeon-combat-mana-effects"
+        style={{ left: placement.x, top: placement.y }}>
+        {effects.map((effect) => <CombatEffect key={effect.id} actorName={actorName} effect={effect} />)}
+      </div>, placement.host)}
+  </>;
+}
+
 function CombatEffect({ actorName, effect }: {
   actorName: string;
-  effect: DungeonCombatSceneEffectView;
+  effect: TimedEffect<DungeonCombatSceneEffectView>;
   key?: string;
 }) {
+  const presentation = getDungeonCombatEffectPresentation(effect);
   const style = {
-    "--effect-delay": `${(effect.delayMs ?? 0) + (effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS)}ms`,
-    "--effect-duration": `${DUNGEON_COMBAT_EFFECT_DURATION_MS}ms`,
-    "--effect-static-y": `${effect.offset * 1.45}rem`,
+    "--effect-delay": `${effect.delayMs}ms`,
+    "--effect-duration": `${getDungeonCombatEffectDurationMs(effect.kind) * effect.timingScale}ms`,
+    "--effect-static-y": `${(effect.lane ?? effect.offset) * 3.8}rem`,
+    "--effect-lane-y": `${(effect.lane ?? 0) * -3.8}rem`,
   } as SceneStyle;
-  return (
+  return (<>
+    {effect.contact && <span
+      aria-hidden="true"
+      className={styles.contactMark}
+      data-contact-style={effect.contact.style}
+      data-slash-pace={effect.contact.pace}
+      data-critical={effect.kind === "critical"}
+      data-reverse={effect.contact.reverse}
+      data-testid="dungeon-contact-mark"
+      data-target-actor-id={effect.targetActorId}
+      style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms` } as SceneStyle}
+    />}
     <output
-      aria-label={`${effect.label}, ${actorName}`}
-      className={styles.effect}
+      aria-label={`${presentation.accessibleLabel}, ${actorName}`}
+      className={effect.kind === "skill" ? styles.skillName : styles.effect}
       data-kind={effect.kind}
       data-target-actor-id={effect.targetActorId}
       data-testid="dungeon-combat-effect"
       data-visual-key={ENCOUNTER_VISUAL_KEYS.effects.physicalImpact}
       style={style}
     >
-      {effect.label}
+      {presentation.marker && <span aria-hidden="true" className={styles.effectMarker}>{presentation.marker}</span>}
+      {presentation.icon && <span aria-hidden="true" className={styles.effectIcon}>{presentation.icon}</span>}
+      <span data-effect-value="true">{presentation.text}</span>
     </output>
+    </>
   );
 }
 
@@ -275,7 +353,7 @@ function ActionEffectGlyph({ kind }: { kind: DungeonCombatSceneActionEffectView[
     : <circle className={styles.actionEffectPayloadGlyph} cx="0" cy="0" r="1.05" />;
 }
 
-function CombatActionEffect({ effect }: { effect: DungeonCombatSceneActionEffectView; key?: string }) {
+function CombatActionEffect({ effect }: { effect: TimedEffect<DungeonCombatSceneActionEffectView>; key?: string }) {
   const deltaX = effect.target.xPercent - effect.source.xPercent;
   const deltaY = effect.target.yPercent - effect.source.yPercent;
   const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
@@ -288,12 +366,14 @@ function CombatActionEffect({ effect }: { effect: DungeonCombatSceneActionEffect
     x: (0.25 * effect.source.xPercent) + (0.5 * control.x) + (0.25 * effect.target.xPercent),
     y: (0.25 * effect.source.yPercent) + (0.5 * control.y) + (0.25 * effect.target.yPercent),
   };
-  const effectDelayMs = effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS;
+  const timingScale = effect.timingScale;
+  const effectDelayMs = effect.delayMs;
   const style = {
     "--effect-delay": `${effectDelayMs}ms`,
-    "--effect-impact-delay": `${effectDelayMs + DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS}ms`,
-    "--action-effect-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS}ms`,
-    "--action-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS}ms`,
+    "--effect-impact-delay": `${effectDelayMs + DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
+    "--combat-impact-delay": `${DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
+    "--action-effect-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS * timingScale}ms`,
+    "--action-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`,
   } as SceneStyle;
   return (
     <g
@@ -314,8 +394,8 @@ function CombatActionEffect({ effect }: { effect: DungeonCombatSceneActionEffect
           className={styles.actionEffectPayloadAnimated}
         >
           <animateMotion
-            begin={`${effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS}ms`}
-            dur={`${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS}ms`}
+            begin={`${effectDelayMs}ms`}
+            dur={`${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`}
             fill="freeze"
             path={path}
             rotate={effect.kind === "projectile" ? "auto" : undefined}
@@ -340,68 +420,53 @@ function CombatActionEffect({ effect }: { effect: DungeonCombatSceneActionEffect
   );
 }
 
-type StreamedCombatEffect =
-  | { id: string; offset: number; delayMs: number; type: "label"; value: DungeonCombatSceneEffectView }
-  | { id: string; offset: number; delayMs: number; type: "action"; value: DungeonCombatSceneActionEffectView };
-
 export default function DungeonCombatScene({
   view,
   animationsEnabled = true,
+  playbackSpeed = 1,
 }: {
   view: DungeonCombatSceneView;
   animationsEnabled?: boolean;
+  playbackSpeed?: 1 | 2;
 }) {
+  const timingScale = 2 / playbackSpeed;
   const backgroundKey = getBackgroundKey(view.environment);
   const background = useEncounterVisualAsset(backgroundKey);
   const resultLabel = view.result === "victory" ? "Victoire" : view.result === "defeat" ? "Défaite" : null;
   const kind = view.nonCombat;
-  const incomingEffects: StreamedCombatEffect[] = [
-    ...view.actionEffects.map((effect) => ({
-      id: effect.id,
-      offset: effect.offset,
-      delayMs: 0,
-      type: "action" as const,
-      value: effect,
-    })),
-    ...view.effects.map((effect) => ({
-      id: effect.id,
-      offset: effect.offset,
-      delayMs: effect.delayMs ?? 0,
-      type: "label" as const,
-      value: effect,
-    })),
-  ];
   const streamedEffects = useDungeonCombatEffectStream({
     scopeKey: view.encounterId,
     actionKey: view.actionKey,
-    effects: incomingEffects,
+    effects: [...view.actionEffects, ...view.effects].map((effect) => ({
+      ...effect,
+      timingScale,
+      delayMs: (("delayMs" in effect ? effect.delayMs : 0) + effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS) * timingScale,
+    })),
     animationsEnabled,
-    durationMs: DUNGEON_COMBAT_EFFECT_DURATION_MS,
-    staggerMs: DUNGEON_COMBAT_EFFECT_STAGGER_MS,
+    durationMs: DUNGEON_COMBAT_EFFECT_DURATION_MS * timingScale,
+    staggerMs: 0,
     limit: DUNGEON_COMBAT_EFFECT_LIMIT,
     clearPrevious: view.actionMode === "entry" || view.actionMode === "result",
   });
-  const labelEffects = streamedEffects
-    .filter((effect): effect is Extract<StreamedCombatEffect, { type: "label" }> => effect.type === "label")
-    .map((effect) => effect.value);
-  const actionEffects = streamedEffects
-    .filter((effect): effect is Extract<StreamedCombatEffect, { type: "action" }> => effect.type === "action")
-    .map((effect) => effect.value);
+  const labelEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneEffectView> => "label" in effect);
+  const actionEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneActionEffectView> => !("label" in effect));
 
   return (
     <section
       aria-label="Scène de rencontre"
       className={styles.scene}
       data-action-mode={view.actionMode}
+      data-playback-speed={playbackSpeed}
       data-animations={animationsEnabled ? "enabled" : "disabled"}
       data-encounter-kind={kind}
       data-encounter-outcome={view.nonCombatOutcome ?? undefined}
       data-testid="dungeon-combat-scene"
       style={{
-        "--combat-action-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS}ms`,
-        "--combat-contact-duration": `${DUNGEON_COMBAT_CONTACT_TIMELINE.idleMs}ms`,
-        "--combat-impact-delay": `${DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS}ms`,
-        "--combat-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS}ms`,
+        "--timing-scale": timingScale,
+        "--combat-action-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS * timingScale}ms`,
+        "--combat-contact-duration": `${DUNGEON_COMBAT_CONTACT_TIMELINE.idleMs * timingScale}ms`,
+        "--combat-impact-delay": `${DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
+        "--combat-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`,
       } as SceneStyle}
       tabIndex={0}
     >
@@ -417,6 +482,7 @@ export default function DungeonCombatScene({
             key={actor.id}
             actionKey={view.actionKey}
             actor={actor}
+            timingScale={timingScale}
             animationsEnabled={animationsEnabled}
             effects={labelEffects.filter((effect) => effect.targetActorId === actor.id)}
           />)}
@@ -448,7 +514,7 @@ export default function DungeonCombatScene({
                 className={styles.nonCombatSummaryItem}
                 data-testid="dungeon-non-combat-summary-item"
                 key={`${view.actionKey}:summary:${index}`}
-                style={{ "--summary-delay": `${index * DUNGEON_COMBAT_EFFECT_STAGGER_MS}ms` } as SceneStyle}
+                style={{ "--summary-delay": `${index * DUNGEON_COMBAT_EFFECT_STAGGER_MS * timingScale}ms` } as SceneStyle}
               >
                 {detail}
               </li>

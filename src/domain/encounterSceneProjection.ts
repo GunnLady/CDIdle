@@ -75,6 +75,7 @@ export interface EncounterSceneStep {
   summary: string;
   sourceActorId: string | null;
   skillId: string | null;
+  skillName?: string | null;
   damageType: string | null;
   targetActorIds: string[];
   impacts: EncounterSceneImpact[];
@@ -588,7 +589,9 @@ function buildSteps(
     let projectedHitCount = 0;
     for (const hit of hitResults) {
       const announcedDamage = finiteNumber(hit.damage);
-      if (projectedHitHp === null || announcedDamage === null) break;
+      // The resolver records every rolled hit, including overkill. Stop the
+      // visual sequence once the target has no health left to receive a hit.
+      if (projectedHitHp === null || projectedHitHp <= 0 || announcedDamage === null) break;
       const hpBefore = projectedHitHp;
       projectedHitHp = Math.max(0, hpBefore - announcedDamage);
       appendImpact({
@@ -673,6 +676,7 @@ function buildSteps(
       summary: eventSummary(event),
       sourceActorId,
       skillId: nonEmptyString(event.skillId),
+      skillName: nonEmptyString(event.skillName),
       damageType: nonEmptyString(event.damageType),
       targetActorIds: [...new Set([
         ...explicitTargetActorIds,

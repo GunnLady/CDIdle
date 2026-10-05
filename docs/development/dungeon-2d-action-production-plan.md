@@ -1,6 +1,6 @@
 # Donjon 2D — production des sprites et animations d’action
 
-Révision de portée du 15 septembre 2026 ; état actualisé le 1er octobre 2026. Complément directeur du
+Révision de portée du 15 septembre 2026 ; état actualisé le 5 octobre 2026. Complément directeur du
 [plan des rencontres](dungeon-2d-encounter-plan.md).
 **Plan de production, pas constat de livraison ni validation visuelle.**
 
@@ -317,7 +317,29 @@ réelle ; les PV suivent les impacts de présentation sans modifier l’état ca
 Prévoir l’arbitrage d’un acteur déjà occupé : réaction superposée limitée,
 remplacement explicite ou rattrapage borné, sans accumulation infinie.
 
-**Ne pas allonger silencieusement le pas logique de 400 ms.** Prouver une lecture
+**Décision utilisateur du 1er octobre 2026 (CDI-118)** : Normal par défaut à
+800 ms par pas et sélecteur ×2 à 400 ms. Gestes, impacts et jauges suivent ce
+facteur ; les étiquettes durent désormais 2 600/1 300 ms. Le changement de vitesse
+s'applique au prochain pas, sans retimer le geste ou les effets déjà lancés.
+Le dispatch attend toujours la fin du lecteur : Normal ralentit aussi la suite
+de l'exploration, ×2 conserve l'ancienne durée. Aucun nouveau gain ni commande.
+Les constats à 400 ms et bulles de 1 000 ms plus haut sont la référence antérieure.
+
+**Ajustement utilisateur du 2 octobre 2026 (CDI-118)** : séparer les attaques
+indépendantes des coups internes à une compétence. Le calendrier remplace le
+pas uniforme : 1 200 ms après une action de mêlée, 1 800 ms après projectile,
+magie ou soin, 800 ms pour les autres étapes en Normal ; moitié en ×2.
+Les mouvements, impacts et effets déjà validés gardent leur durée : seule la
+fenêtre avant l'action suivante augmente. Double entaille garde ses contacts
+à 220/380 ms en Normal. Le lecteur et son calcul de curseur partagent ces
+intervalles ; la fin de lecture reste déterministe. Le dispatch attendant la
+lecture, l'exploration automatique attend également ces pauses supplémentaires.
+Le réglage final du 2 octobre conserve les annonces à 2 600/1 300 ms,
+mais réduit les résultats ordinaires à 800/400 ms et les critiques à
+1 000/500 ms. Valeurs ivoire, critiques ambre, soins verts et PM cyan sous
+les jauges, police Grenze 800 avec contour sombre des lettres.
+
+Prouver une lecture
 continue avec plusieurs actions et cinq impacts : pas d’effet remonté/rejoué
 à chaque nouveau pas, pas de jauge retardée dont le timer est sans cesse annulé,
 pas d’attente définitivement suspendue après la dernière attaque.
@@ -366,7 +388,7 @@ ne sont plus annoncés prêts à la seule validation visuelle.
 | A1 — [CDI-136](../../workboard/data/Done/CDI-136/ticket.md) à [CDI-145](../../workboard/data/Done/CDI-145/ticket.md) | Refaire les bases neutres des dix classes, vingt identités par classe : dix hommes et dix femmes | 117 ; 137–145 dépendent aussi du Novice 136 validé | Une classe par ticket ; réattribution stable 0–19 → 0–9, aucune pose de combat ou d’action incluse |
 | A1b — [CDI-148](../../workboard/data/Done/CDI-148/ticket.md) à [CDI-157](../../workboard/data/Done/CDI-157/ticket.md) | Produire et intégrer la garde des vingt identités de chaque classe | Base neutre de la classe ; 149–157 réutilisent le standard Novice 148 | Même identité et équipement, sauf armes des gardes Pugiliste selon CDI-157 ; garde dans le cinéma, retour après action, neutre hors combat |
 | A2 — [CDI-146](../../workboard/data/Done/CDI-146/ticket.md), [CDI-147](../../workboard/data/Done/CDI-147/ticket.md) | Livrés : onze humains et cinq écrans des Galeries ; trois humanoïdes et deux écrans du Bastion | A0 et geste concerné | Chaque écran validé, usages partagés revérifiés ; images conservées explicitement listées |
-| C1 — [CDI-118](../../workboard/data/Later/CDI-118/ticket.md) | Contact léger, lourd, estoc et armes jumelles à partir du pilote | 113 + gardes Novice/Guerrier/Voleur | `heavy_blow`, `quick_shiv`, `double_cut` ; gestes et accents adaptés, retour en garde |
+| C1 — [CDI-118](../../workboard/data/Done/CDI-118/ticket.md) | Contact léger, lourd, estoc et armes jumelles à partir du pilote | 113 + gardes Novice/Guerrier/Voleur | `heavy_blow`, `quick_shiv`, `double_cut` ; gestes et accents adaptés, retour en garde |
 | C2 — [CDI-119](../../workboard/data/Later/CDI-119/ticket.md) | Balayage et pugilat / combo | 113 + C1 | `cleaving_strike`, poing, pied, cinq impacts reçus ; pose ciblée seulement pour geste impossible à lire |
 | C3 — [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | Créatures : morsure/pince et corps souple | 113 + pilotes A2 | Deux recettes simples sur rat/crabe et slime ; exceptions explicites, pas tout le bestiaire redessiné |
 | D1 — [CDI-121](../../workboard/data/Later/CDI-121/ticket.md) | Tir : arc et arbalète | 113 + éventuelle pose de tir | Base, précis, perforant, handicapant ; décoche, trajet, contact et debuff ; autres armes seulement si réellement dessinées |
@@ -406,11 +428,17 @@ consommateur et de CDI-135, ainsi que de CDI-134 pour les héros, avant clôture
 du tri ou du pilote concerné. Les liens réciproques sont vérifiés ; WIP ≤ 3
 et GitHub sync off conservés.
 
-Au 1er octobre 2026, CDI-113, CDI-117, les dix bases CDI-136–145,
+Au 5 octobre 2026, CDI-113, CDI-117, les dix bases CDI-136–145,
 CDI-146–147 et les dix gardes CDI-148–157 sont `Done`. CDI-115 reste `Paused`
-sur le piège, sans déclarer les autres épreuves terminées ; les familles
-d’action restent `Later`.
-Le chantier CDI-097–157 compte 39 `Done`, aucun `Doing`, 21 `Later` et
+sur le piège, sans déclarer les autres épreuves terminées ; CDI-118 est `Done`,
+avec le pilote intégré validé visuellement, 97 tests ciblés et 65 tests Chromium
+réussis lors de la clôture. L'audit transversal et sa réévaluation de pertinence
+sont consignés dans [le rapport du 2 octobre](../architecture/2026-10-02-global-audit.md).
+Le second impact après létal est corrigé ; session/timeout ne bloquent pas le lot.
+CDI-119 est la prochaine famille à traiter, après alignement de son ancien
+contrat de timings/couleurs sur CDI-118. Aucun déploiement. Les autres
+familles d’action restent `Later`.
+Le chantier CDI-097–157 compte 40 `Done`, 0 `Doing`, 20 `Later` et
 1 `Paused`. Les tickets Markdown font foi pour les dépendances détaillées.
 Les lots avec états
 persistants (121, 123, 124, 125) dépendent de 114 : le pilote de tir/soin se
@@ -437,8 +465,11 @@ annulation et ressources bornées, mode sans animation complet, texte accessible
 Après l’accord visuel du lot, exécuter les tests ciblés et la régression
 proportionnée ; seuls leurs résultats réels sont consignés comme preuves.
 
-Budget JS gzip total fixé à ≤ 256 KiB par décision utilisateur du 25 septembre 2026
-(en cohérence avec `check:bundle`) ; fichier ≤ 300 KiB,
+Budget JS gzip total fixé à ≤ 10 Mo (10 000 000 octets) par décision utilisateur
+du 2 octobre 2026, remplaçant les anciens plafonds de 256 KiB au total et
+300 KiB par fichier. `check:bundle` mesure tous les fichiers JS construits ;
+pas de plafond distinct par fichier. Ce garde-fou ne mesure pas le temps réel
+de chargement ou d'exécution. Autres critères conservés :
 16 effets temporaires, historique ≤ 15 rencontres, campagne de 100 rencontres,
 PC 1024/1280/1440 et zoom 200 %. Les 2 MiB artistiques par scène doivent
 désormais comptabiliser les **nouvelles poses**, même si elles représentent un

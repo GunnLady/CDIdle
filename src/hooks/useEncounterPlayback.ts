@@ -5,6 +5,7 @@ import {
   EncounterPlaybackRuntime,
   type EncounterPlaybackIdentity,
   type EncounterPlaybackState,
+  type EncounterPlaybackSpeed,
 } from "../domain/encounterPlayback";
 
 function isPlaybackVisible(activeTab: ActiveTab): boolean {
@@ -13,6 +14,7 @@ function isPlaybackVisible(activeTab: ActiveTab): boolean {
 }
 
 export function useEncounterPlayback(activeTab: ActiveTab, sessionId: string | null) {
+  const [playbackSpeed, setPlaybackSpeed] = useState<EncounterPlaybackSpeed>(1);
   const [encounterPlayback, setEncounterPlayback] = useState<EncounterPlaybackState | null>(null);
   const sessionRef = useRef(sessionId);
   sessionRef.current = sessionId;
@@ -25,6 +27,10 @@ export function useEncounterPlayback(activeTab: ActiveTab, sessionId: string | n
     });
   }
   const runtime = runtimeRef.current;
+  const changePlaybackSpeed = useCallback((speed: EncounterPlaybackSpeed) => {
+    runtime.setSpeed(speed);
+    setPlaybackSpeed(speed);
+  }, [runtime]);
 
   useEffect(() => () => runtime.cancel(), [runtime]);
 
@@ -59,6 +65,8 @@ export function useEncounterPlayback(activeTab: ActiveTab, sessionId: string | n
   }, [runtime]);
 
   return {
+    playbackSpeed,
+    changePlaybackSpeed,
     encounterPlayback,
     playEncounterTranscript,
     prepareEncounterPlayback,
