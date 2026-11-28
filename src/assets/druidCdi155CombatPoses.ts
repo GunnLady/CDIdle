@@ -19,6 +19,7 @@ import male8 from "../../assets/design/hero-sprites/cdi-155/runtime-webp-v1/male
 import male9 from "../../assets/design/hero-sprites/cdi-155/runtime-webp-v1/male/druid-male-09-combat-idle-v1.webp";
 import male10 from "../../assets/design/hero-sprites/cdi-155/runtime-webp-v1/male/druid-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { normalizeHeroVariant, genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT = 10;
 
@@ -27,7 +28,7 @@ const femaleScales = [0.75, 0.75, 0.75, 0.7, 0.83, 0.75, 0.83, 0.8, 0.75, 0.75];
 const maleScales = [0.8, 0.8, 0.85, 0.85, 0.75, 0.8, 0.83, 0.75, 0.7, 0.83];
 
 function normalizeVariant(variant: number): number {
-  return ((variant % CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT) + CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT) % CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT;
+  return normalizeHeroVariant(variant, CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT);
 }
 
 
@@ -41,8 +42,7 @@ export function getCdi155DruidCombatIdleUrl(
   gender: HeroPortraitGender,
   variant: number,
 ): string {
-  const normalizedVariant = normalizeVariant(variant);
-  return combatIdleUrls[(gender === "Female" ? 0 : CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT) + normalizedVariant];
+  return combatIdleUrls[genderedVariantIndex(gender, variant, CDI155_DRUID_COMBAT_IDLE_VARIANT_COUNT)];
 }
 
 // Keep the two long left-facing weapons inside the stage at desktop widths.

@@ -1,4 +1,5 @@
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { normalizeHeroVariant } from "./normalizedHeroPortraits";
 
 export const CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT = 10;
 
@@ -18,21 +19,18 @@ const frameWidthByGender: Readonly<Record<WarriorCombatGender, readonly number[]
 };
 
 const combatIdleUrls = import.meta.glob<string>(
-  "../../assets/design/hero-sprites/cdi-149/normalized-alpha-v1/{male,female}/*.png",
+  "../../assets/design/hero-sprites/cdi-149/runtime-webp-v1/{male,female}/*.webp",
   { eager: true, import: "default" },
 );
 
 const combatIdleByKey = new Map<string, string>();
 for (const [path, url] of Object.entries(combatIdleUrls)) {
-  const match = /warrior-(male|female)-(\d{2})-combat-idle-v1\.png$/.exec(path);
+  const match = /warrior-(male|female)-(\d{2})-combat-idle-v1\.webp$/.exec(path);
   if (match) combatIdleByKey.set(`${match[1]}:${match[2]}`, url);
 }
 
 function normalizeVariant(variant: number): number {
-  return (
-    (variant % CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT)
-    + CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT
-  ) % CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT;
+  return normalizeHeroVariant(variant, CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT);
 }
 
 export function getCdi149WarriorCombatIdleUrl(

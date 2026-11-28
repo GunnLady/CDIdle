@@ -19,6 +19,7 @@ import male8 from "../../assets/design/hero-sprites/cdi-152/runtime-webp-v1/male
 import male9 from "../../assets/design/hero-sprites/cdi-152/runtime-webp-v1/male/mage-male-09-combat-idle-v1.webp";
 import male10 from "../../assets/design/hero-sprites/cdi-152/runtime-webp-v1/male/mage-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT = 10;
 // Indexes match the four identities shown on each of the five cinema review pages.
@@ -36,9 +37,5 @@ export function getCdi152MageCombatIdleUrl(
   gender: HeroPortraitGender,
   variant: number,
 ): string | null {
-  const normalizedVariant = (
-    (variant % CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT)
-    + CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT
-  ) % CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT;
-  return combatIdleUrls[(gender === "Female" ? 0 : CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT) + normalizedVariant] ?? null;
+  return combatIdleUrls[genderedVariantIndex(gender, variant, CDI152_MAGE_COMBAT_IDLE_VARIANT_COUNT)] ?? null;
 }

@@ -10,10 +10,7 @@ import {
   parseHeroPortraitCacheKey,
   parseHeroPortraitPoseVisualKey,
 } from "../domain/heroPortrait";
-import {
-  clearHeroPortraitAssetSession,
-  loadHeroPortraitAsset,
-} from "./heroPortraitAssets";
+import { loadHeroPortraitAsset } from "./heroPortraitAssets";
 import { getCdi148NoviceCombatIdleUrl } from "./noviceCdi148CombatPoses";
 import {
   getCdi153AcolyteCombatIdleScale,
@@ -306,7 +303,6 @@ export async function loadEncounterVisualAsset(key: string): Promise<LoadedEncou
 
 export function clearEncounterVisualAssetSession(): void {
   visualAssetCache.clear();
-  clearHeroPortraitAssetSession();
 }
 
 export function getEncounterVisualAssetCacheStats() {

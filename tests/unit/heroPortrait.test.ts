@@ -7,7 +7,7 @@ import {
 import { applyTier1ClassTransition } from "../../shared/domain/tier1-class-transition";
 import { seededRng } from "../../shared/domain/random";
 import { generateAuthoritativeNovice } from "../../supabase/functions/game-api/novice-authority";
-import { HERO_SPRITE_SHEETS } from "../../src/assets/heroSpriteSheets";
+import { loadHeroPortraitAsset } from "../../src/assets/heroPortraitAssets";
 import {
   CDI136_NOVICE_VARIANT_COUNT,
   getCdi136NovicePortraitUrl,
@@ -49,7 +49,6 @@ import {
   getCdi145PugilistPortraitUrl,
 } from "../../src/assets/pugilistCdi145Portraits";
 import {
-  HERO_SPRITE_SLICES,
   getHeroPortraitCacheKey,
   getHeroPortraitPoseVisualKey,
   parseHeroPortraitCacheKey,
@@ -116,23 +115,14 @@ describe("hero portrait identity", () => {
   });
 });
 
-describe("hero sprite sheet catalog", () => {
-  it("has no remaining Tier 1 class on a legacy sprite sheet", () => {
-    const legacySheetClasses = CANONICAL_HERO_CLASSES.filter((classType) => (
-      classType !== "Novice"
-        && classType !== "Guerrier"
-        && classType !== "Voleur"
-        && classType !== "Archer"
-        && classType !== "Mage"
-        && classType !== "Acolyte"
-        && classType !== "A\u00e8de"
-        && classType !== "Druide"
-        && classType !== "Artificier"
-        && classType !== "Pugiliste"
-    ));
-    expect(Object.keys(HERO_SPRITE_SHEETS)).toEqual(legacySheetClasses);
-    expect(legacySheetClasses).toEqual([]);
-    expect(HERO_SPRITE_SLICES).toHaveLength(HERO_PORTRAIT_VARIANT_COUNT);
+describe("hero portrait catalog", () => {
+  it("serves every canonical class from its validated runtime WebP sprites", async () => {
+    for (const classType of CANONICAL_HERO_CLASSES) {
+      for (const gender of ["Male", "Female"] as const) {
+        const asset = await loadHeroPortraitAsset({ classType, gender, variant: 0 });
+        expect(asset.url).toMatch(/\/runtime-webp-v1\/(male|female)\/[a-z]+-(male|female)-01-v1\.webp$/);
+      }
+    }
   });
 });
 

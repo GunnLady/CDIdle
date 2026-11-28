@@ -293,7 +293,7 @@ describe("encounter visual catalog", () => {
         `aede-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-combat-idle-v1`,
       );
       const neutral = await loadEncounterVisualAsset(`A\u00e8de_${gender}_${variant}`);
-      expect(neutral.url).toContain(`aede-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.png`);
+      expect(neutral.url).toContain(`aede-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.webp`);
       expect(resolveEncounterVisualDescriptor(`A\u00e8de_${gender}_${variant}`)).toMatchObject({
         provenance: "CDI-142 validated Aede alpha sprites",
         anchor: { x: 0.5, y: 0.93 },
@@ -327,7 +327,7 @@ describe("encounter visual catalog", () => {
         `druid-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-combat-idle-v${gender === "Male" && variant === 2 ? 2 : 1}`,
       );
       const neutral = await loadEncounterVisualAsset(`Druide_${gender}_${variant}`);
-      expect(neutral.url).toContain(`druid-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.png`);
+      expect(neutral.url).toContain(`druid-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.webp`);
       expect(resolveEncounterVisualDescriptor(`Druide_${gender}_${variant}`)).toMatchObject({
         provenance: "CDI-143 validated Druid alpha sprites",
         anchor: { x: 0.5, y: 0.93 },
@@ -368,7 +368,7 @@ describe("encounter visual catalog", () => {
         `artificer-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-combat-idle-v1`,
       );
       const neutral = await loadEncounterVisualAsset(`Artificier_${gender}_${variant}`);
-      expect(neutral.url).toContain(`artificer-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.png`);
+      expect(neutral.url).toContain(`artificer-${gender.toLowerCase()}-${String(variant + 1).padStart(2, "0")}-v1.webp`);
       expect(resolveEncounterVisualDescriptor(`Artificier_${gender}_${variant}`)).toMatchObject({
         provenance: "CDI-144 validated Artificer alpha sprites",
         anchor: { x: 0.5, y: 0.93 },
@@ -395,7 +395,10 @@ describe("encounter visual catalog", () => {
       expect(asset.url).toContain(entry.runtime);
       urls.add(asset.url!);
       const neutral = await loadEncounterVisualAsset(entry.key.replace("@combat_idle", ""));
-      expect(neutral.url).toContain(entry.neutral);
+      // The manifest pins the PNG master; the client serves its runtime WebP.
+      expect(neutral.url).toContain(entry.neutral
+        .replace("/normalized-alpha-v1/", "/runtime-webp-v1/")
+        .replace(/\.png$/, ".webp"));
       expect(neutral.descriptor).toMatchObject({ scale: 1, anchor: { x: 0.5, y: 0.93 } });
     }
     expect(urls.size).toBe(20);
@@ -506,7 +509,7 @@ describe("encounter visual catalog", () => {
       for (let variant = 0; variant < 20; variant += 1) {
         const asset = await loadEncounterVisualAsset(`Pugiliste_${gender}_${variant}`);
         expect(asset.status).toBe("ready");
-        expect(asset.url).toContain(`pugilist-${gender.toLowerCase()}-${String(variant % 10 + 1).padStart(2, "0")}-v1.png`);
+        expect(asset.url).toContain(`pugilist-${gender.toLowerCase()}-${String(variant % 10 + 1).padStart(2, "0")}-v1.webp`);
       }
     }
     const first = await loadEncounterVisualAsset("Pugiliste_Male_0");

@@ -19,6 +19,7 @@ import male8 from "../../assets/design/hero-sprites/cdi-154/runtime-webp-v1/male
 import male9 from "../../assets/design/hero-sprites/cdi-154/runtime-webp-v1/male/aede-male-09-combat-idle-v1.webp";
 import male10 from "../../assets/design/hero-sprites/cdi-154/runtime-webp-v1/male/aede-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { normalizeHeroVariant, genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT = 10;
 
@@ -29,7 +30,7 @@ const femalePivots = [0.5, 0.55, 0.51, 0.52, 0.43, 0.49, 0.5, 0.48, 0.51, 0.57];
 const malePivots = [0.48, 0.5, 0.54, 0.6, 0.51, 0.52, 0.54, 0.46, 0.62, 0.5];
 
 function normalizeVariant(variant: number): number {
-  return ((variant % CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT) + CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT) % CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT;
+  return normalizeHeroVariant(variant, CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT);
 }
 
 export function getCdi154AedeCombatIdlePivotX(gender: HeroPortraitGender, variant: number): number {
@@ -46,6 +47,5 @@ export function getCdi154AedeCombatIdleUrl(
   gender: HeroPortraitGender,
   variant: number,
 ): string {
-  const normalizedVariant = normalizeVariant(variant);
-  return combatIdleUrls[(gender === "Female" ? 0 : CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT) + normalizedVariant];
+  return combatIdleUrls[genderedVariantIndex(gender, variant, CDI154_AEDE_COMBAT_IDLE_VARIANT_COUNT)];
 }

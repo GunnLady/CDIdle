@@ -19,6 +19,7 @@ import m08 from "../../assets/design/hero-sprites/cdi-157/runtime-webp-v1/male/p
 import m09 from "../../assets/design/hero-sprites/cdi-157/runtime-webp-v1/male/pugilist-male-09-combat-idle-v1.webp";
 import m10 from "../../assets/design/hero-sprites/cdi-157/runtime-webp-v1/male/pugilist-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI157_PUGILIST_COMBAT_IDLE_VARIANT_COUNT = 10;
 // Initial estimates and user scaling adjustments recorded in cdi-157/manifest.json.
@@ -26,8 +27,7 @@ const urls = [f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, m01, m02, m03, m
 const scalePercentages = [74, 72, 78, 78, 79, 77, 77, 69, 74, 68, 80, 81, 76, 83, 74, 77, 67, 79, 73, 70];
 
 function identityIndex(gender: HeroPortraitGender, variant: number): number {
-  const count = CDI157_PUGILIST_COMBAT_IDLE_VARIANT_COUNT;
-  return ((variant % count) + count) % count + (gender === "Female" ? 0 : count);
+  return genderedVariantIndex(gender, variant, CDI157_PUGILIST_COMBAT_IDLE_VARIANT_COUNT);
 }
 
 export function getCdi157PugilistCombatIdleUrl(gender: HeroPortraitGender, variant: number): string {

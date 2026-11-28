@@ -19,6 +19,7 @@ import male8 from "../../assets/design/hero-sprites/cdi-153/runtime-webp-v1/male
 import male9 from "../../assets/design/hero-sprites/cdi-153/runtime-webp-v1/male/acolyte-male-09-combat-idle-v1.webp";
 import male10 from "../../assets/design/hero-sprites/cdi-153/runtime-webp-v1/male/acolyte-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT = 10;
 
@@ -36,9 +37,5 @@ export function getCdi153AcolyteCombatIdleUrl(
   gender: HeroPortraitGender,
   variant: number,
 ): string | null {
-  const normalizedVariant = (
-    (variant % CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT)
-    + CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT
-  ) % CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT;
-  return combatIdleUrls[(gender === "Female" ? 0 : CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT) + normalizedVariant] ?? null;
+  return combatIdleUrls[genderedVariantIndex(gender, variant, CDI153_ACOLYTE_COMBAT_IDLE_VARIANT_COUNT)] ?? null;
 }

@@ -33,7 +33,6 @@ export default function HeroPortrait({
     setResolvedSprite(null);
     loadHeroPortraitAsset({ classType: hero.classType, gender, variant })
       .then((asset) => {
-        if (asset.fallback) console.warn(`Tier 1 portrait unavailable for ${hero.classType}; using matching Novice portrait.`);
         if (active) setResolvedSprite({ key: cacheKey, url: asset.url });
       })
       .catch((error: unknown) => {

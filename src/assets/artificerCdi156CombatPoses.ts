@@ -19,6 +19,7 @@ import male8 from "../../assets/design/hero-sprites/cdi-156/runtime-webp-v1/male
 import male9 from "../../assets/design/hero-sprites/cdi-156/runtime-webp-v1/male/artificer-male-09-combat-idle-v1.webp";
 import male10 from "../../assets/design/hero-sprites/cdi-156/runtime-webp-v1/male/artificer-male-10-combat-idle-v1.webp";
 import type { HeroPortraitGender } from "./heroSpriteSheets";
+import { normalizeHeroVariant, genderedVariantIndex } from "./normalizedHeroPortraits";
 
 export const CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT = 10;
 
@@ -28,7 +29,7 @@ const femaleScales = [0.8, 0.83, 0.8, 0.88, 0.79, 0.83, 0.88, 0.56, 0.79, 0.8];
 const maleScales = [0.79, 0.82, 0.77, 0.89, 0.82, 0.84, 0.82, 0.85, 0.75, 0.82];
 
 function normalizeVariant(variant: number): number {
-  return ((variant % CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT) + CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT) % CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT;
+  return normalizeHeroVariant(variant, CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT);
 }
 
 export function getCdi156ArtificerCombatIdleScale(gender: HeroPortraitGender, variant: number): number {
@@ -38,8 +39,7 @@ export function getCdi156ArtificerCombatIdleScale(gender: HeroPortraitGender, va
 const combatIdleUrls = [female1, female2, female3, female4, female5, female6, female7, female8, female9, female10, male1, male2, male3, male4, male5, male6, male7, male8, male9, male10];
 
 export function getCdi156ArtificerCombatIdleUrl(gender: HeroPortraitGender, variant: number): string {
-  const index = normalizeVariant(variant);
-  return combatIdleUrls[(gender === "Female" ? 0 : CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT) + index];
+  return combatIdleUrls[genderedVariantIndex(gender, variant, CDI156_ARTIFICER_COMBAT_IDLE_VARIANT_COUNT)];
 }
 
 // Support pivots preserved in the user-validated cinema composition.
