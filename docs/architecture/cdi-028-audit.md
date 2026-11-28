@@ -15,7 +15,7 @@
   `inventory.recycle` raccordées au dispatcher Edge ;
 - `npm run typecheck` : réussi ;
 - `npm run check:determinism` : réussi.
-- test manuel rapporté par l'utilisateur : `tests/townAuthority.test.ts`, 6/6.
+- test manuel rapporté par l'utilisateur : `tests/unit/townAuthority.test.ts`, 6/6.
 
 ## Écarts réels
 

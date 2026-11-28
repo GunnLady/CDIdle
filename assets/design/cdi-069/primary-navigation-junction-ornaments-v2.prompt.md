@@ -17,6 +17,6 @@ Create exactly two tiny fantasy-game UI junction covers, vertically stacked and 
 
 - Generator: built-in ImageGen.
 - Source layout: vertical.
-- Chroma-key extraction: `scripts/prepare-primary-navigation-junction-ornaments.ps1`.
-- Exact runtime resize: `scripts/resize-navigation-junction-ornaments.ps1`.
+- Chroma-key extraction: `scripts/assets/prepare-primary-navigation-junction-ornaments.ps1`.
+- Exact runtime resize: `scripts/assets/resize-navigation-junction-ornaments.ps1`.
 - The lower source is rotated 180 degrees during extraction.

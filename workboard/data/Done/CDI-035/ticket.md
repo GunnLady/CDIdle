@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-034"]
 blocks: ["CDI-062"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/deployment/cdi-035-runbook.md", "docs/deployment/cdi-035-deferred-validation.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/deployment/cdi-035-runbook.md", "docs/deployment/cdi-035-deferred-validation.md"]
 ---
 
 # CDI-035 — Staging, production et exploitation

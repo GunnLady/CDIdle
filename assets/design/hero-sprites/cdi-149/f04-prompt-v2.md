@@ -54,7 +54,7 @@ de matériau et non une nouvelle direction de pose.
   semi-transparent sur les quatre bords.
 - Comparaison reproductible :
   `.tmp/cdi149-f04-v2-proportion-check.png`, produite avec
-  `scripts/new-combat-idle-proportion-check.ps1` et la même boîte corporelle
+  `scripts/assets/new-combat-idle-proportion-check.ps1` et la même boîte corporelle
   `150,46,1060,1095` que la v1.
 - Proportions : tête, épaules, tronc, bras, hanches et jambes inchangés par
   rapport à la v1 conforme ; comparaison toujours compatible avec F04 neutre

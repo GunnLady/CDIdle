@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-008", "CDI-009", "CDI-020"]
 blocks: ["CDI-022", "CDI-040", "CDI-061"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/command-dispatcher-audit.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/command-dispatcher-audit.md"]
 ---
 
 # CDI-021 — Dispatcher transactionnel

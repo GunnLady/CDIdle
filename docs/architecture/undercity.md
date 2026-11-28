@@ -6,7 +6,7 @@
 - Signatures et craft : [série du Roi des Rats](../development/rat-king-signature-items.md).
 - Preuves d'équilibrage : [harness UnderCity](../development/undercity-harness.md).
 - Domaine de forge : [architecture de la forge](forge-domain.md).
-- Reprise du calibrage : [handoff forge idle](../development/forge-idle-calibration-handoff.md).
+- Reprise du calibrage : [handoff forge idle](../development/sessions/forge-idle-calibration-handoff.md).
 
 ## Responsabilités
 

@@ -87,7 +87,7 @@ d’intégration du projet lorsqu’ils sont nécessaires.
 
 ## Maintenance
 
-Le scénario se trouve dans `tests/weaponProfilesSimulation.test.tsx`. Une
+Le scénario se trouve dans `tests/simulation/weaponProfilesSimulation.test.tsx`. Une
 nouvelle règle de profil doit être ajoutée à cette simulation seulement si elle
 représente un parcours joueur complet. Les formules unitaires et les cas de
 bord restent dans les tests de domaine spécialisés afin de garder la simulation

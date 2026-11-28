@@ -6,7 +6,7 @@ contenu et les dependances des tickets. Les Issues GitHub peuvent servir de
 miroir de collaboration lorsque cette synchronisation optionnelle est activee.
 
 Le plan approuve qui gouverne ces tickets est conserve dans
-[`docs/fullstack-authoritative-plan.md`](../docs/fullstack-authoritative-plan.md).
+[`docs/archive/fullstack-authoritative-plan.md`](../docs/archive/fullstack-authoritative-plan.md).
 
 ## Demarrage
 

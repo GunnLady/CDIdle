@@ -10,7 +10,7 @@ source: Validations utilisateur des 13 et 15 septembre 2026
 depends_on: ["CDI-117"]
 blocks: ["CDI-113","CDI-118","CDI-125","CDI-134","CDI-135","CDI-137","CDI-138","CDI-139","CDI-140","CDI-141","CDI-142","CDI-143","CDI-144","CDI-145","CDI-148"]
 github_issue: null
-related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-sprite-audit.md","docs/development/session-2026-09-13-cdi-136-novice-male-handoff.md","docs/development/session-2026-09-15-cdi-136-completion.md","scripts/prepare-cdi-136-novice-assets.ps1","scripts/measure-cdi-136-novice-cache.mjs","src/assets/noviceCdi136Portraits.ts","src/assets/heroPortraitAssets.ts","AGENTS.md"]
+related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-sprite-audit.md","docs/development/sessions/session-2026-09-13-cdi-136-novice-male-handoff.md","docs/development/sessions/session-2026-09-15-cdi-136-completion.md","scripts/assets/prepare-cdi-136-novice-assets.ps1","scripts/assets/measure-cdi-136-novice-cache.mjs","src/assets/noviceCdi136Portraits.ts","src/assets/heroPortraitAssets.ts","AGENTS.md"]
 ---
 
 # CDI-136 — Refaire les bases Novice selon l’étalon CDIdle
@@ -75,7 +75,7 @@ Ressources historiques : `src/assets/images/human-novice-male.jpg` et `src/asset
 - Exports runtime :
   `assets/design/hero-sprites/cdi-136/normalized-alpha-v1/male/` et
   `assets/design/hero-sprites/cdi-136/normalized-alpha-v1/female/`.
-- Production déterministe : `scripts/prepare-cdi-136-novice-assets.ps1`.
+- Production déterministe : `scripts/assets/prepare-cdi-136-novice-assets.ps1`.
 
 ## Dependances
 
@@ -124,7 +124,7 @@ Ressources historiques : `src/assets/images/human-novice-male.jpg` et `src/asset
 - `npm.cmd run lint -- --quiet` : OK.
 - `npm.cmd run build` : OK.
 - `npm.cmd run check:bundle` : OK.
-- `node scripts/measure-cdi-136-novice-cache.mjs` : OK.
+- `node scripts/assets/measure-cdi-136-novice-cache.mjs` : OK.
 - `npm.cmd run check:migrations`, `check:secrets` et `check:logs` : OK.
 
 ## Validation manuelle
@@ -151,6 +151,6 @@ recrutement et le cinéma sur les cinq zones de l’UnderCity.
 ## Handoff
 
 Les sources, mesures, décisions, validations et limites sont détaillées dans
-`docs/development/session-2026-09-15-cdi-136-completion.md`. La migration des
+`docs/development/sessions/session-2026-09-15-cdi-136-completion.md`. La migration des
 sauvegardes prendra effet après publication du backend v7 ; aucun déploiement
 n’est inclus ni autorisé par ce ticket.

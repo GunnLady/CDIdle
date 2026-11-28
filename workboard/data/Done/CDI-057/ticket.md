@@ -10,7 +10,7 @@ source: Audit fonctionnel Ville Git et documentation du 2026-07-25
 depends_on: ["CDI-025", "CDI-030"]
 blocks: ["CDI-051", "CDI-061"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/town-authoritative-parity-audit.md", "docs/architecture/town-domain.md", "docs/development/cdi-051-authoritative-ui-validation.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/town-authoritative-parity-audit.md", "docs/architecture/town-domain.md", "docs/development/cdi-051-authoritative-ui-validation.md"]
 ---
 
 # CDI-057 - Parite Ville autoritaire
@@ -117,7 +117,7 @@ de l'integration UI CDI-051.
 ## Tests
 
 - `npm.cmd run typecheck`
-- `npm.cmd test -- --run tests/townAuthority.test.ts tests/townParity.test.ts tests/idleAuthority.test.ts tests/idleReport.test.ts tests/townHeartbeat.test.ts tests/townEventLog.test.ts tests/catalogValidation.test.ts tests/TownPanel.test.tsx`
+- `npm.cmd test -- --run tests/unit/townAuthority.test.ts tests/simulation/townParity.test.ts tests/unit/idleAuthority.test.ts tests/unit/idleReport.test.ts tests/townHeartbeat.test.ts tests/unit/townEventLog.test.ts tests/unit/catalogValidation.test.ts tests/TownPanel.test.tsx`
 - `npm.cmd test -- --run`
 - `npm.cmd run test:coverage` puis `npm.cmd run check:coverage`
 - `npm.cmd run check:determinism`

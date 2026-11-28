@@ -10,7 +10,7 @@ source: Audit d architecture logiciel front et back du 2026-08-01
 depends_on: ["CDI-083"]
 blocks: []
 github_issue: null
-related_docs: ["tests/authoritativePipeline.e2e.test.tsx", "tests/browser/canonicalPipeline.browser.spec.ts", "playwright.config.ts", "scripts/local-supabase-test-runtime.mjs", "docs/development/browser-smoke.md"]
+related_docs: ["tests/simulation/authoritativePipeline.e2e.test.tsx", "tests/browser/canonicalPipeline.browser.spec.ts", "playwright.config.ts", "scripts/local-supabase-test-runtime.mjs", "docs/development/browser-smoke.md"]
 ---
 
 # CDI-084 - Ajouter un smoke E2E navigateur reel

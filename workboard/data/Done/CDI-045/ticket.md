@@ -10,7 +10,7 @@ source: CDI-031
 depends_on: ["CDI-051"]
 blocks: ["CDI-046", "CDI-049"]
 github_issue: null
-related_docs: ["src/App.tsx", "src/lib/supabase.ts", "src/lib/gameCache.ts", "docs/fullstack-authoritative-plan.md"]
+related_docs: ["src/App.tsx", "src/lib/supabase.ts", "src/lib/gameCache.ts", "docs/archive/fullstack-authoritative-plan.md"]
 ---
 
 # CDI-045 — Auditer offline, cache et conflits de r�vision

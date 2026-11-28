@@ -5,7 +5,7 @@
 - Outil : ImageGen intégré, mode édition avec références locales.
 - Source locale : `sources/dungeon-novice-copper-plaque-v2.png`.
 - Références : source carrée Novice V1 et preview NMM contrastée.
-- Préparation runtime : `scripts/prepare-dungeon-class-plaque.ps1` avec un
+- Préparation runtime : `scripts/assets/prepare-dungeon-class-plaque.ps1` avec un
   crop central de `710 px` et un disque de rayon `70 px`. Le crop plus large
   conserve l'échelle runtime de la rose V2 malgré un sujet plus grand dans la
   nouvelle source. Le centre du crop est décalé de `+15 px` en Y dans la

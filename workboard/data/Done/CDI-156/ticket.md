@@ -104,7 +104,7 @@ L’utilisateur valide d’abord le pilote, puis les vingt correspondances neutr
   avec les mêmes tableaux et accesseurs que les autres classes. Le relevé
   `assets/design/hero-sprites/cdi-156/face-calibration.json` distingue les
   estimations anatomiques initiales des corrections visuelles utilisateur.
-- `scripts/review-cdi156-face-calibration.ps1` contrôle la concordance entre
+- `scripts/assets/review-cdi156-face-calibration.ps1` contrôle la concordance entre
   ce relevé, les coefficients runtime et les empreintes des images.
 - Contrôles déterministes des assets réussis : vingt identités, alpha,
   dimensions, pieds à y=900 et hashes. WebP total : 1 973 354 octets ; quatre

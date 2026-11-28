@@ -10,7 +10,7 @@ source: Audit d architecture logiciel front et back du 2026-08-01
 depends_on: ["CDI-078", "CDI-060"]
 blocks: ["CDI-082"]
 github_issue: null
-related_docs: ["docs/architecture/shared-domain-boundaries.md", "shared/contracts", "shared/data", "shared/domain", "supabase/functions/game-api", "tests/supabase-shared-import.test.ts"]
+related_docs: ["docs/architecture/shared-domain-boundaries.md", "shared/contracts", "shared/data", "shared/domain", "supabase/functions/game-api", "tests/unit/supabase-shared-import.test.ts"]
 ---
 
 # CDI-079 - Retablir les frontieres du domaine partage

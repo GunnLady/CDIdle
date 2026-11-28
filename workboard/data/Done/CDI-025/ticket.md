@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-010", "CDI-022", "CDI-024"]
 blocks: ["CDI-030", "CDI-031", "CDI-033", "CDI-051", "CDI-057"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md"]
 ---
 
 # CDI-025 — Ville autoritaire de bout en bout

@@ -41,7 +41,7 @@ unique et deja partagee. CDI-079 ne change ni ses identifiants ni ses valeurs.
 
 ## Garde automatisee
 
-`tests/supabase-shared-import.test.ts` parcourt transitivement tous les imports
+`tests/unit/supabase-shared-import.test.ts` parcourt transitivement tous les imports
 relatifs des Edge Functions. Le test echoue si un chemin atteint `src` ou si
 une extension TypeScript explicite manque.
 

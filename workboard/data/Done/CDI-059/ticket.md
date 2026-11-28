@@ -144,7 +144,7 @@ replay a preserver. Ce ticket bloque la reprise de CDI-051.
 ## Tests
 
 - `npm.cmd run typecheck`
-- `npm.cmd test -- --run tests/townAuthority.test.ts tests/TownPanel.test.tsx tests/authoritativeContracts.test.ts`
+- `npm.cmd test -- --run tests/unit/townAuthority.test.ts tests/TownPanel.test.tsx tests/unit/authoritativeContracts.test.ts`
 - Ajouter des tests dedies forge UI, securite des commandes, plans, replay et
   recyclage des cinq raretes.
 - Preuves locales : 53/53 tests cibles des instances et 33 fichiers, 270/270

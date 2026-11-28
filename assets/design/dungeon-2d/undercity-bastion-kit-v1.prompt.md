@@ -122,7 +122,7 @@ Les 13 clés blueprint/membre restent toutes explicites dans le manifeste.
 
 - Acteurs : 384 × 384, PNG ARGB, ratio conservé, pieds alignés sur le sprite
   humain de référence et redimensionnement nearest-neighbor.
-- `scripts/prepare-dungeon-alpha-sprite-sheet.ps1` accepte une source alpha
+- `scripts/assets/prepare-dungeon-alpha-sprite-sheet.ps1` accepte une source alpha
   réelle ou une source chroma magenta uniforme, découpe les cellules et produit
   les fichiers individuels.
 - Le catalogue charge uniquement le décor et les acteurs utilisés par la scène;

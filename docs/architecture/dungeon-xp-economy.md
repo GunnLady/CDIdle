@@ -64,7 +64,7 @@ l'étage 1.
 ## Validation
 
 Les multiplicateurs et les partages sont couverts par
-`tests/dungeonXpRewards.test.ts`. Les conséquences autoritaires sont couvertes
+`tests/unit/dungeonXpRewards.test.ts`. Les conséquences autoritaires sont couvertes
 par les golden tests du donjon. La relation entre `xpNeeded`, `xpGained` et les
 défis est validée par le harness 100 seeds décrit dans
 `docs/development/hero-xp-progression-simulation.md`.

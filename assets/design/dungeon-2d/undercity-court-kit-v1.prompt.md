@@ -114,10 +114,10 @@ deux Lames ont trois fichiers distincts.
 
 - Acteurs : 384 × 384, PNG ARGB, ratio conservé, pieds alignés sur le sprite
   humain de référence et redimensionnement nearest-neighbor.
-- `scripts/prepare-dungeon-character-sprite.ps1 -PreserveCanvasFraming`
+- `scripts/assets/prepare-dungeon-character-sprite.ps1 -PreserveCanvasFraming`
   conserve le cadrage complet d'une source chroma lorsque le sujet doit remplir
   le PNG final, au lieu de le recaler sur les limites opaques d'un ancien sprite.
-- `scripts/prepare-dungeon-alpha-sprite-sheet.ps1` prépare les planches dont
+- `scripts/assets/prepare-dungeon-alpha-sprite-sheet.ps1` prépare les planches dont
   les sujets restent dans leur cellule. Pour la planche du Roi, les trois
   grandes composantes opaques ont été isolées avant mise à l'échelle afin de
   tolérer des plages X qui se chevauchent sans mélanger les acteurs. Ce besoin

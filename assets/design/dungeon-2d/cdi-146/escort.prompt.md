@@ -31,7 +31,7 @@ Prompt de correction exact, avec le premier candidat comme seule entrée :
 > Corriger uniquement les proportions de ce garde CDIdle : sa tête est un peu trop grosse et le personnage trop chibi. Réduire la tête, cheveux compris, d'environ 12 à 15 % relativement au corps, et allonger très légèrement le buste. Garder un style fantasy 2D encore un peu chibi, expressif et compact ; ne pas passer à une anatomie réaliste ni à un corps longiligne. Préserver exactement l'identité et les traits du visage, cheveux attachés, barbe, foulard rouge, cuir brun, maille, sabre courbe, petit bouclier rond, pose et orientation vers la gauche, dessin et lumière venant de gauche. Un seul personnage entier avec pieds et armes complets, marge autour, fond réellement transparent. Un seul candidat.
 
 Les pourcentages sont des consignes de génération, pas des mesures du résultat.
-Export runtime : `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
+Export runtime : `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
 avec les anciennes images conservées dans `originals/`. Format 384 × 384,
 proportions conservées et hauteur/pieds alignés à la référence. Écran validé après
 réduction des échelles de 0,05 : garde 1,39 ; arbalétrier 1,47 ; médecin 1,36.

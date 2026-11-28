@@ -10,7 +10,7 @@ source: Validation utilisateur du 13 septembre 2026 - toutes les classes héros 
 depends_on: ["CDI-117","CDI-136"]
 blocks: ["CDI-125","CDI-134","CDI-135","CDI-154"]
 github_issue: null
-related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-sprite-audit.md","docs/development/session-2026-09-17-cdi-142-aede-sprites-handoff.md","assets/design/hero-sprites/cdi-142/aede-identities-and-inspirations.md","assets/design/hero-sprites/human-tier1-class-spritesheets-v1.prompt.md","src/assets/heroSpriteSheets.ts","src/domain/heroPortrait.ts","src/assets/heroPortraitAssets.ts","AGENTS.md"]
+related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-sprite-audit.md","docs/development/sessions/session-2026-09-17-cdi-142-aede-sprites-handoff.md","assets/design/hero-sprites/cdi-142/aede-identities-and-inspirations.md","assets/design/hero-sprites/human-tier1-class-spritesheets-v1.prompt.md","src/assets/heroSpriteSheets.ts","src/domain/heroPortrait.ts","src/assets/heroPortraitAssets.ts","AGENTS.md"]
 ---
 
 # CDI-142 — Refaire les bases Aède selon l’étalon CDIdle

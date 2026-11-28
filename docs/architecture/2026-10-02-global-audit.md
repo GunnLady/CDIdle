@@ -66,7 +66,7 @@ serveur dans un autre compte ni un contournement de l'authentification.
 [AccountPage](../../src/components/account/AccountPage.tsx) bloque la fermeture
 de session pendant une commande interactive ou une synchronisation ; le bouton
 est désactivé et son callback vérifie aussi le verrou. Ce comportement possède
-déjà un test dans `tests/canonicalStateRecovery.test.tsx`.
+déjà un test dans `tests/components/canonicalStateRecovery.test.tsx`.
 [App](../../src/App.tsx) affiche uniquement l'authentification en l'absence
 d'utilisateur. [Le bootstrap](../../src/hooks/useCanonicalSessionBootstrap.ts)
 vide l'état aux changements d'utilisateur, ignore ses réponses périmées et
@@ -132,7 +132,7 @@ seul contact, un seul flash, une seule valeur et deux ennemis survivants ;
 l'entrée canonique n'est pas modifiée. La fixture navigateur conserve
 désormais les deux jets pour exercer réellement le filtrage visuel.
 
-Preuves : [tests de contact](../../tests/dungeonContactProfile.test.ts),
+Preuves : [tests de contact](../../tests/unit/dungeonContactProfile.test.ts),
 [fixture](../../tests/browser/fixtures/contactFamiliesRecord.ts) et
 [tests du lecteur](../../tests/browser/dungeonContactFamilies.responsive.browser.spec.ts).
 

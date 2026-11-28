@@ -1,7 +1,7 @@
 # Architecture CDIdle
 
 Ce dossier contient les décisions normatives de la transformation fullstack.
-Le document de référence est [`../fullstack-authoritative-plan.md`](../fullstack-authoritative-plan.md).
+Le document de référence est [`../fullstack-authoritative-plan.md`](../archive/fullstack-authoritative-plan.md).
 
 ## Hiérarchie et temporalité
 

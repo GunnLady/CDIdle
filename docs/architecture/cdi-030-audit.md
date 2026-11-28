@@ -41,9 +41,9 @@ Date : 2026-07-21
 
 ## Preuves locales non interactives
 
-- `tests/idleAuthority.test.ts` couvre plafond, rapport, capacité/nourriture,
+- `tests/unit/idleAuthority.test.ts` couvre plafond, rapport, capacité/nourriture,
   héros récupérés et rollback d'horloge.
-- `tests/supabaseAdapter.test.ts` prouve le commit du retour idle via le RPC
+- `tests/unit/supabaseAdapter.test.ts` prouve le commit du retour idle via le RPC
   et la non-réexécution de la commande lors d'un replay.
 - La suite complète précédente (95 tests) et la passe ciblée finale (9 tests)
   passent ; le build Vite et la validation Workboard passent ; `git diff

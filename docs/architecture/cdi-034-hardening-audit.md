@@ -8,14 +8,14 @@ Date : 2026-07-23
 ## Périmètre vérifié
 
 - Payload Edge limité à 128 KiB, avec réponse `413 PAYLOAD_TOO_LARGE` et test
-  reproductible dans `tests/gameApi.test.ts`.
+  reproductible dans `tests/unit/gameApi.test.ts`.
 - RLS hostile vérifiée par pgTAP dans
   `supabase/tests/database/021_hardening_rls.sql` : les rôles anon/authenticated
   ne peuvent pas muter directement les sauvegardes ni appeler le commit atomique.
 - Audit des secrets automatisé par `npm run check:secrets` via
   `scripts/check-secrets.mjs`. Aucun secret détecté dans les fichiers suivis.
 - Error Boundary global dans `src/components/AppErrorBoundary.tsx`, avec test
-  de repli et rechargement dans `tests/appErrorBoundary.test.tsx`.
+  de repli et rechargement dans `tests/components/appErrorBoundary.test.tsx`.
 - Code splitting des panneaux et des dépendances via `React.lazy` et
   `vite.config.ts`. Le build ne produit plus de warning de chunk.
 - Le benchmark historique du combat client (1000 rounds sous 500 ms) a été

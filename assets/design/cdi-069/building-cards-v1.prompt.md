@@ -53,7 +53,7 @@ layout de la carte.
 
 ## Préparation runtime
 
-`scripts/prepare-building-card-assets.ps1` produit les JPEG `1024 x 448 px` à
+`scripts/assets/prepare-building-card-assets.ps1` produit les JPEG `1024 x 448 px` à
 qualité 88. Les sources plus panoramiques sont recadrées depuis la gauche afin
 de conserver le bâtiment et de réduire uniquement l'extrémité sombre. Le même
 script normalise le cadre alpha en PNG. Les masters restent sous

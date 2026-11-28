@@ -14,7 +14,7 @@ Date : 18 septembre 2026
   canevas commun de `341 × 692 px`.
 - 2 planches alpha et 4 prévisualisations sur fonds clair/sombre dans
   `normalized-alpha-v1` et `normalized-alpha-v1/previews`.
-- Script reproductible : `scripts/prepare-cdi-144-artificer-assets.ps1`.
+- Script reproductible : `scripts/assets/prepare-cdi-144-artificer-assets.ps1`.
 - Direction artistique, recherches, contrôles de proportions, provenances,
   poids et SHA-256 : `artificer-identities-and-inspirations.md`.
 

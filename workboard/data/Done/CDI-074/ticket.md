@@ -10,7 +10,7 @@ source: Audit des competences actives et du mana du 2026-08-01
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["docs/architecture/authoritative-dungeon-parity-audit.md", "docs/architecture/idle-engine.md", "docs/development/combat-tactics.md", "src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "src/data/skills.ts", "src/data/heroes.ts", "tests/combatTacticsSimulation.test.ts"]
+related_docs: ["docs/architecture/authoritative-dungeon-parity-audit.md", "docs/architecture/idle-engine.md", "docs/development/combat-tactics.md", "src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "src/data/skills.ts", "src/data/heroes.ts", "tests/simulation/combatTacticsSimulation.test.ts"]
 ---
 
 # CDI-074 - Strategie des competences actives et conservation du mana

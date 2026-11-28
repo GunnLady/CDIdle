@@ -20,7 +20,7 @@ content. Icons, labels, interaction, focus and active state remain in the DOM.
 The generated source measured `1536 x 1024`. The normal subject bounds were
 `[77, 307, 638, 410]`; the selected bounds were `[817, 307, 641, 410]`.
 
-`scripts/prepare-primary-navigation-buttons.ps1`:
+`scripts/assets/prepare-primary-navigation-buttons.ps1`:
 
 1. removes the green chroma by channel dominance and despills antialiased
    edges;

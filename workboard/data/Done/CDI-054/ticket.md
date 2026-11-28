@@ -10,7 +10,7 @@ source: Audit de parite combat historique/backend du 2026-07-24
 depends_on: ["CDI-015", "CDI-029", "CDI-050", "CDI-052"]
 blocks: ["CDI-051", "CDI-046", "CDI-048", "CDI-049", "CDI-058"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/authoritative-dungeon-parity-audit.md", "docs/architecture/api-command-contracts.md", "docs/architecture/clock-rng.md", "docs/architecture/game-api-followups.md", "supabase/functions/game-api/dungeon-authority.ts", "src/hooks/useDungeonSystem.ts"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/authoritative-dungeon-parity-audit.md", "docs/architecture/api-command-contracts.md", "docs/architecture/clock-rng.md", "docs/architecture/game-api-followups.md", "supabase/functions/game-api/dungeon-authority.ts", "src/hooks/useDungeonSystem.ts"]
 ---
 
 # CDI-054 — Parite deterministe du moteur de donjon autoritaire
@@ -37,7 +37,7 @@ serveur.
 
 La resolution simplifiee a ete remplacee le 25 juillet 2026 par
 `src/domain/authoritativeDungeon.ts`. Le commit `640f89f` reste une trace Git,
-et `tests/authoritativeDungeonGolden.test.ts` fige les comportements retenus.
+et `tests/simulation/authoritativeDungeonGolden.test.ts` fige les comportements retenus.
 Le donjon consomme exclusivement les `calculatedStats` persistees ; les
 recalculs de statistiques appartiennent au domaine heros lors du level-up.
 
@@ -131,9 +131,9 @@ sont conserves dans
 
 - `npm.cmd run check:determinism`
 - `npm.cmd run typecheck`
-- `npm.cmd test -- --run tests/dungeonAuthority.test.ts`
-- `npm.cmd test -- --run tests/authoritativeDungeonGolden.test.ts tests/authoritativeContracts.test.ts tests/dungeonAuthority.test.ts tests/townAuthority.test.ts`
-- `npm.cmd test -- --run tests/utils.test.ts tests/catalogValidation.test.ts tests/authoritativeDungeonGolden.test.ts`
+- `npm.cmd test -- --run tests/unit/dungeonAuthority.test.ts`
+- `npm.cmd test -- --run tests/simulation/authoritativeDungeonGolden.test.ts tests/unit/authoritativeContracts.test.ts tests/unit/dungeonAuthority.test.ts tests/unit/townAuthority.test.ts`
+- `npm.cmd test -- --run tests/unit/utils.test.ts tests/unit/catalogValidation.test.ts tests/simulation/authoritativeDungeonGolden.test.ts`
 - tests de caracterisation avec bande RNG scriptable
 - tests de replay, conflit, bootstrap et avancement atomique du RNG
 - `npm.cmd test -- --run`

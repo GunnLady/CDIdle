@@ -10,7 +10,7 @@ source: Audit de preparation alpha du 2026-07-30
 depends_on: []
 blocks: ["CDI-066"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/google-oauth-audit.md", "src/components/LoginPage.tsx", "src/components/AccountPanel.tsx", "src/lib/supabase.ts"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/google-oauth-audit.md", "src/components/LoginPage.tsx", "src/components/AccountPanel.tsx", "src/lib/supabase.ts"]
 ---
 
 # CDI-063 — Verrouiller l authentification alpha sur Google

@@ -9,7 +9,7 @@
   niveau 12, choix forcé au niveau 13 ;
 - absence de classe admissible conservée en attente ;
 - ordre de départage déterministe conservé ;
-- tests `tests/utils.test.ts` : 51/51 réussis ;
+- tests `tests/unit/utils.test.ts` : 51/51 réussis ;
 - `npm run typecheck` : réussi ;
 - `npm run check:determinism` : réussi ;
 - aucun changement de classes, bâtiments ou statistiques de base.

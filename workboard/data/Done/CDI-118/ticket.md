@@ -120,7 +120,7 @@ Fournir clés/actions couvertes, ressources conservées ou modifiées, référen
   létal, avec preuve issue du vrai résolveur et fixture conservant les deux jets.
   La validation visuelle du 2 octobre reste acquise ; elle ne couvre pas les
   familles d'action des tickets suivants.
-- `npm.cmd test -- --run tests/dungeonContactProfile.test.ts tests/dungeonCombatScene.test.ts tests/encounterPlayback.test.ts tests/DungeonCombatScene.test.tsx tests/encounterSceneProjection.test.ts` :
+- `npm.cmd test -- --run tests/unit/dungeonContactProfile.test.ts tests/unit/dungeonCombatScene.test.ts tests/unit/encounterPlayback.test.ts tests/components/DungeonCombatScene.test.tsx tests/unit/encounterSceneProjection.test.ts` :
   **97 tests / 5 fichiers réussis**.
 - `npm.cmd run test:layout-browser -- tests/browser/dungeonContactFamilies.responsive.browser.spec.ts tests/browser/dungeonCombatScene.responsive.browser.spec.ts tests/browser/dungeonCombatActions.responsive.browser.spec.ts tests/browser/dungeonChallenges.responsive.browser.spec.ts` :
   **65 tests Chromium réussis**, dont 34 de contact ; Normal/×2, bascule après

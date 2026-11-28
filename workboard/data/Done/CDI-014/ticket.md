@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-007", "CDI-009", "CDI-011"]
 blocks: ["CDI-015", "CDI-029", "CDI-037"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/dungeon-progression.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/dungeon-progression.md"]
 ---
 
 # CDI-014 — Domaine progression de donjon

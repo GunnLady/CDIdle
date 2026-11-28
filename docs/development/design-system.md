@@ -115,10 +115,10 @@ jonctions chanfreinées et `border-image-slice: 42 52 fill`. Les informations,
 niveaux et prérequis restent en DOM sur un fondu sombre. Le hover ne zoome pas
 l'image : un voile chaud et un déplacement d'un pixel évitent le flou de
 rééchantillonnage. Les quatorze JPEG runtime sont normalisés à `1024 x 448 px`
-par `scripts/prepare-building-card-assets.ps1`.
+par `scripts/assets/prepare-building-card-assets.ps1`.
 Le détail sélectionné utilise une illustration panoramique dédiée par
 bâtiment. Les quatorze JPEG sont recadrés au ratio exact `4:1` et normalisés à
-`1536 x 384 px` par `scripts/prepare-building-detail-assets.ps1`. Le sujet reste
+`1536 x 384 px` par `scripts/assets/prepare-building-detail-assets.ps1`. Le sujet reste
 à gauche, tandis que le décor prolonge réellement la scène vers la droite sous
 le texte DOM. Les illustrations `1024 x 448 px` du menu ne sont pas modifiées.
 Son coût dynamique reste en DOM sur `building-cost-vellum-v1.png`, un fond de

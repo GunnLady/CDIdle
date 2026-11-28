@@ -20,7 +20,7 @@ Le zip téléchargé et son extraction restent hors Git dans
 | --- | --- | --- | --- |
 | `public/assets/dungeon/contact-impacts/neutral-hit.png` | `Impacts/symmetrical_impact_001/symmetrical_impact_001_large_yellow`, frames 0–6 | 96 × 96, 1:1 | Contacts de `rapid_combo` |
 
-`scripts/build-contact-impact-atlases.ps1` assemble les frames sans
+`scripts/assets/build-contact-impact-atlases.ps1` assemble les frames sans
 redimensionnement ni recoloration, puis ajoute une cellule terminale
 transparente pour que `steps()` ne reboucle pas sur la première frame.
 
@@ -70,7 +70,7 @@ en atlas horizontaux à cellule terminale transparente.
   alternés, projetés radialement avec forte traînée, gravité faible et fondu
   sur les quatre dernières frames. Chaque éclat pointe dans sa direction
   (huit orientations, rotations par quarts de tour sans rééchantillonnage).
-- Générateur : `scripts/build-earth-shard-atlas.ps1`, sans source tierce.
+- Générateur : `scripts/assets/build-earth-shard-atlas.ps1`, sans source tierce.
 - Écartés après essai utilisateur : terre en carrés CSS, éclaboussures et
   fumées teintées du Gigapack, roches rondes en arc, éclats trop fins.
   Variante retenue dans la page de comparaison : « A4 ».
@@ -85,7 +85,7 @@ en atlas horizontaux à cellule terminale transparente.
   (450 ms), couche de 7,5 rem centrée. Huit feuilles pixel en trois poses qui
   s'écartent tout autour de l'impact en voletant, puis s'estompent. La couche
   dure plus longtemps que l'arc ; son opacité suit sa propre animation.
-- Générateur : `scripts/build-zephyr-leaf-atlas.ps1`, sans source tierce.
+- Générateur : `scripts/assets/build-zephyr-leaf-atlas.ps1`, sans source tierce.
   Variante retenue dans la page de comparaison : « G1 ».
 - Écartés : impacts directionnels du Gigapack comme base, rafales, spirales,
   anneaux et teintes menthe/ciel.

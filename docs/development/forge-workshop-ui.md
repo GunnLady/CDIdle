@@ -49,7 +49,7 @@ leurs libellés, les contrôles gardent le focus visible et les cibles de 44 px.
 Commandes PowerShell, depuis la racine du projet :
 
 ```powershell
-npm.cmd exec --offline -- vitest run tests/forgePresentation.test.ts tests/CityDashboard.test.tsx
+npm.cmd exec --offline -- vitest run tests/unit/forgePresentation.test.ts tests/components/CityDashboard.test.tsx
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd test -- --run

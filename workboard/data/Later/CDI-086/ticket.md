@@ -10,7 +10,7 @@ source: Revue du bestiaire avec l utilisateur le 2026-08-03
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["src/data/monsters.ts", "src/domain/authoritativeDungeon.ts", "src/components/DungeonPanel.tsx", "shared/domain/dungeon-progression.ts", "tests/authoritativeDungeonGolden.test.ts"]
+related_docs: ["src/data/monsters.ts", "src/domain/authoritativeDungeon.ts", "src/components/DungeonPanel.tsx", "shared/domain/dungeon-progression.ts", "tests/simulation/authoritativeDungeonGolden.test.ts"]
 ---
 
 # CDI-086 - Étoffer et structurer le bestiaire par paliers

@@ -8,7 +8,7 @@
   l'utilisateur.
 - Fond demandé : chroma uniforme `#00ff00`.
 - Détourage et redimensionnement :
-  `scripts/prepare-primary-navigation-icon.ps1`.
+  `scripts/assets/prepare-primary-navigation-icon.ps1`.
 - Runtime : canevas transparent `192 x 192 px`, affiché dans une boîte CSS de
   `64 x 64 px` sur desktop et `20 x 20 px` en format compact.
 

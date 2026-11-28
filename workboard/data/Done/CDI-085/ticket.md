@@ -10,7 +10,7 @@ source: Analyse du systeme de mana avec l utilisateur le 2026-08-03
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "src/domain/combatEffects.ts", "src/domain/tier1ClassTransition.ts", "src/data/skills.ts", "shared/domain/dungeon-progression.ts", "tests/authoritativeDungeonGolden.test.ts", "docs/development/combat-tactics.md", "docs/architecture/authoritative-dungeon-parity-audit.md"]
+related_docs: ["src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "src/domain/combatEffects.ts", "src/domain/tier1ClassTransition.ts", "src/data/skills.ts", "shared/domain/dungeon-progression.ts", "tests/simulation/authoritativeDungeonGolden.test.ts", "docs/development/combat-tactics.md", "docs/architecture/authoritative-dungeon-parity-audit.md"]
 ---
 
 # CDI-085 - Rendre l IA de combat tactique dans sa gestion du mana
@@ -327,7 +327,7 @@ fournis a l utilisateur au moment de la validation.
 - Les buffs, debuffs, soins, provocations, critiques independants par impact,
   reserves de mana et raisons de decision sont couverts par les tests unitaires
   et golden.
-- La campagne `tests/combatTacticsSimulation.test.ts` couvre 486 decisions
+- La campagne `tests/simulation/combatTacticsSimulation.test.ts` couvre 486 decisions
   tactiques et 216 resolutions/replays autoritaires sur plusieurs classes,
   groupes, etages et graines.
 - Validation finale : 51 fichiers et 475 tests passent ; typecheck, lint,

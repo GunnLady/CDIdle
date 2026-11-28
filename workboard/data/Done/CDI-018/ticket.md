@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-007", "CDI-008", "CDI-017"]
 blocks: ["CDI-019", "CDI-020"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/supabase-local-audit.md", "docs/architecture/postgres-rls-audit.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/supabase-local-audit.md", "docs/architecture/postgres-rls-audit.md"]
 ---
 
 # CDI-018 — Schema PostgreSQL et RLS

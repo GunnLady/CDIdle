@@ -6,7 +6,7 @@
 - Génération : ImageGen intégré.
 - Validation visuelle de l'application runtime : en attente.
 - Master chroma local : `sources/panel-skin-v1-chroma.png`.
-- Préparation : `scripts/prepare-panel-skin.ps1`.
+- Préparation : `scripts/assets/prepare-panel-skin.ps1`.
 
 ## Contrat runtime
 

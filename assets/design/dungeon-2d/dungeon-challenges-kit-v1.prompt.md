@@ -8,7 +8,7 @@
 - Éclairage demandé : lumière chaude venant du haut gauche.
 - Sources : fond chroma parfaitement uniforme, magenta `#ff00ff`, sauf le
   rituel sur vert `#00ff00` pour préserver sa flamme violette.
-- Détourage et normalisation : `scripts/prepare-dungeon-accessory.ps1`, ratio
+- Détourage et normalisation : `scripts/assets/prepare-dungeon-accessory.ps1`, ratio
   conservé, toile RGBA 768 × 512, remplissage 88 %, ancrage bas 94 % et despill
   par couleur opaque voisine.
 - Les sources ImageGen restent dans le répertoire de génération Codex ; seuls

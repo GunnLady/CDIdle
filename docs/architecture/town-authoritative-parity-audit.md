@@ -6,7 +6,7 @@ Date : 2026-07-25
 
 - comportement historique Git `640f89f` et `useTownSystem` ;
 - catalogue `src/data/buildings.ts` ;
-- plan `docs/fullstack-authoritative-plan.md` ;
+- plan `docs/archive/fullstack-authoritative-plan.md` ;
 - implementations CDI-010, CDI-016, CDI-025, CDI-030 et CDI-051 ;
 - autorites Edge Ville et idle.
 

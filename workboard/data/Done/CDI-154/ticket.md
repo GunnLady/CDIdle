@@ -311,7 +311,7 @@ Contrôles après verdict : copie exacte vérifiée par SHA-256, coins transpare
 Vingt identités validées visuellement et archivées : M01–M10 et F01–F10. Série complète également présente dans `normalized-alpha-v1`. CDI-154 reste Doing : intégration et contrôles du vrai cinéma non réalisés. Reprendre les critères d'acceptation et le plan de production avant l'intégration. Conserver les réserves de traçabilité M09/F04 et le doublon de sifflet F08 documentés plus haut ; aucune correction silencieuse d'un visuel validé.
 ## Intégration locale — 26 septembre 2026
 
-Vingt gardes raccordées au cinéma, exports WebP et manifeste avec empreintes. Réglages initiaux d'échelle/pivot par identité ; sources validées intactes. Preuves, commandes, budgets, mesures et limites : [handoff intégration CDI-154](../../../../docs/development/session-2026-09-26-cdi-154-aede-combat-integration.md).
+Vingt gardes raccordées au cinéma, exports WebP et manifeste avec empreintes. Réglages initiaux d'échelle/pivot par identité ; sources validées intactes. Preuves, commandes, budgets, mesures et limites : [handoff intégration CDI-154](../../../../docs/development/sessions/session-2026-09-26-cdi-154-aede-combat-integration.md).
 
 74 tests ciblés réussis ; cinq pages Aède à quatre largeurs, quatre images chargées par page, aucune image entière hors scène. Régression Mage/Acolyte réussie après simplification de leurs tables URL pour le budget. Typecheck, lint, contrôles d'assets, build et budget passent. JS gzip 261 962 / 262 144 octets, marge 182. Quatre gardes les plus lourdes 547 516 octets. Mesures réseau locales, pas une preuve CDN.
 

@@ -449,7 +449,7 @@ bouclier, aucune seconde arme, aucune double lame et aucune hache géante.
   pieds et normalisés à hauteur égale sans déformer le ratio de chaque source.
 - Comparaison d'arme avec la référence réellement transmise :
   `.tmp/cdi149-f08-v3-weapon-reference-check-v2.png`, produite par le script
-  générique `scripts/new-combat-idle-weapon-reference-check.ps1`. Le montage
+  générique `scripts/assets/new-combat-idle-weapon-reference-check.ps1`. Le montage
   conserve le ratio propre du candidat et de la photo CC0, sans les déformer,
   et ajoute obligatoirement un gros plan séparé de chaque jonction.
 - Proportions : tête, épaules, tronc, bras, hanches et jambes compatibles avec
@@ -597,7 +597,7 @@ Les poids utilisent les unités décimales demandées : `1 Ko = 1 000 octets` et
   l'enveloppe des armes pour fixer l'échelle du personnage.
 - M01 définit le diamètre facial masculin et F01 le diamètre facial féminin.
   Les ajustements finaux demandés sont conservés dans
-  `scripts/prepare-cdi-149-warrior-combat-assets.ps1`.
+  `scripts/assets/prepare-cdi-149-warrior-combat-assets.ps1`.
 - Tous les exports partagent un canevas de `920 px` de haut et un bas d’alpha
   visible à `y = 900`. La largeur reste libre afin de ne jamais réduire, tordre
   ou rogner une arme longue.

@@ -11,7 +11,7 @@
 - Master chroma local ignoré :
   `sources/primary-navigation-icon-sheet-v2-chroma.png`.
 - Extraction déterministe :
-  `scripts/prepare-primary-navigation-icon-sheet.ps1`.
+  `scripts/assets/prepare-primary-navigation-icon-sheet.ps1`.
 - Chaque quadrant source mesure `627 x 627 px` et est réduit intégralement vers
   `192 x 192 px`, sans recadrage ni redimensionnement individuel du sujet.
 - Affichage initial : boîte DOM `64 x 64 px` sur desktop et `20 x 20 px` en

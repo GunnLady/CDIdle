@@ -10,7 +10,7 @@ source: Demande utilisateur du 10 septembre 2026 - scènes Donjon 2D inspirées 
 depends_on: ["CDI-098","CDI-105"]
 blocks: ["CDI-106","CDI-107"]
 github_issue: null
-related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","src/domain/encounterSceneProjection.ts","src/domain/encounterPlayback.ts","src/hooks/useEncounterPlayback.ts","src/domain/dungeonPresentation.ts","src/components/dungeon/CurrentEncounterPanel.tsx","src/hooks/useAuthoritativeCommandDispatch.ts","tests/encounterSceneProjection.test.ts","tests/encounterPlayback.test.ts","tests/dungeonPresentation.test.ts","tests/DungeonPanel.test.tsx"]
+related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","src/domain/encounterSceneProjection.ts","src/domain/encounterPlayback.ts","src/hooks/useEncounterPlayback.ts","src/domain/dungeonPresentation.ts","src/components/dungeon/CurrentEncounterPanel.tsx","src/hooks/useAuthoritativeCommandDispatch.ts","tests/unit/encounterSceneProjection.test.ts","tests/unit/encounterPlayback.test.ts","tests/unit/dungeonPresentation.test.ts","tests/components/DungeonPanel.test.tsx"]
 ---
 
 # CDI-100 — Projeter les rencontres en états de scène déterministes

@@ -4,7 +4,7 @@
 
 - Génération : ImageGen intégré, sans image de référence.
 - Source chroma locale ignorée : `sources/building-cost-vellum-v1-chroma.png`.
-- Préparation : `scripts/prepare-building-cost-vellum.ps1`.
+- Préparation : `scripts/assets/prepare-building-cost-vellum.ps1`.
 - Runtime : `src/assets/images/ui/buildings/building-cost-vellum-v1.png`.
 - Texte et valeurs : DOM uniquement.
 - Validation visuelle de l'application runtime : en attente.

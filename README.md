@@ -67,9 +67,23 @@ réussies sans preuve.
 ## Architecture et suivi
 
 - [Vue d'architecture](docs/architecture/README.md)
-- [Plan fullstack autoritaire](docs/fullstack-authoritative-plan.md)
+- [Plan fullstack autoritaire](docs/archive/fullstack-authoritative-plan.md)
 - [Index des audits](docs/architecture/audit-global.md)
 - [Principes de collaboration CDIdle (référence unique)](docs/collaboration-principles-cdidle.md)
+
+Rangement :
+
+- `shared/` porte le domaine, les contrats et les données ; `src/` les importe
+  directement ;
+- `docs/development/` garde la documentation vivante, `docs/development/sessions/`
+  les comptes rendus et handoffs datés, `docs/archive/` les plans clos et les
+  archives de compatibilité ;
+- `scripts/` contient les outils de CI, de test et de simulation ;
+  `scripts/assets/` les scripts ponctuels de préparation des sprites et effets ;
+- `tests/unit/` couvre le domaine et les modèles de présentation,
+  `tests/components/` et `tests/hooks/` le rendu React, `tests/simulation/` les
+  simulations, harnesses et contrôles de parité, `tests/browser/` Playwright ;
+  `tests/fixtures/` et `tests/helpers/` sont partagés.
 
 Le travail se fait directement sur `main`. Chaque ticket suit un audit
 fonctionnel pré-push, un push propre et un audit post-push ciblé Git/CI.

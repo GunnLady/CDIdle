@@ -4,7 +4,7 @@
 
 - Generation : ImageGen integre, a partir du cadre universel V1.
 - Source chroma locale ignoree : `sources/panel-title-separator-v1-chroma.png`.
-- Preparation : `scripts/prepare-panel-title-separator.ps1`.
+- Preparation : `scripts/assets/prepare-panel-title-separator.ps1`.
 - Validation visuelle de l'application runtime : en attente.
 
 ## Contrat runtime

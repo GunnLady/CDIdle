@@ -129,7 +129,7 @@ aussi identifie la perte des statistiques, du statut elite et des competences.
 ## Tests
 
 - `npm.cmd run typecheck`
-- `npm.cmd test -- --run tests/townAuthority.test.ts tests/authoritativeContracts.test.ts`
+- `npm.cmd test -- --run tests/unit/townAuthority.test.ts tests/unit/authoritativeContracts.test.ts`
 - `npm.cmd test -- --run`
 - `npm.cmd run build`
 - `npm.cmd run board:validate`

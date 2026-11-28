@@ -4,7 +4,7 @@ Sprite approuvé le 1er octobre 2026 (« validé »), ImageGen intégré.
 Source : `gallery-chainmaster-v2-approved.png`.
 Références : ancien sprite conservé dans `originals/gallery-chainmaster-v1.png`,
 garde approuvé de l’Escorte et `court/chamberlain-blade-v3.png`.
-Export : `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
+Export : `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
 384 × 384 avec alpha, hauteur et pieds alignés sur l’ancien sprite.
 Échelle 1,32 et pivot 0,93 conservés ; écran Dresseur validé par l’utilisateur.
 

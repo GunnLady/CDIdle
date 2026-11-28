@@ -50,7 +50,7 @@ Prompt exact :
 ## Export
 
 Ancien sprite sauvegardé dans `originals/palisade-lookout-v1.png`.
-Export avec `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight` :
+Export avec `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight` :
 384 × 384, 111 701 octets. Échelle 1,42 et pivot 0,93 conservés.
 Patrouille complète dans son décor validée explicitement par l’utilisateur
 le 1er octobre 2026 après intégration du Trait-noir.

@@ -10,7 +10,7 @@ source: Ajustement gameplay valide avec l utilisateur le 2026-08-05
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["package.json", "shared/domain/monster-combat.ts", "src/utils/dungeonHelpers.ts", "src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "tests/dungeonEncounterRules.test.ts", "tests/dungeonRulesSimulation.test.ts", "tests/authoritativeDungeonGolden.test.ts", "tests/combatTacticsSimulation.test.ts", "tests/DungeonPanel.test.tsx", "docs/development/dungeon-rules-simulation.md"]
+related_docs: ["package.json", "shared/domain/monster-combat.ts", "src/utils/dungeonHelpers.ts", "src/domain/authoritativeDungeon.ts", "src/domain/combatTactics.ts", "tests/unit/dungeonEncounterRules.test.ts", "tests/simulation/dungeonRulesSimulation.test.ts", "tests/simulation/authoritativeDungeonGolden.test.ts", "tests/simulation/combatTacticsSimulation.test.ts", "tests/components/DungeonPanel.test.tsx", "docs/development/dungeon-rules-simulation.md"]
 ---
 
 # CDI-088 - Assainir les frappes ennemies et les repetitions de rencontres

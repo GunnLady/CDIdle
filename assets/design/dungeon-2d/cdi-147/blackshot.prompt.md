@@ -33,7 +33,7 @@ rejetés n’est une référence de cette nouvelle génération.
 ## Export
 
 Ancien sprite sauvegardé dans `originals/exile-blackshot-v1.png`.
-Export avec `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight` :
+Export avec `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight` :
 384 × 384, 114 002 octets ; échelle 1,48 et pivot 0,93 conservés.
 Patrouille complète dans son décor validée explicitement par l’utilisateur
 le 1er octobre 2026 après intégration des deux remplacements.

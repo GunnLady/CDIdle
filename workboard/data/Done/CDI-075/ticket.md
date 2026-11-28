@@ -10,7 +10,7 @@ source: Audit du deroule et du calcul des rencontres non-combat du 2026-08-01
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["docs/development/dungeon-challenge-simulation.md", "shared/domain/dungeon-challenges.ts", "shared/domain/hero-stats.ts", "src/domain/authoritativeDungeon.ts", "tests/dungeonChallengeRules.test.ts", "tests/dungeonChallengeSimulation.test.ts", "tests/dungeonChallengeAuthoritative.test.ts", "tests/DungeonPanel.test.tsx"]
+related_docs: ["docs/development/dungeon-challenge-simulation.md", "shared/domain/dungeon-challenges.ts", "shared/domain/hero-stats.ts", "src/domain/authoritativeDungeon.ts", "tests/unit/dungeonChallengeRules.test.ts", "tests/simulation/dungeonChallengeSimulation.test.ts", "tests/unit/dungeonChallengeAuthoritative.test.ts", "tests/components/DungeonPanel.test.tsx"]
 ---
 
 # CDI-075 - Reequilibrer les rencontres non-combat et le jet de chance

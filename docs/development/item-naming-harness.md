@@ -34,7 +34,7 @@ Depuis `D:\codex\CDIdle`, dépendances npm installées, Node du projet :
 
 ```powershell
 # Régressions courtes : aucun Docker ou navigateur requis.
-npm.cmd exec --offline -- vitest run tests/itemNaming.test.ts tests/itemNamingIntegration.test.tsx
+npm.cmd exec --offline -- vitest run tests/unit/itemNaming.test.ts tests/components/itemNamingIntegration.test.tsx
 
 # Corpus complet, commande dédiée hors CI qualité automatique.
 npm.cmd run test:item-naming

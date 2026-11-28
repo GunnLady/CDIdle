@@ -974,7 +974,7 @@ Critères couverts : E03 et H11. Le bandeau global reste compact.
 - [x] Exiger `autoExplore: false` et l'absence de rencontre active pendant une
   décision de jalon.
 - [x] Ajouter les cas invalides correspondants dans
-  `tests/authoritativeContracts.test.ts`, sans introduire de nouveau mécanisme
+  `tests/unit/authoritativeContracts.test.ts`, sans introduire de nouveau mécanisme
   de validation.
 
 Critères couverts : E07.
@@ -1016,12 +1016,12 @@ comme un écart et ne justifie aucune correction du jeu ou du harness.
 ### C08 — Validation et clôture documentaire
 
 - [x] Exécuter le lot ciblé :
-  `npm.cmd test -- --run tests/dungeonSegmentHarness.test.ts tests/dungeonAuthority.test.ts tests/townAuthority.test.ts tests/authoritativeContracts.test.ts tests/optimisticStateProjection.test.ts tests/dungeonPresentation.test.ts tests/DungeonProgressBanner.test.tsx tests/DungeonPanel.test.tsx tests/DungeonCheckpointDecision.test.tsx tests/HeroesPage.test.tsx tests/stateMigrations.test.ts`.
+  `npm.cmd test -- --run tests/simulation/dungeonSegmentHarness.test.ts tests/unit/dungeonAuthority.test.ts tests/unit/townAuthority.test.ts tests/unit/authoritativeContracts.test.ts tests/unit/optimisticStateProjection.test.ts tests/unit/dungeonPresentation.test.ts tests/components/DungeonProgressBanner.test.tsx tests/components/DungeonPanel.test.tsx tests/components/DungeonCheckpointDecision.test.tsx tests/components/HeroesPage.test.tsx tests/unit/stateMigrations.test.ts`.
 - [x] Exécuter `npm.cmd run test:integration` avec le runtime Supabase local.
 - [x] Vérifier le routage du bouton global avec
-  `tests/dungeonProgressBannerAction.test.ts`.
+  `tests/unit/dungeonProgressBannerAction.test.ts`.
 - [x] Exécuter le lot final ciblé :
-  `npm.cmd test -- --run tests/heroPresentation.test.ts tests/DungeonPanel.test.tsx tests/dungeonSegmentHarness.test.ts tests/dungeonProgressBannerAction.test.ts tests/DungeonProgressBanner.test.tsx tests/HeroesPage.test.tsx`.
+  `npm.cmd test -- --run tests/unit/heroPresentation.test.ts tests/components/DungeonPanel.test.tsx tests/simulation/dungeonSegmentHarness.test.ts tests/unit/dungeonProgressBannerAction.test.ts tests/components/DungeonProgressBanner.test.tsx tests/components/HeroesPage.test.tsx`.
 - [x] Exécuter `npm.cmd test -- --run`, `npm.cmd run typecheck`,
   `npm.cmd run lint -- --quiet`, `npm.cmd run build` et
   `npm.cmd run check:bundle`.

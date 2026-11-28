@@ -12,7 +12,7 @@ Statut au 6 septembre 2026 : **700/700 campagnes longues terminées et
 auditées**, tests déterministes réussis. L'équilibrage reste **non validé** :
 forge trop généreuse en améliorations et tentatives décroissantes en fin de
 progression. Modifications limitées aux scripts et à la documentation.
-Contexte : [handoff](session-2026-09-05-loot-forge-handoff.md).
+Contexte : [handoff](sessions/session-2026-09-05-loot-forge-handoff.md).
 
 ## Méthode
 

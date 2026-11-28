@@ -89,4 +89,4 @@ l'attrition initiale :
 Ces chiffres sont un contrôle d'équilibrage, pas un contrat de replay. La
 simulation ne dépense pas les ressources de la ville ; la viabilité économique
 est donc couverte séparément par les contrats de primes, prérequis et coûts dans
-`tests/dungeonProgression.test.ts`.
+`tests/unit/dungeonProgression.test.ts`.

@@ -109,7 +109,7 @@ Indiquer fichiers, commandes réellement exécutées, résultats et limites. Ne 
 - Pack Bastion : six blueprints, 13 membres, 11 assets uniques, `1 389 716` octets ; groupe le plus lourd `582 111` octets, sous le budget de `2 MiB`.
 - Validation utilisateur : les six compositions d'ennemis, leurs proportions, poses, positions et détourages sont approuvés. Le background final, ses éléments autonomes et son ouverture centrale sans herse sont également approuvés.
 - `npm.cmd run check:dungeon-visuals` : succès.
-- `npm.cmd test -- --run tests/dungeonCombatScene.test.ts` : 31 tests passés.
-- `npm.cmd test -- --run tests/encounterVisuals.test.ts tests/undercityProductDomain.test.ts tests/egressBudget.test.ts` : 29 tests passés.
+- `npm.cmd test -- --run tests/unit/dungeonCombatScene.test.ts` : 31 tests passés.
+- `npm.cmd test -- --run tests/unit/encounterVisuals.test.ts tests/unit/undercityProductDomain.test.ts tests/unit/egressBudget.test.ts` : 29 tests passés.
 - Playwright PC : 4/4 sur la scène responsive et 4/4 sur tous les packs UnderCity à 1024/1280/1440 px et équivalent zoom 200 %.
 - `npm.cmd run typecheck`, `npm.cmd run lint -- --quiet`, `npm.cmd run build`, `npm.cmd run check:bundle` et `npm.cmd run board:validate` : succès.

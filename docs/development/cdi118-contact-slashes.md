@@ -20,7 +20,7 @@ Les extractions locales sont dans `tmp/cdi118-research/kiddolink-isolation-v1`.
 | vertical.svg | JIw4Y9.gif | 12,0,1,2,3,4 | 698 × 888 | Taille lourde et deux coupes de Double entaille à −40°/+40° |
 | diagonal.svg | KhnRUy.gif | 11,12,0,1,2,3,4 | 828 × 698 | Extraction miroir X validée, conservée ; remplacée dans Double entaille par la verticale |
 
-`scripts/build-contact-slash-atlases.ps1` assemble les PNG validés sans
+`scripts/assets/build-contact-slash-atlases.ps1` assemble les PNG validés sans
 redimensionnement, ajoute une cellule terminale transparente, puis enveloppe
 le PNG dans un SVG autonome. Son filtre conserve exactement le transfert rouge
 de la preview : luminance sRGB 0.2126/0.7152/0.0722, gamma 1.6, amplitudes

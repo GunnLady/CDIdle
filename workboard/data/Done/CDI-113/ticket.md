@@ -10,7 +10,7 @@ source: Demande utilisateur du 13 septembre 2026 - recadrage selon le plan amél
 depends_on: ["CDI-103","CDI-106","CDI-117","CDI-136","CDI-148"]
 blocks: ["CDI-114","CDI-118","CDI-120","CDI-121","CDI-122","CDI-124","CDI-125","CDI-126","CDI-128"]
 github_issue: null
-related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","docs/development/dungeon-2d-combat-effects.md","docs/development/session-2026-09-16-cdi-113-contact-pilot-handoff.md","src/components/dungeon/CurrentEncounterPanel.tsx","shared/domain/undercity-combat.ts","src/ui/foundations/tokens.css","src/assets/heroSpriteSheets.ts","src/domain/heroPortrait.ts","src/components/HeroPortrait.tsx","shared/domain/undercity.ts","assets/design/hero-sprites/human-tier1-class-spritesheets-v1.prompt.md","shared/contracts/authoritative.ts","shared/domain/authoritative-dungeon.ts","docs/development/canonical-state-migrations.md","docs/development/supabase-egress-budget.md","docs/development/dungeon-2d-action-production-plan.md"]
+related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","docs/development/dungeon-2d-combat-effects.md","docs/development/sessions/session-2026-09-16-cdi-113-contact-pilot-handoff.md","src/components/dungeon/CurrentEncounterPanel.tsx","shared/domain/undercity-combat.ts","src/ui/foundations/tokens.css","src/assets/heroSpriteSheets.ts","src/domain/heroPortrait.ts","src/components/HeroPortrait.tsx","shared/domain/undercity.ts","assets/design/hero-sprites/human-tier1-class-spritesheets-v1.prompt.md","shared/contracts/authoritative.ts","shared/domain/authoritative-dungeon.ts","docs/development/canonical-state-migrations.md","docs/development/supabase-egress-budget.md","docs/development/dungeon-2d-action-production-plan.md"]
 ---
 
 # CDI-113 — Fiabiliser la chronologie et le pilote de contact
@@ -101,4 +101,4 @@ Validation utilisateur du 16 septembre 2026 sur le cinéma intégré : « Tout e
 
 ## Handoff
 
-Le handoff [`session-2026-09-16-cdi-113-contact-pilot-handoff.md`](../../../docs/development/session-2026-09-16-cdi-113-contact-pilot-handoff.md) documente les repères, règles d’arbitrage, scénario reproductible, limites et preuves V02/V03/V14/V18. Les tickets de famille réutilisent ce contrat ; leur rendu final reste à livrer. Aucun écart réel non corrigé n’est reporté à la clôture.
+Le handoff [`session-2026-09-16-cdi-113-contact-pilot-handoff.md`](../../../../docs/development/sessions/session-2026-09-16-cdi-113-contact-pilot-handoff.md) documente les repères, règles d’arbitrage, scénario reproductible, limites et preuves V02/V03/V14/V18. Les tickets de famille réutilisent ce contrat ; leur rendu final reste à livrer. Aucun écart réel non corrigé n’est reporté à la clôture.

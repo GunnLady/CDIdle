@@ -4,7 +4,7 @@
 
 - Generation : ImageGen integre, creation sans image de reference.
 - Source locale ignoree : `sources/scrollbar-thumb-lancet-v4.png`.
-- Preparation : `scripts/prepare-scrollbar-assets.ps1`.
+- Preparation : `scripts/assets/prepare-scrollbar-assets.ps1`.
 - Validation visuelle de l'application runtime : en attente.
 
 ## Contrat runtime

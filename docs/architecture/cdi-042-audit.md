@@ -34,7 +34,7 @@ Date de l’audit : 2026-07-23
 
 ## Écarts documentaires confirmés
 
-- `docs/fullstack-authoritative-plan.md` indique encore que le gameplay n’est pas commencé.
+- `docs/archive/fullstack-authoritative-plan.md` indique encore que le gameplay n’est pas commencé.
 - `docs/architecture/audit-global.md` ne référence pas les audits CDI-042, CDI-050 et CDI-051.
 - `docs/architecture/dungeon-progression-audit.md`, `inventory-equipment-audit.md` et `zero-rebase-audit.md` contiennent des statuts historiques à réconcilier.
 - `docs/architecture/game-api-followups.md` contient des blocages historiques à comparer au Workboard actuel.

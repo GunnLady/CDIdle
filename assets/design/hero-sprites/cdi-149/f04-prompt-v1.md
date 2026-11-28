@@ -79,7 +79,7 @@
   alpha isolés touchent le bord gauche sans appartenir à la silhouette ; ils
   seront nettoyés de façon déterministe après validation éventuelle.
 - Comparaison reproductible : générée par
-  `scripts/new-combat-idle-proportion-check.ps1` dans
+  `scripts/assets/new-combat-idle-proportion-check.ps1` dans
   `.tmp/cdi149-f04-proportion-check.png`, avec boîte corporelle candidat
   `150,46,1060,1095`, pieds alignés et hauteur corporelle normalisée sans
   déformation du ratio propre à chaque source.

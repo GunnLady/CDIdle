@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-022", "CDI-023", "CDI-041"]
 blocks: ["CDI-034"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md"]
 ---
 
 # CDI-032 — Reset et suppression definitive

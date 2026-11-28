@@ -328,7 +328,7 @@ Vingt WebP exportés, catalogue CDI-155 branché au lecteur, manifeste identité
 
 Preuves : 25 tests encounterVisuals réussis, TypeScript et check:dungeon-visuals réussis ; Playwright vérifie les vingt gardes sur les cinq pages cinéma à 1440×1000. Total WebP 2 410 730 octets ; quatre plus lourds 642 510 octets ; mémoire RGBA des quatre plus grands 16 920 640 octets.
 
-Suivi, commandes, limites et critères de clôture : [intégration CDI-155](../../../../docs/development/session-2026-09-26-cdi-155-druid-combat-integration.md). Ticket Doing jusqu'au verdict cinéma et aux contrôles finaux, dont budget JS, responsive, transitions et cache. Aucun commit/push/déploiement.
+Suivi, commandes, limites et critères de clôture : [intégration CDI-155](../../../../docs/development/sessions/session-2026-09-26-cdi-155-druid-combat-integration.md). Ticket Doing jusqu'au verdict cinéma et aux contrôles finaux, dont budget JS, responsive, transitions et cache. Aucun commit/push/déploiement.
 
 Réglage cinéma demandé par l'utilisateur : les vingt échelles F01–F10/M01–M10 passent de 1 à 0,75. Valeurs relues dans le catalogue ; pivots inchangés. Verdict visuel global toujours attendu.
 
@@ -354,6 +354,6 @@ Verdict utilisateur explicite : « cinéma druide valide continue ». Les vingt 
 
 Audit pré-publication : débordements F04/F06 corrigés avec pivots 0,47/0,4 sans toucher aux échelles ; cinq pages vérifiées à 1440/1280/1024/512 px. Dépassement JS initial de 203 octets corrigé par les tables d'URL compactes Druide/Aède, sans relever le seuil. Budget final 261 981 / 262 144 octets gzip JS.
 
-75 tests ciblés réussis ; typecheck, lint, build, check:bundle et check:dungeon-visuals réussis. Sources/empreintes, transparence, mapping des vingt identités et portraits neutres vérifiés. Cache froid/chaud, mémoire et planches clair/sombre documentés dans le [compte rendu de livraison](../../../../docs/development/session-2026-09-26-cdi-155-druid-combat-integration.md). Aucun changement métier, aucune pose d'action livrée, aucun déploiement. Aucun écart fonctionnel de ce ticket laissé ouvert.
+75 tests ciblés réussis ; typecheck, lint, build, check:bundle et check:dungeon-visuals réussis. Sources/empreintes, transparence, mapping des vingt identités et portraits neutres vérifiés. Cache froid/chaud, mémoire et planches clair/sombre documentés dans le [compte rendu de livraison](../../../../docs/development/sessions/session-2026-09-26-cdi-155-druid-combat-integration.md). Aucun changement métier, aucune pose d'action livrée, aucun déploiement. Aucun écart fonctionnel de ce ticket laissé ouvert.
 
 Demande utilisateur suivante : arrêter après clôture et Git ; CDI-156 n'est pas lancé. Publication Git demandée avec le lot Aède déjà validé encore non commité et ses dépendances locales, hors essais et fichiers de déploiement sans rapport.

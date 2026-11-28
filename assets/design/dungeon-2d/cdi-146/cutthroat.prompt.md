@@ -24,7 +24,7 @@ Ce fichier avait été nommé par erreur à la reprise ; sa copie
 Le nouveau candidat `exec-22d0f01b-f005-450d-8568-056997325ec3.png`, généré
 par erreur à la reprise, n’est pas utilisé.
 
-Export runtime : `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
+Export runtime : `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
 384 × 384 avec alpha, proportions conservées, hauteur et pieds alignés à l’ancien
 sprite. Échelle 1,5 et pivot 0,93 inchangés. Export retenu : 92 400 octets.
 Le premier verdict d’écran du 1er octobre portait sur la sélection précédente.

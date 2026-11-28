@@ -98,7 +98,7 @@ ticket bloque la cloture de CDI-051.
 ## Tests
 
 - `npm.cmd run typecheck`
-- `npm.cmd test -- --run tests/utils.test.ts tests/authoritativeDungeonGolden.test.ts tests/authoritativeContracts.test.ts`
+- `npm.cmd test -- --run tests/unit/utils.test.ts tests/simulation/authoritativeDungeonGolden.test.ts tests/unit/authoritativeContracts.test.ts`
 - `npm.cmd test -- --run`
 - `npm.cmd run check:determinism`
 - `npm.cmd run build`

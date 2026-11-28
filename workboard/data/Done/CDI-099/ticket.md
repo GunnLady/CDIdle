@@ -82,7 +82,7 @@ Les dépendances directes et leurs liens blocks font foi ; les acquis déjà liv
 ## Tests
 
 - Vérifier catalogue contre HERO_SPRITE_SHEETS et les trois membres de rat-pack ; fichiers, dimensions, poids et absence d'identités manquantes.
-- npm.cmd test -- --run tests/heroPortrait.test.ts
+- npm.cmd test -- --run tests/unit/heroPortrait.test.ts
 - Simuler asset absent/chargement lent et contrôler cache, transparence et identité historique.
 - npm.cmd run build
 - npm.cmd run check:bundle

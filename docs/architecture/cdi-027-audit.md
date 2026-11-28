@@ -17,7 +17,7 @@
   `inventory.remove` sont retirees par CDI-059 ;
 - `npm run typecheck` : réussi ;
 - `npm run check:determinism` : réussi.
-- test manuel rapporté par l'utilisateur : `tests/townAuthority.test.ts`, 5/5.
+- test manuel rapporté par l'utilisateur : `tests/unit/townAuthority.test.ts`, 5/5.
 
 ## Écarts réels
 

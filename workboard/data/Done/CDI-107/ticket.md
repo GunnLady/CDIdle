@@ -10,7 +10,7 @@ source: Demande utilisateur du 10 septembre 2026 - redécoupage approuvé des sc
 depends_on: ["CDI-100"]
 blocks: ["CDI-101"]
 github_issue: null
-related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","src/domain/encounterPlayback.ts","src/hooks/useEncounterPlayback.ts","src/domain/dungeonPresentation.ts","src/hooks/useAuthoritativeCommandDispatch.ts","tests/encounterPlayback.test.ts"]
+related_docs: ["docs/development/dungeon-2d-encounter-plan.md","docs/development/dungeon-2d-resizing-proposal.md","src/domain/encounterPlayback.ts","src/hooks/useEncounterPlayback.ts","src/domain/dungeonPresentation.ts","src/hooks/useAuthoritativeCommandDispatch.ts","tests/unit/encounterPlayback.test.ts"]
 ---
 
 # CDI-107 — Construire le lecteur temporel annulable à cadence constante
@@ -74,7 +74,7 @@ Les dépendances directes et leurs liens blocks font foi ; les acquis déjà liv
 
 ## Tests
 
-- Étendre tests/encounterPlayback.test.ts et les tests du lecteur avec fake clock/horloge injectée.
+- Étendre tests/unit/encounterPlayback.test.ts et les tests du lecteur avec fake clock/horloge injectée.
 - Couvrir interruption à mi-action, invalidation de génération, asset lent, replay et nettoyage de cent rencontres.
 - npm.cmd run check:determinism
 - npm.cmd run typecheck

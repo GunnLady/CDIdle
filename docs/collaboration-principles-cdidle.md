@@ -3,7 +3,7 @@
 > Ce fichier conserve la version CDIdle la plus récente et fait autorité pour
 > ce projet. Les autres fichiers sont des archives de compatibilité.
 
-Ce fichier complète [les principes globaux](collaboration-principles-global.md).
+Ce fichier complète [les principes globaux](archive/collaboration-principles-global.md).
 En cas de conflit, la règle la plus spécifique à CDIdle prime.
 
 ## Règles spécifiques

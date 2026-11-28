@@ -61,7 +61,7 @@ Règles d'autorité restaurées le 25 juillet :
 - `useDungeonSystem` ne contient plus de moteur, de RNG ou de mutation de
   gameplay locale : il projette uniquement l'état canonique dans l'interface.
 
-Les golden tests de `tests/authoritativeDungeonGolden.test.ts` caractérisent
+Les golden tests de `tests/simulation/authoritativeDungeonGolden.test.ts` caractérisent
 notamment :
 
 - combat ordinaire : encounter, monstre, ID, critique et drop dans l ordre ;

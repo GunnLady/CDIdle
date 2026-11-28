@@ -12,7 +12,7 @@ blocks: ["CDI-050"]
 attack_speed_rng_note: "Remplacer Math.random dans le calcul des frappes multiples attackSpeed + speed par le Rng injecte, en conservant la formule et le plafond de trois frappes."
 github_issue: null
 tags: ["analyse"]
-related_docs: ["docs/fullstack-authoritative-plan.md", "docs/architecture/clock-rng.md", "docs/architecture/dungeon-progression-audit.md", "docs/architecture/zero-rebase-audit.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "docs/architecture/clock-rng.md", "docs/architecture/dungeon-progression-audit.md", "docs/architecture/zero-rebase-audit.md"]
 ---
 
 # CDI-037 — Audit global et migration horloge/RNG
@@ -133,5 +133,5 @@ Les helpers gameplay `src/utils/gameCalculations.ts` et
 changer les probabilites. Les hooks UI gardent des tirages locaux et sont
 classes comme frontieres ou migrations gameplay ulterieures.
 
-La suite `tests/utils.test.ts` passe a 49 tests. La declaration du script
+La suite `tests/unit/utils.test.ts` passe a 49 tests. La declaration du script
 `check:determinism` a ete dedupliquee dans `package.json`.

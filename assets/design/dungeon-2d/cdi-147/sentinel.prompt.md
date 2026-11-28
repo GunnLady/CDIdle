@@ -19,7 +19,7 @@ Prompt de correction exact, premier candidat comme seule référence :
 > Correction légère des proportions de ce Veilleur CDIdle, pour atténuer un peu son côté chibi. Réduire modestement l’ensemble tête et capuche d’environ 8 % relativement au corps ; la capuche épouse la tête sans gonfler son volume. Allonger très légèrement le buste. Conserver une légère touche chibi et le dessin fantasy 2D stylisé, sans anatomie réaliste ni silhouette longiligne. Préserver exactement le visage, cheveux et barbe, regard, tenue, foulard, bouclier réparé, couleurs, matières et lumière depuis la gauche. Garder la posture fléchie et les appuis décalés, avec bras et jambes de longueurs cohérentes. Préserver la garde et la lance entière : manche rigide continu, douille et pointe parfaitement alignées, même orientation et prise de main. Aucun changement d’équipement ni effet. Personnage entier avec pieds, bouclier et lance complets et marge autour, fond réellement transparent. Un seul candidat.
 
 Le pourcentage est une consigne, pas une mesure du résultat.
-Export : `scripts/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
+Export : `scripts/assets/prepare-dungeon-character-sprite.ps1 -MatchReferenceHeight`,
 384 × 384, 115 470 octets ; proportions conservées et pieds alignés à l’original.
 Échelle 1,584 et pivot 0,93 conservés. Écran intégré validé par l’utilisateur
 le 1er octobre 2026 (« validé » après présentation du lien de scène).

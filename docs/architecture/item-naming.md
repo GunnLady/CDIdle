@@ -68,7 +68,7 @@ pas de nouveau flux de messages : seul leur payload existant est enrichi.
 
 ## Validation et limites
 
-- `npm.cmd exec --offline -- vitest run tests/itemNaming.test.ts tests/itemNamingIntegration.test.tsx` :
+- `npm.cmd exec --offline -- vitest run tests/unit/itemNaming.test.ts tests/components/itemNamingIntegration.test.tsx` :
   46 tests ; 9 600 comparaisons de propriétés résolues, corpus réduit, stabilité,
   héritage et toutes les provenances actuelles ; rendu DOM des composants.
 - `npm.cmd run test:item-naming` : 192 000 noms ; empreinte identique au V2

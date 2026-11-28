@@ -130,7 +130,7 @@ reel constate pendant la migration.
   l absence de commande metier lors de la selection locale.
 - Les controles partages et les cartes de batiments conservent une cible
   minimale de 44 px et un focus visible.
-- `tests/CityDashboard.test.tsx` et `tests/uiComponents.test.tsx` : 27 tests
+- `tests/components/CityDashboard.test.tsx` et `tests/components/uiComponents.test.tsx` : 27 tests
   passes.
 - `npm.cmd run typecheck` et `npm.cmd run lint` : passes.
 - `npm.cmd run build` : passe, 1902 modules transformes.

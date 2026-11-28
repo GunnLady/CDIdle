@@ -119,11 +119,11 @@ Scénario de présentation, sans commande de jeu ni service backend :
 - Relance locale : `npm.cmd run dev:layout-browser` depuis la racine du projet.
   La fixture montre les formats canoniques ; elle ne prétend pas simuler une
   partie entière. Les preuves de sélection réelle et de projection proviennent
-  séparément du résolveur autoritaire dans `tests/dungeonPugilistContact.test.ts`.
+  séparément du résolveur autoritaire dans `tests/unit/dungeonPugilistContact.test.ts`.
 
 Preuves techniques du 5 octobre :
 
-- `npm.cmd test -- --run tests/dungeonPugilistContact.test.ts tests/dungeonContactProfile.test.ts tests/encounterSceneProjection.test.ts tests/dungeonCombatScene.test.ts tests/dungeonPresentation.test.ts tests/encounterPlayback.test.ts tests/DungeonCombatScene.test.tsx` : **111 tests / 7 fichiers réussis**.
+- `npm.cmd test -- --run tests/unit/dungeonPugilistContact.test.ts tests/unit/dungeonContactProfile.test.ts tests/unit/encounterSceneProjection.test.ts tests/unit/dungeonCombatScene.test.ts tests/unit/dungeonPresentation.test.ts tests/unit/encounterPlayback.test.ts tests/components/DungeonCombatScene.test.tsx` : **111 tests / 7 fichiers réussis**.
 - `tests/browser/dungeonCombatActions.responsive.browser.spec.ts` : **9 tests réussis** ; scénario multicible mis à jour pour le pas groupé.
 - `npm.cmd run test:layout-browser -- tests/browser/dungeonPugilist.responsive.browser.spec.ts` : **6 tests réussis**, puis ajout du contrôle ×2 et exécution ciblée `--grep speed` : **2 réussis**. Soit **7 cas distincts** du pilote contrôlés : PC 1024/1280/1440, largeur 640 équivalente au zoom 200 %, arrêt létal Normal/×2 et sans animation.
 - `npm.cmd run typecheck`, `npm.cmd run lint -- --quiet`, `npm.cmd run build` : réussis.

@@ -286,7 +286,7 @@ pas. Si un de ces axes ne peut pas être lu avec certitude à l'échelle origina
 le verdict reste `incertain` ou `rejeté`, jamais `conforme`.
 
 Le montage reproductible peut être produit avec
-`scripts/new-combat-idle-weapon-reference-check.ps1`. Le rapport doit conserver
+`scripts/assets/new-combat-idle-weapon-reference-check.ps1`. Le rapport doit conserver
 le chemin de la référence comparée et celui du montage. Une recherche de
 référence qui n'est ni transmise à la génération ni réutilisée pendant le
 contrôle ne constitue pas une preuve de conformité de l'arme.

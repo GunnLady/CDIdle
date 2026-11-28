@@ -9,8 +9,8 @@
 ## Sources et preparation
 
 - Masters locaux ignores : `sources/button-skins-v1/`.
-- Extraction chroma des prototypes : `../../../scripts/prepare-button-prototype.ps1`.
-- Normalisation runtime : `../../../scripts/prepare-button-skin.ps1`.
+- Extraction chroma des prototypes : `../../../scripts/assets/prepare-button-prototype.ps1`.
+- Normalisation runtime : `../../../scripts/assets/prepare-button-skin.ps1`.
 - Sortie commune : `768 x 240`, PNG avec alpha.
 - Contrat CSS : `border-image-slice: 38 50 fill`, largeur `10 x 12 px`
   en taille `md` et `8 x 10 px` en taille `sm`.

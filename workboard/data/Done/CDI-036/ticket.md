@@ -10,7 +10,7 @@ source: Extension utilisateur du plan fullstack autoritaire
 depends_on: ["CDI-034"]
 blocks: []
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md", "package.json", "vitest.config.ts", "scripts/check-coverage-thresholds.mjs", "docs/testing/coverage.md", ".github/workflows/ci.yml", "tests/catalogValidation.test.ts", "tests/inventoryAndDungeonHelpers.test.ts", "src/data/buildings.ts", "src/data/items.ts", "src/data/heroes.ts", "src/data/monsters.ts", "src/data/skills.ts", "src/data/modifierBuilder.ts", "src/data/bossLootTables.ts", "src/data/weapons.ts", "src/data/armors.ts", "src/data/accessories.ts", "src/data/offhands.ts", "src/data/itemBuilders.ts", "src/data/skillBuilders.ts"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md", "package.json", "vitest.config.ts", "scripts/check-coverage-thresholds.mjs", "docs/testing/coverage.md", ".github/workflows/ci.yml", "tests/unit/catalogValidation.test.ts", "tests/unit/inventoryAndDungeonHelpers.test.ts", "src/data/buildings.ts", "src/data/items.ts", "src/data/heroes.ts", "src/data/monsters.ts", "src/data/skills.ts", "src/data/modifierBuilder.ts", "src/data/bossLootTables.ts", "src/data/weapons.ts", "src/data/armors.ts", "src/data/accessories.ts", "src/data/offhands.ts", "src/data/itemBuilders.ts", "src/data/skillBuilders.ts"]
 ---
 
 # CDI-036 — Couverture globale et seuils de qualité
@@ -71,7 +71,7 @@ CDI-034 doit etre termine avant de fixer les seuils definitifs.
 - npm run lint
 - npm run build
 - npm run board:validate
-- npm.cmd test -- --run tests/catalogValidation.test.ts tests/inventoryAndDungeonHelpers.test.ts
+- npm.cmd test -- --run tests/unit/catalogValidation.test.ts tests/unit/inventoryAndDungeonHelpers.test.ts
 
 ## Validation manuelle
 

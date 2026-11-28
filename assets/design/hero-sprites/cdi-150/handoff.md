@@ -133,7 +133,7 @@ le seuil et la traçabilité du workflow commun.
 
 ## Normalisation technique
 
-Le script générique `scripts/prepare-combat-idle-sprite.ps1` exige une boîte
+Le script générique `scripts/assets/prepare-combat-idle-sprite.ps1` exige une boîte
 corporelle, une boîte faciale source et une boîte faciale du neutre. L'échelle
 est calculée sur le diamètre facial équivalent `sqrt(largeur × hauteur)`, jamais
 sur la hauteur de la pose, la boîte alpha ou l'arme. Le bas de la boîte

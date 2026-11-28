@@ -88,10 +88,10 @@ fonctionnels et porte ses propres tests de regression.
 
 ## Tests
 
-- `npm.cmd test -- --run tests/supabaseClient.test.ts`
-- `npm.cmd test -- --run tests/gameApiAuth.test.ts`
+- `npm.cmd test -- --run tests/unit/supabaseClient.test.ts`
+- `npm.cmd test -- --run tests/unit/gameApiAuth.test.ts`
 - `npm.cmd test -- --run tests/login.smoke.test.tsx`
-- `npm.cmd test -- --run tests/canonicalStateRecovery.test.tsx`
+- `npm.cmd test -- --run tests/components/canonicalStateRecovery.test.tsx`
 - `npm.cmd test -- --run`
 - `npm.cmd run typecheck`
 - `npm.cmd run build`

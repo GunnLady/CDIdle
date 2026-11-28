@@ -10,7 +10,7 @@ source: Plan fullstack autoritaire approuve le 2026-07-15
 depends_on: ["CDI-016", "CDI-023"]
 blocks: ["CDI-025", "CDI-026", "CDI-030", "CDI-031"]
 github_issue: null
-related_docs: ["docs/fullstack-authoritative-plan.md"]
+related_docs: ["docs/archive/fullstack-authoritative-plan.md"]
 ---
 
 # CDI-024 — Bootstrap et cache local sur

@@ -112,7 +112,7 @@ densité de pixels du dresseur et des héros.
   1 536 × 643 en JPEG qualité 82.
 - Acteurs : 384 × 384, PNG ARGB, redimensionnement nearest-neighbor.
 - Les variantes chroma sont préparées par
-  `scripts/prepare-dungeon-character-sprite.ps1` en reprenant les limites alpha
+  `scripts/assets/prepare-dungeon-character-sprite.ps1` en reprenant les limites alpha
   du sprite de référence.
 - Le catalogue indexe les métadonnées et URL de tous les packs ; le navigateur
   ne télécharge les images que lorsque leur URL est affectée aux acteurs ou au

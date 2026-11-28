@@ -200,7 +200,7 @@ Les corrections de chibi de la Lame et de l’alchimiste et le retrait des chaî
 
 ### Contrôles exécutés par Codex
 
-- `npm.cmd exec --offline -- vitest run tests/encounterVisuals.test.ts tests/dungeonCombatScene.test.ts tests/dungeonPresentation.test.ts` : bilan Vitest de 4 fichiers, 97 tests réussis.
+- `npm.cmd exec --offline -- vitest run tests/unit/encounterVisuals.test.ts tests/unit/dungeonCombatScene.test.ts tests/unit/dungeonPresentation.test.ts` : bilan Vitest de 4 fichiers, 97 tests réussis.
 - `npm.cmd run test:layout-browser -- tests/browser/dungeonCombatScene.responsive.browser.spec.ts`, avec `CDIDLE_REUSE_LAYOUT_SERVER=1` : 18 tests Chromium réussis, dont PC 1024/1280/1440 et équivalent zoom 200 %.
 - `npm.cmd run typecheck`, `npm.cmd run lint -- --quiet`, `npm.cmd run build` : réussis.
 - `npm.cmd run check:bundle` : 261 395 octets JS gzip, plus gros chunk 118 106 octets ; plafonds inchangés.
