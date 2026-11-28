@@ -1,5 +1,5 @@
-import type { Hero, Monster, SkillInfo } from "../contracts/game.ts";
-import { estimateNormalAttackDamage, estimateSkillDamage } from "./combat-tactics.ts";
+import type { Hero, Monster } from "../contracts/game.ts";
+import { estimateNormalAttackDamage } from "./combat-tactics.ts";
 import type { TemporaryCombatEffect } from "./combat-effects.ts";
 import {
   createUndercityEnemyGroup,
@@ -99,15 +99,6 @@ export function damageUndercityEnemy(group: UndercityCombatGroup, targetId: stri
   return applied;
 }
 
-export function estimateUndercitySkillValue(
-  group: UndercityCombatGroup,
-  hero: Hero,
-  skill: SkillInfo,
-  effects: TemporaryCombatEffect[],
-): number {
-  const targets = skill.target === "all_enemies" ? livingUndercityEnemies(group) : [primaryUndercityEnemy(group)];
-  return targets.reduce((total, target) => total + Math.min(target.hp, estimateSkillDamage(hero, target, skill, effects)), 0);
-}
 
 export function summarizeUndercityGroup(group: UndercityCombatGroup): Monster {
   const source = group.members[group.members.length - 1];

@@ -66,8 +66,6 @@ export interface HeroStats {
 }
 
 export type ElementalDamageType = Exclude<DamageType, "physical">;
-export type DamageResistances = Record<ElementalDamageType, number>;
-
 export type CalculatedStats = CanonicalCalculatedStats;
 
 export interface ClassInfo {
@@ -84,11 +82,6 @@ export interface ClassInfo {
 }
 
 export type Hero = CanonicalHero;
-
-export interface PendingClassTransitionCandidate {
-  classType: ClassType;
-  affinity: number;
-}
 
 export type PendingClassTransition = CanonicalPendingClassTransition;
 

@@ -1,9 +1,6 @@
 import type { HeroPortraitGender } from "./heroSpriteSheets";
 
 export const CDI151_ARCHER_COMBAT_IDLE_VARIANT_COUNT = 10;
-export const CDI151_ARCHER_COMBAT_IDLE_FRAME_HEIGHT = 920;
-export const CDI151_ARCHER_COMBAT_IDLE_VISIBLE_BOTTOM = 900;
-export const CDI151_ARCHER_NEUTRAL_FRAME_HEIGHT = 692;
 
 // Indexes match the ten identities on the five cinema review pages.
 const femaleScales = [1, 1.03, 1, 1.05, 1.08, 1.05, 1.03, 1.08, 1.07, 1.15];

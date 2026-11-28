@@ -30,7 +30,6 @@ import {
   SKILLS_LIBRARY,
   getSkillsByIds,
   NOVICE_BASIC_ITEM_LIST,
-  PROGRESSION_ITEM_BASES,
   getItemById,
   WEAPON_INFO_LIST
 } from "../data/game-data.ts";
@@ -620,6 +619,3 @@ export const DEFAULT_UNLOCKED_ITEM_BLUEPRINTS: ItemBlueprint[] = [
   { itemId: "progression_cloth_armor", unlocked: true },
   { itemId: "progression_leather_armor", unlocked: true }
 ];
-
-const DEFAULT_FORGE_BLUEPRINT_IDS = new Set(DEFAULT_UNLOCKED_ITEM_BLUEPRINTS.map((entry) => entry.itemId));
-export const BASIC_FORGE_CRAFTABLE_ITEMS = PROGRESSION_ITEM_BASES.filter((item) => DEFAULT_FORGE_BLUEPRINT_IDS.has(item.id));

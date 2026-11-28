@@ -20,10 +20,6 @@ export const FORGE_PROGRESSION_LEVELS = [
 
 export const MAX_FORGE_LEVEL = FORGE_PROGRESSION_LEVELS.length;
 
-export function getForgeProgressionLevel(level: number): ForgeProgressionLevel | undefined {
-  return FORGE_PROGRESSION_LEVELS.find((entry) => entry.level === level);
-}
-
 export function getForgeLevelForItemLevel(itemLevel: number): number {
   return Math.ceil(itemLevel / 5);
 }

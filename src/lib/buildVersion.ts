@@ -15,4 +15,3 @@ export function shortBuildVersion(version: string): string {
 }
 
 export const BUILD_VERSION = resolveBuildVersion(import.meta.env.VITE_BUILD_SHA);
-export const DISPLAY_BUILD_VERSION = shortBuildVersion(BUILD_VERSION);

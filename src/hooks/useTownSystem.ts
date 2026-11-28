@@ -20,14 +20,6 @@ export const EMPTY_TOWN_RESOURCES: Resources = {
   ore: 0,
 };
 
-export const INITIAL_TOWN_RESOURCES: Resources = {
-  gold: 75,
-  food: 50,
-  wood: 20,
-  stone: 0,
-  ore: 0
-};
-
 export const INITIAL_TOWN_CITIZENS: CitizenAllocation = {
   farmers: 0,
   woodcutters: 0,

@@ -153,13 +153,5 @@ export function clearHeroPortraitAssetSession(): void {
   sourceImageCache.clear();
 }
 
-export function getHeroPortraitAssetCacheStats() {
-  return {
-    sheets: sourceImageCache.size,
-    sprites: processedSpriteCache.size,
-    sheetLimit: sourceImageCache.limit,
-    spriteLimit: processedSpriteCache.limit,
-  };
-}
 
 registerVisualAssetSessionCleaner(clearHeroPortraitAssetSession);

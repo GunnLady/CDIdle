@@ -37,8 +37,6 @@ export const TIER1_VOCATION_REWARD_POOLS = {
   },
 } as const;
 
-export type Tier1Vocation = keyof typeof TIER1_VOCATION_REWARD_POOLS;
-
 const VOCATION_REWARD_ITEM_IDS = new Set<string>(
   Object.values(TIER1_VOCATION_REWARD_POOLS).flatMap((pool) => [
     ...pool.weaponIds,

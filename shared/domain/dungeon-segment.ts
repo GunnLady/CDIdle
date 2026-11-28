@@ -28,14 +28,6 @@ export function hasActiveDungeonSegment(
   return state.dungeonProgress.expedition.phase !== "preparing";
 }
 
-export function isDungeonSegmentKnockedOut(
-  state: Pick<CanonicalGameState, "dungeonProgress">,
-  heroId: string,
-): boolean {
-  return isDungeonSegmentMember(state, heroId)
-    && state.dungeonProgress.expedition.knockedOutHeroIds.includes(heroId);
-}
-
 export function decideDungeonHeroMutation(
   state: Pick<CanonicalGameState, "dungeonProgress">,
   heroId: string,

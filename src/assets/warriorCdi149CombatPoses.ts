@@ -1,9 +1,6 @@
 import type { HeroPortraitGender } from "./heroSpriteSheets";
 
 export const CDI149_WARRIOR_COMBAT_IDLE_VARIANT_COUNT = 10;
-export const CDI149_WARRIOR_COMBAT_IDLE_FRAME_HEIGHT = 920;
-export const CDI149_WARRIOR_COMBAT_IDLE_VISIBLE_BOTTOM = 900;
-export const CDI149_WARRIOR_NEUTRAL_FRAME_HEIGHT = 692;
 
 type WarriorCombatGender = Lowercase<HeroPortraitGender>;
 
