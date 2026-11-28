@@ -189,6 +189,9 @@ function CombatActor(props: {
     "--actor-idle-delay": `${actor.idleDelayMs}ms`,
     "--actor-meta-offset-y": actor.metaOffsetYPercent,
     "--contact-duration": `${(actor.contact?.durationMs ?? 400) * props.timingScale}ms`,
+    "--combo-pulse-duration": `${80 * props.timingScale}ms`,
+    "--combo-pulse-delay": `${70 * props.timingScale}ms`,
+    "--combo-pulse-count": actor.contact?.contacts.length ?? 1,
     "--contact-reaction-delay": `${(actor.reactionContact?.delayMs ?? 0) * props.timingScale}ms`,
     "--contact-reaction-duration": `${(actor.reactionContact?.intervalMs ?? 150) * props.timingScale}ms`,
     "--contact-reaction-count": actor.reactionContact?.count ?? 1,
@@ -308,11 +311,14 @@ function CombatEffect({ actorName, effect }: {
   key?: string;
 }) {
   const presentation = getDungeonCombatEffectPresentation(effect);
+  const comboLane = effect.contact?.pace === "combo" ? effect.lane ?? 0 : null;
+  const row = comboLane === null ? effect.lane ?? 0 : Math.floor(comboLane / 3);
   const style = {
     "--effect-delay": `${effect.delayMs}ms`,
     "--effect-duration": `${getDungeonCombatEffectDurationMs(effect.kind) * effect.timingScale}ms`,
-    "--effect-static-y": `${(effect.lane ?? effect.offset) * 3.8}rem`,
-    "--effect-lane-y": `${(effect.lane ?? 0) * -3.8}rem`,
+    "--effect-static-y": `${(comboLane === null ? effect.lane ?? effect.offset : row) * 3.8}rem`,
+    "--effect-lane-y": `${row * -3.8}rem`,
+    ...(comboLane !== null ? { "--effect-origin-x": `calc(50% + ${(comboLane % 3 - 1) * 4.8}rem)` } : {}),
   } as SceneStyle;
   return (<>
     {effect.contact && <span
@@ -322,6 +328,7 @@ function CombatEffect({ actorName, effect }: {
       data-slash-pace={effect.contact.pace}
       data-critical={effect.kind === "critical"}
       data-reverse={effect.contact.reverse}
+      data-combo-hit={comboLane ?? undefined}
       data-testid="dungeon-contact-mark"
       data-target-actor-id={effect.targetActorId}
       style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms` } as SceneStyle}

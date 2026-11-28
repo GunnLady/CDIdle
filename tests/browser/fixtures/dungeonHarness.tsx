@@ -31,6 +31,7 @@ import { makeHero } from "../../fixtures/game";
 import { createUndercityProgress } from "../../../shared/domain/undercity-progression";
 import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
+import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 
 const harnessParams = new URLSearchParams(window.location.search);
 const requestedWarriorCinemaPage = Number(harnessParams.get("warrior-cinema"));
@@ -78,7 +79,8 @@ const integratedCombat = harnessParams.get("integrated") === "1" || warriorCinem
 const advancedCombat = harnessParams.get("advanced-combat") === "1";
 const visualScenario = harnessParams.get("scenario") === "1";
 const contactFamilies = harnessParams.get("contact-families") === "1";
-const continuousContactPilot = harnessParams.get("contact-pilot") === "1" || contactFamilies;
+const pugilistPilot = harnessParams.get("pugilist-pilot") === "1";
+const continuousContactPilot = harnessParams.get("contact-pilot") === "1" || contactFamilies || pugilistPilot;
 const noviceReview = harnessParams.get("novice-review") === "1";
 const warriorReview = harnessParams.get("warrior-review") === "1" || warriorCinema;
 const rogueReview = rogueCinema;
@@ -253,9 +255,7 @@ const advancedCombatScenarioLabels = [
   "Soin allié · Abel → Ariane",
   "Soutien ennemi · Rat pestiféré → Rat galeux",
   "Multi-frappe · Ariane → Rat des canaux",
-  "Attaque de zone · Rat des canaux",
-  "Attaque de zone · Rat galeux",
-  "Attaque de zone · Rat pestiféré",
+  "Attaque de zone · les trois rats",
   "Résultat du combat",
 ] as const;
 
@@ -396,7 +396,9 @@ const encounterRecord = {
   rewards: { gold: 8, loot: [] },
 } satisfies CanonicalDungeonEncounterRecord;
 
-const contactPilotRecord = contactFamilies
+const contactPilotRecord = pugilistPilot
+  ? harnessParams.get("contact-lethal") === "1" ? pugilistLethalRecord : pugilistPilotRecord
+  : contactFamilies
   ? harnessParams.get("contact-lethal") === "1" ? contactFamiliesLethalRecord : contactFamiliesRecord
   : withHeroReview(encounterRecord);
 
@@ -811,9 +813,9 @@ function Harness() {
         continuousContactPilot
           ? contactPilotPlayback ?? { visibleCount: 0, complete: false }
           : {
-              visibleCount: Math.min(activeScenarioStep, advancedCombatRecord.transcript.length),
+              visibleCount: activeScenarioStep,
               complete: scenarioActive
-                ? activeScenarioStep > advancedCombatRecord.transcript.length
+                ? activeScenarioStep === advancedCombatScenarioLabels.length
                 : playbackComplete,
             },
       );
@@ -837,7 +839,7 @@ function Harness() {
           aria-label="Contrôles du pilote de contact"
           className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded border border-amber-800 bg-[#110b06] px-3 py-2 text-amber-100"
         >
-          <span>{contactFamilies ? "Frappes légères, lourdes, estoc et double entaille" : "Pilote de contact automatique"}</span>
+          <span>{pugilistPilot ? "Balayage, poing tellurique, zéphyr et combo" : contactFamilies ? "Frappes légères, lourdes, estoc et double entaille" : "Pilote de contact automatique"}</span>
           <button
             className="rounded border border-amber-700 px-3 py-2"
             onClick={() => {

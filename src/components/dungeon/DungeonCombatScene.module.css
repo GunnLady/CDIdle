@@ -321,6 +321,12 @@
 .motionLayer[data-contact-pace="quick"] { animation-name: contact-quick; }
 .motionLayer[data-contact-pace="double"] { animation-name: contact-first; }
 .motionLayer[data-contact-pace="double"][data-contact-count="2"] { animation-name: contact-double; }
+.motionLayer[data-contact-pace="earth"] { animation-name: contact-heavy; }
+.motionLayer[data-contact-pace="wind"] { animation-name: contact-kick; }
+.motionLayer[data-contact-pace="sweep"] { animation-name: contact-sweep; }
+.motionLayer[data-contact-pace="combo"] {
+  animation: contact-combo var(--combo-pulse-duration) ease-in-out var(--combo-pulse-delay) var(--combo-pulse-count) both;
+}
 
 .reactionLayer[data-contact-reaction][data-reaction] {
   animation: contact-reception var(--contact-reaction-duration) ease-out var(--contact-reaction-delay) both;
@@ -403,6 +409,88 @@
 .contactMark[data-slash-pace="quick"]::before {
   top: calc(50% - 0.65rem);
   height: 1.3rem;
+}
+.contactMark[data-contact-style="sweep"] { width: 9.5rem; }
+.contactMark[data-contact-style="fist"] { aspect-ratio: 1; }
+/* Earth fist: the neutral hit tinted ochre, plus an explosion of pixel rock shards. */
+.contactMark[data-slash-pace="earth"] {
+  --slash-duration: 420ms;
+  --slash-steps: 7;
+  --slash-columns: 800%;
+  width: 6rem;
+  transform: translate(-50%, -50%) scale(1.15);
+}
+.contactMark[data-slash-pace="earth"]::before {
+  background: url('/assets/dungeon/contact-impacts/neutral-hit.png') 0 0 / var(--slash-columns) 100% no-repeat;
+  image-rendering: pixelated;
+  filter: sepia(1) saturate(1.8) hue-rotate(-12deg) brightness(0.72);
+  animation: contact-frames calc(var(--slash-duration) * var(--timing-scale, 1)) steps(var(--slash-steps)) var(--contact-delay) forwards;
+}
+/* 13 shard frames (scripts/build-earth-shard-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7 rem around the 6 rem burst. */
+.contactMark[data-slash-pace="earth"]::after {
+  position: absolute;
+  content: "";
+  left: 50%;
+  top: 50%;
+  width: 7rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('/assets/dungeon/contact-impacts/earth-shards.png') 0 0 / 1400% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: contact-frames calc(390ms * var(--timing-scale, 1)) steps(13) var(--contact-delay) forwards;
+}
+/* Neutral hit: unTied Games Gigapack symmetrical_impact_001, 96 px cells at 1:1, centered on the target. */
+.contactMark[data-slash-pace="combo"] {
+  /* 50 ms per frame in Normal, 25 ms at x2. */
+  --slash-duration: 350ms;
+  --slash-steps: 7;
+  --slash-columns: 800%;
+  width: 6rem;
+  transform: translate(calc(-50% + var(--hit-x, 0rem)), calc(-50% + var(--hit-y, 0rem))) scale(var(--hit-scale, 1));
+}
+/* Fixed flurry pattern around the torso anchor; the finisher lands largest at the center. */
+.contactMark[data-combo-hit="0"] { --hit-x: -0.7rem; --hit-y: 0.5rem; --hit-scale: 0.85; }
+.contactMark[data-combo-hit="1"] { --hit-x: 0.8rem; --hit-y: -0.8rem; --hit-scale: 1; }
+.contactMark[data-combo-hit="2"] { --hit-x: -0.3rem; --hit-y: -1.6rem; --hit-scale: 0.75; }
+.contactMark[data-combo-hit="3"] { --hit-x: 0.6rem; --hit-y: 0.7rem; --hit-scale: 0.9; }
+.contactMark[data-combo-hit="4"] { --hit-x: 0rem; --hit-y: -0.3rem; --hit-scale: 1.25; }
+.contactMark[data-slash-pace="combo"]::before {
+  background: url('/assets/dungeon/contact-impacts/neutral-hit.png') 0 0 / var(--slash-columns) 100% no-repeat;
+  image-rendering: pixelated;
+  animation: contact-frames calc(var(--slash-duration) * var(--timing-scale, 1)) steps(var(--slash-steps)) var(--contact-delay) forwards;
+}
+.contactMark[data-slash-pace="combo"][data-reverse="true"]::before { rotate: 25deg; }
+/* Zephyr kick: the CDI-118 diagonal slash sweep tinted green, plus pixel leaves bursting out. */
+.contactMark[data-contact-style="kick"] {
+  --slash-duration: 350ms;
+  --slash-steps: 7;
+  --slash-columns: 800%;
+  --slash-art: url('/assets/dungeon/contact-slashes/diagonal.svg');
+  width: 6.8rem;
+  aspect-ratio: 828 / 698;
+}
+.contactMark[data-contact-style="kick"]::before {
+  filter: grayscale(1) brightness(2) sepia(1) hue-rotate(55deg) saturate(2.4) brightness(1.15);
+}
+/* 15 leaf frames (scripts/build-zephyr-leaf-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7.5 rem around the arc. */
+.contactMark[data-contact-style="kick"]::after {
+  position: absolute;
+  content: "";
+  left: 50%;
+  top: 50%;
+  width: 7.5rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('/assets/dungeon/contact-impacts/zephyr-leaves.png') 0 0 / 1600% 100% no-repeat;
+  image-rendering: pixelated;
+  visibility: visible;
+  opacity: 0;
+  animation: contact-frames calc(450ms * var(--timing-scale, 1)) steps(15) var(--contact-delay) forwards,
+    contact-leaves-show calc(450ms * var(--timing-scale, 1)) step-end var(--contact-delay) forwards;
+}
+@keyframes contact-leaves-show {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
 @keyframes dagger-slash {
   0% { opacity: 0; transform: rotate(var(--dagger-angle)) scaleX(0.15); }
@@ -900,6 +988,22 @@
   62% { filter: none; transform: translateX(calc(var(--team-direction) * -0.15rem)); }
   80% { filter: none; transform: translateX(calc(var(--team-direction) * 0.07rem)); }
   100% { filter: none; transform: none; }
+}
+@keyframes contact-sweep {
+  0%, 100% { transform: none; }
+  18% { transform: translateX(calc(var(--team-direction) * -0.65rem)) rotate(calc(var(--team-direction) * -9deg)); }
+  40% { transform: translateX(calc(var(--team-direction) * 1.8rem)) rotate(calc(var(--team-direction) * 9deg)); }
+  65% { transform: translateX(calc(var(--team-direction) * 0.8rem)) rotate(calc(var(--team-direction) * 4deg)); }
+}
+@keyframes contact-kick {
+  0%, 100% { transform: none; }
+  22% { transform: translateX(calc(var(--team-direction) * -0.5rem)) rotate(calc(var(--team-direction) * 4deg)); }
+  45%, 55% { transform: translate(calc(var(--team-direction) * 2.2rem), -0.35rem) rotate(calc(var(--team-direction) * -8deg)); }
+  78% { transform: translateX(calc(var(--team-direction) * 0.5rem)); }
+}
+@keyframes contact-combo {
+  0%, 100% { transform: none; }
+  50% { transform: translateX(calc(var(--team-direction) * 1.5rem)) rotate(calc(var(--team-direction) * 3deg)); }
 }
 @keyframes contact-dodge {
   0% { transform: none; }

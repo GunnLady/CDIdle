@@ -557,7 +557,7 @@ Nouveaux tickets du plan amélioré :
 | --- | --- | --- | --- | --- |
 | [CDI-117](../../workboard/data/Done/CDI-117/ticket.md) | A0 — Caler la DA et sélectionner les retouches utiles | Done | M / medium | CDI-099, CDI-108, CDI-109, CDI-110, CDI-111, CDI-112 |
 | [CDI-118](../../workboard/data/Done/CDI-118/ticket.md) | C1 — Différencier les frappes de contact simples et jumelles | Done | M / medium | CDI-113, CDI-136, CDI-137, CDI-138, CDI-146, CDI-147, CDI-148, CDI-149, CDI-150 |
-| [CDI-119](../../workboard/data/Later/CDI-119/ticket.md) | C2 — Animer le balayage et les combos de pugilat | Later | M / high | CDI-118, CDI-137, CDI-145, CDI-149, CDI-157 |
+| [CDI-119](../../workboard/data/Done/CDI-119/ticket.md) | C2 — Animer le balayage et les combos de pugilat | Done | M / high | CDI-118, CDI-137, CDI-145, CDI-149, CDI-157 |
 | [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | C3 — Donner aux créatures des attaques adaptées à leur corps | Later | M / medium | CDI-113 |
 | [CDI-121](../../workboard/data/Later/CDI-121/ticket.md) | D1 — Animer les tirs à l’arc et à l’arbalète | Later | M / medium | CDI-113, CDI-114, CDI-139, CDI-146, CDI-147, CDI-151 |
 | [CDI-122](../../workboard/data/Later/CDI-122/ticket.md) | M1 — Distinguer les projectiles de feu, glace et foudre | Later | M / medium | CDI-113, CDI-140, CDI-152 |
@@ -609,11 +609,11 @@ globale arbitraire pour les 400 identités.
 Priorité : P1 pour les 61 tickets actuels du chantier ; ce rang ne signifie pas
 incident de production généralisé. Au 5 octobre 2026, CDI-097–103,
 CDI-105–113, CDI-117–118 et CDI-136–157 sont `Done` (40 tickets).
-CDI-115 est `Paused` sur le piège ; aucun ticket n’est `Doing` et les 20 autres sont `Later`.
+CDI-115 est `Paused` sur le piège ; les 19 autres sont `Later`. CDI-119 est `Done` le 28 novembre 2026 (41 tickets `Done`).
 CDI-118 conserve sa validation visuelle du 2 octobre et clôt ses contrôles
 avec 97 tests ciblés et 65 tests Chromium réussis. Les observations
 session/timeout de l'audit réévalué ne constituent pas un blocage du lot.
-CDI-119 suit, après mise à jour de son ancien contrat de timings/couleurs.
+CDI-119 clôt balayage et pugilat le 28 novembre 2026 avec validation visuelle utilisateur ; détail dans [les effets de contact](cdi119-contact-impacts.md).
 Les clôtures
 Aède CDI-154 et Druide CDI-155 sont dans le commit publié `c807ded`.
 CDI-156 est clos sur décision explicite de l’utilisateur le 29 septembre,

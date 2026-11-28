@@ -68,6 +68,8 @@ export interface EncounterSceneStep {
   id: string;
   actionId: string;
   index: number;
+  /** Exclusive offset into the visible transcript, including grouped target events. */
+  transcriptEndIndex?: number;
   sequence: number;
   round: number | null;
   type: string;
@@ -665,10 +667,11 @@ function buildSteps(
       .map((actor) => actor.id);
     const rewards = rewardForEvent(event);
 
-    steps.push({
+    const step: EncounterSceneStep = {
       id,
       actionId,
-      index,
+      index: steps.length,
+      transcriptEndIndex: index + 1,
       sequence,
       round: finiteNumber(event.round),
       type: nonEmptyString(event.type) ?? "unknown",
@@ -691,7 +694,24 @@ function buildSteps(
         ? "structured"
         : "summary",
       result: resultForEvent(event),
-    });
+    };
+    const previous = steps.at(-1);
+    // The resolver emits one cleave event per living target. Only combine
+    // consecutive receptions of the same cast, declared by its first event.
+    const damageTargets = impacts.filter((impact) => impact.hp).map((impact) => impact.targetActorId);
+    if (previous?.skillId === "cleaving_strike" && step.skillId === "cleaving_strike"
+      && previous.actionId === step.actionId && explicitTargetActorIds.length === 0
+      && !impacts.some((impact) => impact.kind === "resource") && damageTargets.length > 0
+      && damageTargets.every((target) => previous.targetActorIds.includes(target)
+        && !previous.impacts.some((impact) => impact.targetActorId === target))) {
+      previous.impacts.push(...impacts);
+      previous.visualVariantChanges.push(...visualVariantChanges);
+      previous.rewards.push(...rewards);
+      previous.summary += ` ${step.summary}`;
+      previous.transcriptEndIndex = step.transcriptEndIndex;
+    } else {
+      steps.push(step);
+    }
   }
   return steps;
 }

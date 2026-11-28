@@ -71,12 +71,12 @@ test("preserves multi-hit order and advances an area action only on logged targe
   await expect(damageNumbers.nth(2)).toHaveText("−5");
   await expect(multi.locator("[data-testid='dungeon-combat-effect'][data-kind='mana-spent']")).toHaveCount(1);
 
-  for (const [step, target] of [[7, "rat-a"], [8, "rat-b"], [9, "rat-c"]] as const) {
-    const area = await openAdvancedStep(page, step);
+  const area = await openAdvancedStep(page, 7);
+  for (const target of ["rat-a", "rat-b", "rat-c"]) {
     const impacted = area.locator(`[data-testid='dungeon-combat-actor'][data-actor-id*='${target}']`);
     await expect(impacted.locator("[data-reaction='impact']")).toHaveCount(1);
-    await expect(area.locator("[data-testid='dungeon-combat-effect']:not([data-kind='skill'])")).toHaveCount(step === 7 ? 2 : 1);
   }
+  await expect(area.locator("[data-testid='dungeon-combat-effect']:not([data-kind='skill'])")).toHaveCount(4);
 });
 
 test("keeps advanced effects readable with reduced motion", async ({ page }) => {
@@ -115,14 +115,14 @@ test("provides a preloaded, replayable visual-review scenario", async ({ page })
   const step = page.getByTestId("advanced-combat-scenario-step");
   const scene = page.getByTestId("dungeon-combat-scene");
   await expect(controls).toBeVisible();
-  await expect(step).toHaveText("Étape 1/10");
+  await expect(step).toHaveText("Étape 1/8");
   await expect(scene).toHaveAttribute("data-action-mode", "entry");
   await expect(scene.locator("[data-testid='dungeon-combat-visual'] img")).toHaveCount(7);
   const targetActor = scene.locator("[data-testid='dungeon-combat-actor'][data-actor-id*='rat-a']");
   const targetActorHandle = await targetActor.elementHandle();
 
   await controls.getByRole("button", { name: "Suivante" }).click();
-  await expect(step).toHaveText("Étape 2/10");
+  await expect(step).toHaveText("Étape 2/8");
   await expect(scene).toHaveAttribute("data-action-mode", "projectile");
   expect(await targetActorHandle?.evaluate((node) => node.isConnected)).toBe(true);
   const payload = scene.getByTestId("dungeon-combat-action-payload");

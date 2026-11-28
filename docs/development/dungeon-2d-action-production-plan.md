@@ -389,7 +389,7 @@ ne sont plus annoncés prêts à la seule validation visuelle.
 | A1b — [CDI-148](../../workboard/data/Done/CDI-148/ticket.md) à [CDI-157](../../workboard/data/Done/CDI-157/ticket.md) | Produire et intégrer la garde des vingt identités de chaque classe | Base neutre de la classe ; 149–157 réutilisent le standard Novice 148 | Même identité et équipement, sauf armes des gardes Pugiliste selon CDI-157 ; garde dans le cinéma, retour après action, neutre hors combat |
 | A2 — [CDI-146](../../workboard/data/Done/CDI-146/ticket.md), [CDI-147](../../workboard/data/Done/CDI-147/ticket.md) | Livrés : onze humains et cinq écrans des Galeries ; trois humanoïdes et deux écrans du Bastion | A0 et geste concerné | Chaque écran validé, usages partagés revérifiés ; images conservées explicitement listées |
 | C1 — [CDI-118](../../workboard/data/Done/CDI-118/ticket.md) | Contact léger, lourd, estoc et armes jumelles à partir du pilote | 113 + gardes Novice/Guerrier/Voleur | `heavy_blow`, `quick_shiv`, `double_cut` ; gestes et accents adaptés, retour en garde |
-| C2 — [CDI-119](../../workboard/data/Later/CDI-119/ticket.md) | Balayage et pugilat / combo | 113 + C1 | `cleaving_strike`, poing, pied, cinq impacts reçus ; pose ciblée seulement pour geste impossible à lire |
+| C2 — [CDI-119](../../workboard/data/Done/CDI-119/ticket.md) | Balayage et pugilat / combo | 113 + C1 | `cleaving_strike`, poing, pied, cinq impacts reçus ; pose ciblée seulement pour geste impossible à lire |
 | C3 — [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | Créatures : morsure/pince et corps souple | 113 + pilotes A2 | Deux recettes simples sur rat/crabe et slime ; exceptions explicites, pas tout le bestiaire redessiné |
 | D1 — [CDI-121](../../workboard/data/Later/CDI-121/ticket.md) | Tir : arc et arbalète | 113 + éventuelle pose de tir | Base, précis, perforant, handicapant ; décoche, trajet, contact et debuff ; autres armes seulement si réellement dessinées |
 | M1 — [CDI-122](../../workboard/data/Later/CDI-122/ticket.md) | Magie projectile : feu / glace / foudre | 113 | Même geste de lancement si suffisant, trois signatures lisibles sans pack d’images imposé |
@@ -435,10 +435,10 @@ avec le pilote intégré validé visuellement, 97 tests ciblés et 65 tests Chro
 réussis lors de la clôture. L'audit transversal et sa réévaluation de pertinence
 sont consignés dans [le rapport du 2 octobre](../architecture/2026-10-02-global-audit.md).
 Le second impact après létal est corrigé ; session/timeout ne bloquent pas le lot.
-CDI-119 est la prochaine famille à traiter, après alignement de son ancien
-contrat de timings/couleurs sur CDI-118. Aucun déploiement. Les autres
+CDI-119 est `Done` le 28 novembre 2026 : balayage, combo, Poing de terre et
+Frappe zéphyr validés visuellement ([effets](cdi119-contact-impacts.md)). Aucun déploiement. Les autres
 familles d’action restent `Later`.
-Le chantier CDI-097–157 compte 40 `Done`, 0 `Doing`, 20 `Later` et
+Le chantier CDI-097–157 compte 41 `Done`, 0 `Doing`, 19 `Later` et
 1 `Paused`. Les tickets Markdown font foi pour les dépendances détaillées.
 Les lots avec états
 persistants (121, 123, 124, 125) dépendent de 114 : le pilote de tir/soin se

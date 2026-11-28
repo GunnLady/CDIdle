@@ -205,7 +205,8 @@ export function createEncounterView(
   const playbackTranscript = getEncounterPlaybackTranscript(record);
   const timeline = createEncounterSceneTimeline(record, heroNames);
   const scene = projectEncounterScene(timeline, playback ?? undefined);
-  const visibleTranscript = playback ? playbackTranscript.slice(0, playback.visibleCount) : playbackTranscript;
+  const transcriptCount = scene.activeStep?.transcriptEndIndex ?? scene.visibleCount;
+  const visibleTranscript = complete ? playbackTranscript : playbackTranscript.slice(0, transcriptCount);
   const state = complete ? record.outcome : "playing";
   const title = record.enemy?.name ?? encounterKindLabels[record.kind];
   return {

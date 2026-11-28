@@ -582,7 +582,7 @@ export function createDungeonCombatSceneView(
     }
     for (const [idSuffix, kind, label] of effectDetails(step!, impact)) {
       if (visualEffectCount >= DUNGEON_COMBAT_EFFECT_LIMIT) break;
-      const paired = contact?.pace === "double" && contactImpacts.includes(impact);
+      const paired = (contact?.pace === "double" || contact?.pace === "combo") && contactImpacts.includes(impact);
       effects.push({
         id: `${impact.id}:${idSuffix}`,
         targetActorId: target.id,
