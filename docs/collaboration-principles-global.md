@@ -28,7 +28,7 @@ Référence générique à partager avec chaque projet.
 11. Pour la CI distante, utiliser le connecteur/API par défaut. Si inaccessible,
     déclarer `inconnu`, noter l'heure et ne pas retenter pendant 24 h, sauf
     changement d'état ou demande explicite.
-12. Distinguer CI vérifiée par Codex et CI rapportée par l'utilisateur.
+12. Distinguer CI vérifiée par l'agent et CI rapportée par l'utilisateur.
 13. Ne jamais déclarer une tâche terminée avec un écart réel non corrigé.
 14. Lorsqu'un sujet est différé, tracer implications, dépendances et critères
     de clôture dans un document référencé.

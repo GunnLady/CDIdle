@@ -39,6 +39,12 @@ couleurs, les accessoires, la lumière et le style graphique.
 
 ## Responsabilités et rythme de validation
 
+La génération exige ImageGen, disponible dans Codex. Un agent sans génération
+d'images, comme Claude Code, peut préparer les trois références, rédiger et
+relire le prompt, puis réaliser l'archivage, la normalisation et les contrôles
+techniques après validation d'un candidat généré par Codex. Il ne remplace
+jamais une génération par une retouche ou une image d'une autre source.
+
 - Codex prépare les références, génère un seul sprite à la fois, inspecte
   réellement le résultat et réalise les contrôles techniques et de proportions.
 - L'utilisateur réalise la validation visuelle de chaque sprite et du rendu

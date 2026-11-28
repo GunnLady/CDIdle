@@ -61,7 +61,7 @@ restent conservés uniquement pour compatibilité et traçabilité.
     critères de clôture.
 21. Après un push, utiliser le commit effectivement publié comme source de
     vérité de l'audit, et pas seulement l'état local précédemment validé.
-22. Distinguer dans les comptes rendus les preuves obtenues par Codex des
+22. Distinguer dans les comptes rendus les preuves obtenues par l'agent des
     vérifications manuelles rapportées par l'utilisateur.
 23. Après tout changement de dossier ou de session, relire les règles, la
     documentation et l'archive de conversation disponibles.
@@ -75,7 +75,7 @@ restent conservés uniquement pour compatibilité et traçabilité.
     prochaine étape possible après l'avoir signalé.
 28. Respecter immédiatement toute demande d'arrêt.
 29. Une CI verte rapportée par l'utilisateur est une preuve utilisateur ; elle
-    doit être distinguée d'une preuve obtenue directement par Codex.
+    doit être distinguée d'une preuve obtenue directement par l'agent.
 30. Conserver ce fichier de règles après les changements de dossier ou de
     session afin qu'il reste la référence persistante.
 31. Partager cette référence avec les projets concernés, notamment
@@ -122,7 +122,7 @@ restent conservés uniquement pour compatibilité et traçabilité.
 - Ne pousser que des commits cohérents avec le périmètre du ticket ; ne pas
   annoncer une CI verte sans preuve vérifiée.
 - Pour tout test local potentiellement long ou coûteux en tokens, distinguer les
-  commandes à exécuter manuellement des preuves obtenues directement par Codex.
+  commandes à exécuter manuellement des preuves obtenues directement par l'agent.
 - Le push final est unique pour le ticket : effectuer les corrections et les
   validations localement avant ce push. Un push correctif ultérieur n'est
   justifié que si l'audit post-push révèle un écart réel non détecté avant le
@@ -138,7 +138,7 @@ restent conservés uniquement pour compatibilité et traçabilité.
   policy bloque `npm`, et n'utiliser `cmd.exe` qu'en cas de nécessité.
 - Les tests interactifs Docker/Supabase/services sont exécutés par
   l'utilisateur après réception d'une commande, d'un terminal et d'un
-  objectif explicites ; Codex attend le résultat avant de conclure.
+  objectif explicites ; l'agent attend le résultat avant de conclure.
 
 Ce fichier est versionné dans le dépôt afin que ces principes restent
 consultables après un changement de dossier ou de session.

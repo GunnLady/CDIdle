@@ -1,6 +1,39 @@
 # Instructions projet CDIdle
 
-## Contexte d'exécution Codex
+## Agents et contexte d'exécution
+
+Ces instructions s'appliquent à tout agent de code travaillant sur CDIdle,
+notamment Codex CLI et Claude Code. « L'agent » désigne celui qui exécute la
+session. Les sous-sections titrées « Codex CLI » ou « Claude Code » ne
+concernent que cet outil.
+
+Les pièges du shell Windows de ce poste (PowerShell 5, Vite, ports, outils
+absents) sont documentés dans
+[`docs/development/agent-windows-shell.md`](docs/development/agent-windows-shell.md).
+
+Dans sa session, l'agent exécute de manière autonome toutes les commandes
+nécessaires au périmètre demandé : Git, GitHub CLI, tests, builds, Vite,
+Vitest, Supabase local et Docker. Les règles de confirmation de « Git et
+publication » et de « Déploiements CDIdle » restent applicables.
+
+Le PowerShell utilisateur devient le recours lorsque l'action exige une session
+interactive, une interface graphique, un périphérique ou une capacité
+indisponible pour l'agent. Dans ce cas, l'agent fournit la commande, le
+terminal et l'objectif exacts, puis attend le résultat.
+
+### Claude Code
+
+- Les permissions sont gérées par les modes de Claude Code ; une commande
+  refusée par l'utilisateur n'est pas relancée telle quelle.
+- Claude Code ne dispose pas d'ImageGen : la génération de sprites reste
+  confiée à Codex. Claude Code peut rechercher les références, rédiger et
+  relire les prompts, puis faire les contrôles techniques après validation.
+  Les effets procéduraux générés par script restent possibles.
+- Le skill de surveillance CI est disponible dans
+  `.claude/skills/cdidle-ci-monitor/` ; la version Codex reste dans
+  `.agents/skills/cdidle-ci-monitor/`.
+
+### Codex CLI : sandbox et élévations
 
 Les actions susceptibles d'être bloquées par le sandbox ou par des verrous de
 processus sont documentées dans
@@ -12,7 +45,7 @@ Avant une commande potentiellement privilégiée, Codex doit :
 2. demander une élévation ciblée si le sandbox la refuse ;
 3. ne jamais demander une élévation globale ou utiliser une cible non vérifiée.
 
-### Incident connu du sandbox Windows
+#### Incident connu du sandbox Windows
 
 Sur ce poste, le backend Windows `elevated` échoue avant le lancement de toute
 commande avec `helper_unknown_error: setup refresh had errors`. Le journal
@@ -37,19 +70,13 @@ Le fallback `unelevated` conserve un sandbox Windows à jeton restreint ; ce
 n'est ni `danger-full-access` ni une autorisation globale. Les opérations qui
 sortent de ses capacités continuent d'exiger une élévation ciblée.
 
-Dans une session Codex CLI, Codex exécute de manière autonome toutes les
-commandes nécessaires au périmètre demandé : Git, GitHub CLI, tests, builds,
-Vite, Vitest, Supabase local, Docker et déploiements. Les contraintes du
-sandbox et les élévations ciblées restent applicables.
-
-Le PowerShell utilisateur devient le recours lorsque l'action exige une session
-interactive, une interface graphique, un périphérique ou une capacité
-indisponible dans Codex CLI. Dans ce cas, Codex fournit la commande, le terminal
-et l'objectif exacts, puis attend le résultat.
-
 ## Collaboration et contrôles
 
 ### Sprites de garde `combat_idle` — ordre de travail validé le 24 septembre 2026
+
+Cet ordre exige ImageGen : la génération est réalisée par Codex. Un agent sans
+génération d'images s'arrête aux références et au prompt relu, puis reprend
+les contrôles techniques après validation du candidat.
 
 Pour chaque sprite, rechercher puis fournir exactement trois références à la
 génération : la pose neutre exacte de l'identité, une pose de combat stylisée
@@ -63,7 +90,7 @@ normalisation, intégration ou nouvelle génération. Après validation seulemen
 faire les contrôles techniques et mettre à jour le ticket. Un rejet permet une
 nouvelle recherche et un nouveau candidat, toujours présenté seul.
 
-1. Pour les travaux d'interface, Codex réalise les contrôles structurels et
+1. Pour les travaux d'interface, l'agent réalise les contrôles structurels et
    techniques. L'utilisateur réalise les contrôles visuels, sauf demande
    explicite contraire.
 2. Ne pas ouvrir, piloter ou inspecter l'application avec un navigateur sans
@@ -76,28 +103,6 @@ nouvelle recherche et un nouveau candidat, toujours présenté seul.
 5. Après correction, refaire un contrôle structurel et technique ciblé :
    critères fonctionnels, oublis, régressions, compatibilité front, code mort
    et refactors injustifiés.
-
-## Autorisation active — chantier Donjon 2D
-
-Pour le goal utilisateur « dérouler le reste du plan avec une vision globale et
-relire avant de finir chaque ticket », l'utilisateur délègue explicitement à
-Codex, pendant toute la durée de ce goal :
-
-1. les validations structurelles et techniques, tests locaux, builds et
-   contrôles navigateur autorisés ;
-2. les mutations Git non destructrices nécessaires, notamment `add`, `commit`
-   et `push`, ainsi que le suivi CI après publication, sans redemander de
-   confirmation à chaque ticket ;
-3. l'enchaînement autonome des tickets du plan après audit et validation de
-   leurs critères.
-
-L'utilisateur reste sollicité uniquement pour une décision fonctionnelle ou
-technique réellement nécessaire et pour les validations visuelles. Aucun
-déploiement frontend, backend, Cloudflare ou Supabase n'est autorisé sans un
-contre-ordre explicite immédiat. Un commit ou un push ne constitue jamais ce
-contre-ordre. Cette autorisation limitée au chantier Donjon 2D prime sur les
-points 2 et 3 de « Git et publication » ci-dessous et cesse à la clôture ou à
-l'annulation du goal.
 
 ## Architecture et refactors
 
@@ -128,7 +133,7 @@ l'annulation du goal.
 
 ## Git et publication
 
-1. Dans Codex CLI, Codex peut exécuter en autonomie toutes les commandes Git et
+1. L'agent peut exécuter en autonomie toutes les commandes Git et
    `gh` nécessaires au travail demandé, y compris `add`, `commit`, `push`,
    gestion de branches, consultation ou création de pull requests et
    déclenchement de workflows.
@@ -136,34 +141,34 @@ l'annulation du goal.
    et, après confirmation explicite de l'utilisateur, le commit, le push et le
    contrôle post-push. Une confirmation peut autoriser une séquence précisément
    annoncée de commit et push.
-3. Codex demande toujours une confirmation explicite immédiatement avant un
+3. L'agent demande toujours une confirmation explicite immédiatement avant un
    commit ou un push. `go`, `next`, `continue` ou une validation
    fonctionnelle ne constituent jamais cette confirmation.
-4. Avant une mutation Git, Codex contrôle le statut, le diff et le périmètre
+4. Avant une mutation Git, l'agent contrôle le statut, le diff et le périmètre
    afin de préserver les changements utilisateur sans rapport avec la tâche.
 5. Les opérations destructrices, la réécriture d'historique, les suppressions
    de branches ou de tags et les modifications de remotes exigent une demande
    explicite et une cible vérifiée.
-6. Codex ne déclare un commit, un push, une branche, une pull request ou une
+6. L'agent ne déclare un commit, un push, une branche, une pull request ou une
    publication réussis qu'après avoir vérifié le résultat de la commande ou de
    l'API correspondante.
 7. La CLI GitHub `gh` est installée, authentifiée et disponible dans
-   l'environnement Codex CLI.
-8. Si Git ou `gh` est indisponible dans la session courante, Codex le signale et
+   l'environnement local des agents.
+8. Si Git ou `gh` est indisponible dans la session courante, l'agent le signale et
    fournit les commandes PowerShell exactes à exécuter manuellement.
 
 ## Déploiements CDIdle
 
-1. Dans Codex CLI, Codex peut déclencher et surveiller en autonomie les
+1. L'agent peut déclencher et surveiller en autonomie les
    déploiements GitHub Actions, Cloudflare Pages et Supabase nécessaires au
    périmètre demandé, après confirmation explicite de l'utilisateur.
-2. Codex demande cette confirmation immédiatement avant de déclencher le
+2. L'agent demande cette confirmation immédiatement avant de déclencher le
    déploiement. `go`, `next`, `continue`, un commit ou un push ne
    constituent jamais une confirmation de déploiement.
 3. Le frontend est déployé par le workflow manuel
    `.github/workflows/deploy-frontend.yml`. Un push ne déclenche pas
    automatiquement ce déploiement.
-4. Dans Codex CLI, lorsque `gh` est installé et authentifié, Codex déclenche
+4. Lorsque `gh` est installé et authentifié, l'agent déclenche
    lui-même le déploiement frontend après la confirmation explicite requise,
    avec la commande suivante :
 
@@ -178,7 +183,7 @@ l'annulation du goal.
    ```powershell
    npm.cmd exec --offline -- supabase functions deploy game-api --project-ref tohujvjxcfarciotsnbp
    ```
-6. Après un déploiement, Codex vérifie son état terminal et distingue le
+6. Après un déploiement, l'agent vérifie son état terminal et distingue le
    déclenchement, la réussite du workflow et la validation visuelle ou
    fonctionnelle de l'application.
 
@@ -186,14 +191,14 @@ l'annulation du goal.
 
 1. Après un push, une relance ou un déploiement GitHub Actions, utiliser le
    skill projet `cdidle-ci-monitor`.
-2. Déléguer par défaut le polling du run à un agent secondaire et poursuivre le
-   travail utile dans l'agent principal.
-3. Ne pas bloquer l'agent principal avec `gh run watch` lorsqu'une autre étape
+2. Déléguer par défaut le polling du run à une tâche ou un agent d'arrière-plan
+   et poursuivre le travail utile dans la session principale.
+3. Ne pas bloquer la session principale avec `gh run watch` lorsqu'une autre étape
    du sous-lot peut avancer.
 4. Après délégation, rendre immédiatement la main s'il ne reste aucun travail
    utile, en signalant une seule fois que la surveillance continue. Remonter
    ensuite l'état terminal, ou immédiatement un blocage exigeant une décision.
-5. Si aucun slot d'agent n'est libre, effectuer des contrôles ponctuels à faible
+5. Si aucune exécution d'arrière-plan n'est disponible, effectuer des contrôles ponctuels à faible
    fréquence entre les autres étapes.
 
 ## Replay autoritaire local

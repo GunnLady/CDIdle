@@ -1,6 +1,6 @@
-# Actions Codex susceptibles de nécessiter une élévation
+# Codex CLI : actions susceptibles de nécessiter une élévation
 
-Ce document décrit les cas observés ou prévisibles dans le workspace CDIdle.
+Ce document concerne uniquement le sandbox de Codex CLI. Il décrit les cas observés ou prévisibles dans le workspace CDIdle.
 Il ne donne aucune autorisation permanente : chaque élévation doit rester
 ciblée, annoncée et approuvée.
 
