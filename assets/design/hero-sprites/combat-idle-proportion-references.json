@@ -248,29 +248,6 @@
         "notVerifiable": {}
       }
     },
-    "rogue-male-09-candidate-v1": {
-      "path": "assets/design/hero-sprites/cdi-150/references/calibration/rogue-male-09-combat-idle-v1.png",
-      "sha256": "d6239b59b750eed7057db76de84bf2c64e3eec0b5cec8549cc5286a7e6a58717",
-      "imageSize": [880, 1788],
-      "bodyRect": [27, 190, 825, 1410],
-      "faceRect": [435, 310, 140, 180],
-      "reviewStatus": "pending",
-      "reviewEvidence": "assets/design/hero-sprites/cdi-150/references/m09/rogue-male-09-v1-face-frame-review.png",
-      "anatomy": {
-        "reviewStatus": "pending",
-        "reviewEvidence": "assets/design/hero-sprites/cdi-150/references/m09/rogue-male-09-v1-anatomy-review.png",
-        "landmarks": {
-          "headTop": [455, 200], "chin": [505, 490],
-          "leftShoulder": [270, 570], "rightShoulder": [585, 560],
-          "leftElbow": [101, 710], "rightElbow": [626, 664],
-          "leftWrist": [183, 891], "rightWrist": [731, 740],
-          "leftHip": [361, 948], "rightHip": [533, 950],
-          "leftKnee": [235, 1189], "rightKnee": [641, 1180],
-          "leftAnkle": [144, 1450], "rightAnkle": [701, 1431]
-        },
-        "notVerifiable": {}
-      }
-    },
     "rogue-male-09-candidate-v11": {
       "path": "assets/design/hero-sprites/cdi-150/validated-male-v1/rogue-male-09-combat-idle-v1.png",
       "sha256": "ddf0d576c9e8a2c1ce518f77ad82f264f4c20b7e8da46d7a917963d5f22b8707",
