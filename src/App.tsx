@@ -32,16 +32,19 @@ import { createDungeonProgressBannerView } from "./domain/dungeonProgressBannerP
 import { createDungeonPartyLockView } from "./domain/heroPresentation";
 import { createUndercityProgress } from "../shared/domain/undercity-progression";
 import { canonicalBootstrapOperationKey, requestCanonicalBootstrap } from "./lib/canonicalBootstrap";
-import { canMutateCanonicalState, canUseAccountDangerActions } from "./lib/canonicalMutationAccess";
-import { handleDungeonProgressBannerAction } from "./lib/dungeonProgressBannerAction";
 import {
-  ACTIVE_TAB_STORAGE_KEY,
-  parseActiveTabPreference,
-  type ActiveTab,
-} from "./domain/activeTabPreference";
+  canMutateCanonicalState,
+  canUseAccountDangerActions,
+  describeAccountDangerActionBlockReason,
+  describeMutationBlockReason,
+} from "./lib/canonicalMutationAccess";
+import { handleDungeonProgressBannerAction } from "./lib/dungeonProgressBannerAction";
 
 // Custom Hooks & Utilities
 import { useGameLog } from "./hooks/useGameLog";
+import { useActiveTabPreference } from "./hooks/useActiveTabPreference";
+import { useCrossTabNotice } from "./hooks/useCrossTabNotice";
+import { useBrowserConnectivityEvents } from "./hooks/useBrowserConnectivityEvents";
 import {
   EMPTY_TOWN_RESOURCES,
   INITIAL_TOWN_BUILDINGS,
@@ -72,10 +75,7 @@ import { useDungeonSystem } from "./hooks/useDungeonSystem";
 
 export default function App() {
   // Layout active tab controller (City, Heroes, Dungeon, Storage or Account)
-  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
-    if (typeof window === "undefined") return "city";
-    return parseActiveTabPreference(window.sessionStorage.getItem(ACTIVE_TAB_STORAGE_KEY));
-  });
+  const [activeTab, setActiveTab] = useActiveTabPreference();
   // Supabase Auth and authoritative game API sync states
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const {
@@ -87,19 +87,13 @@ export default function App() {
     resetEncounterPlayback,
   } = useEncounterPlayback(activeTab, currentUser ? String(currentUser.id) : null);
 
-  useEffect(() => {
-    window.sessionStorage.setItem(ACTIVE_TAB_STORAGE_KEY, activeTab);
-  }, [activeTab]);
-
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isInitialGameLoadDone, setIsInitialGameLoadDone] = useState<boolean>(false);
   const [browserOnline, setBrowserOnline] = useState<boolean>(() => typeof navigator === "undefined" || navigator.onLine);
   const [apiAvailable, setApiAvailable] = useState<boolean>(() => typeof navigator === "undefined" || navigator.onLine);
   const [canonicalStateFailureDetails, setCanonicalStateFailureDetails] = useState<CanonicalStateFailure | null>(null);
   const [reconnectNonce, setReconnectNonce] = useState(0);
-  const [crossTabNotice, setCrossTabNotice] = useState<{ id: number; message: string } | null>(null);
   const canonicalBootstrapEpochRef = useRef(0);
-  const crossTabNoticeIdRef = useRef(0);
   const encounterHistoryRef = useRef<CanonicalDungeonEncounterRecord[]>([]);
   const dungeonAutomationResetRef = useRef<() => void>(() => undefined);
   const optimisticBufferRef = useRef<OptimisticCommandBuffer | null>(null);
@@ -117,10 +111,7 @@ export default function App() {
   // game-api request is rechecked against the same allowlist at runtime.
   const cheatsAllowedForUser = cheatsEnabled && currentUser?.app_metadata?.provider === "google";
 
-  const showCrossTabNotice = useCallback((message: string) => {
-    crossTabNoticeIdRef.current += 1;
-    setCrossTabNotice({ id: crossTabNoticeIdRef.current, message });
-  }, []);
+  const { crossTabNotice, showCrossTabNotice } = useCrossTabNotice();
 
   const {
     canonicalQueue,
@@ -173,30 +164,20 @@ export default function App() {
     automationLeader: isAutomationLeader,
     canonicalStateFailed: canonicalStateFailureDetails !== null,
   });
-  const mutationBlockReason = canonicalStateFailureDetails
-    ? "Sauvegarde incompatible : les mutations de jeu sont verrouillées."
-    : !transportOnline
-      ? "Service indisponible : les actions canoniques sont verrouillées."
-      : !isInitialGameLoadDone
-        ? "Chargement de l’état canonique en cours."
-        : !isAutomationLeader
-          ? "Mode observateur : prenez le contrôle pour agir."
-          : undefined;
-  const accountDangerActionBlockReason = accountDangerActionsAvailable
-    ? undefined
-    : !browserOnline || !transportOnline
-      ? "Service indisponible : les actions de récupération sont verrouillées."
-      : !isInitialGameLoadDone
-        ? "Chargement de la session en cours."
-        : !isAutomationLeader
-          ? "Mode observateur : prenez le contrôle pour gérer le royaume."
-          : undefined;
+  const mutationBlockReason = describeMutationBlockReason({
+    canonicalStateFailed: canonicalStateFailureDetails !== null,
+    transportOnline,
+    authoritativeReady: isInitialGameLoadDone,
+    automationLeader: isAutomationLeader,
+  });
+  const accountDangerActionBlockReason = describeAccountDangerActionBlockReason({
+    available: accountDangerActionsAvailable,
+    browserOnline,
+    transportOnline,
+    authoritativeReady: isInitialGameLoadDone,
+    automationLeader: isAutomationLeader,
+  });
 
-  useEffect(() => {
-    if (!crossTabNotice) return;
-    const timeout = window.setTimeout(() => setCrossTabNotice(null), 8_000);
-    return () => window.clearTimeout(timeout);
-  }, [crossTabNotice]);
 
   // Custom Hooks
   const {
@@ -286,20 +267,13 @@ export default function App() {
     addLog,
   });
 
-  useEffect(() => {
-    const handleOffline = () => setBrowserOnline(false);
-    const handleOnline = () => {
-      canonicalSession.invalidate({ advanceEpoch: true });
-      setBrowserOnline(true);
-      setReconnectNonce((value) => value + 1);
-    };
-    window.addEventListener("offline", handleOffline);
-    window.addEventListener("online", handleOnline);
-    return () => {
-      window.removeEventListener("offline", handleOffline);
-      window.removeEventListener("online", handleOnline);
-    };
+  const handleBrowserOffline = useCallback(() => setBrowserOnline(false), []);
+  const handleBrowserOnline = useCallback(() => {
+    canonicalSession.invalidate({ advanceEpoch: true });
+    setBrowserOnline(true);
+    setReconnectNonce((value) => value + 1);
   }, [canonicalSession]);
+  useBrowserConnectivityEvents({ onOffline: handleBrowserOffline, onOnline: handleBrowserOnline });
 
   const {
     publishAccountDeleted,
@@ -505,7 +479,7 @@ export default function App() {
     if (!isAuthLoading && !currentUser) {
       setActiveTab("account");
     }
-  }, [isAuthLoading, currentUser]);
+  }, [isAuthLoading, currentUser, setActiveTab]);
 
   const { deleteAccount, hardResetGame } = useAccountRecoveryActions({
     accountDangerActionsAvailable,
