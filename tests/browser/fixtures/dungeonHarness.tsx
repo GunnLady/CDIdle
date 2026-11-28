@@ -26,7 +26,7 @@ import {
   createEncounterSceneTimeline,
   projectEncounterScene,
 } from "../../../src/domain/encounterSceneProjection";
-import type { Hero } from "../../../src/types";
+import type { Hero } from "../../../shared/contracts/game";
 import { makeHero } from "../../fixtures/game";
 import { createUndercityProgress } from "../../../shared/domain/undercity-progression";
 import "../../../src/index.css";

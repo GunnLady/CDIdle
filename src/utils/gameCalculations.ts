@@ -1,6 +1,6 @@
 export * from "../../shared/domain/game-calculations.ts";
 
-import type { ArmorItemInfo, Hero, HeroEquipment, HeroStats, WeaponItemInfo } from "../types.ts";
+import type { ArmorItemInfo, Hero, HeroEquipment, HeroStats, WeaponItemInfo } from "../../shared/contracts/game.ts";
 import * as domain from "../../shared/domain/game-calculations.ts";
 import type { Rng } from "../../shared/domain/random.ts";
 import { systemRng } from "../domain/random.ts";

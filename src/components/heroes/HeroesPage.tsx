@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Hero, HeroEquipment, Resources, StoredItemInstance } from "../../types";
+import type { Hero, HeroEquipment, Resources, StoredItemInstance } from "../../../shared/contracts/game";
 import type { ActiveTab } from "../../domain/activeTabPreference";
 import { createHeroesPageView, createSelectedHeroView, resolveSelectedHeroId } from "../../domain/heroPresentation";
 import { createHeroEquipmentView } from "../../domain/heroEquipmentPresentation";

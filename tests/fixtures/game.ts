@@ -1,4 +1,4 @@
-import type { CitizenAllocation, DungeonEncounterType, Hero, Resources, StoredItemInstance } from "../../src/types";
+import type { CitizenAllocation, DungeonEncounterType, Hero, Resources, StoredItemInstance } from "../../shared/contracts/game";
 import { getItemById } from "../../shared/domain/items/items";
 
 export const makeResources = (overrides: Partial<Resources> = {}): Resources => ({

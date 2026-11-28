@@ -1,4 +1,4 @@
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 import type { HeroPortraitView } from "./heroPortrait";
 import {
   CANONICAL_HERO_STAT_PRESENTATION,

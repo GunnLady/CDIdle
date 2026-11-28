@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import type { BattleLogEntry } from "../types";
+import type { BattleLogEntry } from "../../shared/contracts/game";
 import ActivityLog from "../ui/patterns/ActivityLog";
 import Button from "../ui/primitives/Button";
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { BattleLogEntry } from "../types";
+import type { BattleLogEntry } from "../../shared/contracts/game";
 import { createSystemHistoryView } from "../domain/accountPresentation";
 import ActivityLogPanel from "./ActivityLogPanel";
 

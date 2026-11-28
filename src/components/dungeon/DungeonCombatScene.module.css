@@ -426,7 +426,7 @@
   filter: sepia(1) saturate(1.8) hue-rotate(-12deg) brightness(0.72);
   animation: contact-frames calc(var(--slash-duration) * var(--timing-scale, 1)) steps(var(--slash-steps)) var(--contact-delay) forwards;
 }
-/* 13 shard frames (scripts/build-earth-shard-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7 rem around the 6 rem burst. */
+/* 13 shard frames (scripts/assets/build-earth-shard-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7 rem around the 6 rem burst. */
 .contactMark[data-slash-pace="earth"]::after {
   position: absolute;
   content: "";
@@ -472,7 +472,7 @@
 .contactMark[data-contact-style="kick"]::before {
   filter: grayscale(1) brightness(2) sepia(1) hue-rotate(55deg) saturate(2.4) brightness(1.15);
 }
-/* 15 leaf frames (scripts/build-zephyr-leaf-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7.5 rem around the arc. */
+/* 15 leaf frames (scripts/assets/build-zephyr-leaf-atlas.ps1), 30 ms each in Normal; the 128 px cell spans 7.5 rem around the arc. */
 .contactMark[data-contact-style="kick"]::after {
   position: absolute;
   content: "";

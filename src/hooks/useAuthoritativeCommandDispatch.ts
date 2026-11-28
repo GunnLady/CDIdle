@@ -1,7 +1,7 @@
 import { useCallback, useRef, type MutableRefObject } from "react";
 import type { CanonicalGameState, CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import type { GameApplicationPorts } from "../application/gameApplicationPorts";
-import type { BattleLogEntry } from "../types";
+import type { BattleLogEntry } from "../../shared/contracts/game";
 import type { CanonicalStateFailure } from "../domain/canonicalStateFailure";
 import { createCommandEnvelope } from "../domain/commandEnvelope";
 import type { EncounterPlaybackIdentity } from "../domain/encounterPlayback";

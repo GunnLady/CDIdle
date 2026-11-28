@@ -1,5 +1,5 @@
-import type { BattleLogEntry, CitizenAllocation, ResourceRates, Resources } from "../types";
-import { BUILDINGS_LIST, checkBuildingUnlocked, getBuildingMaxLevel, getBuildingUpgradeCost, getBuildingUpgradeRequirement } from "../data/gameData";
+import type { BattleLogEntry, CitizenAllocation, ResourceRates, Resources } from "../../shared/contracts/game";
+import { BUILDINGS_LIST, checkBuildingUnlocked, getBuildingMaxLevel, getBuildingUpgradeCost, getBuildingUpgradeRequirement } from "../../shared/data/game-data";
 
 export type CityJobId = keyof Omit<CitizenAllocation, "unassigned">;
 

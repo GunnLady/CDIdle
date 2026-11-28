@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ClassType, Hero, PendingClassTransition } from "../types";
+import type { ClassType, Hero, PendingClassTransition } from "../../shared/contracts/game";
 import FloatingPrompt from "../ui/patterns/FloatingPrompt";
 import VocationPrayerDialog from "./VocationPrayerDialog";
 

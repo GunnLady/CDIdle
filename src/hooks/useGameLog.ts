@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { BattleLogEntry } from "../types";
+import type { BattleLogEntry } from "../../shared/contracts/game";
 
 export type GameLogChannel = "dungeon" | "colony" | "system";
 

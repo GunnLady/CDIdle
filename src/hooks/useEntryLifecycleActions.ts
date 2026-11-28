@@ -4,7 +4,7 @@ import type { GameApplicationPorts } from '../application/gameApplicationPorts';
 import type { StartingFounderChoice } from '../domain/onboardingPresentation';
 import type { DispatchAuthoritativeCommand } from './useAuthoritativeCommandDispatch';
 import type { GameLogChannel } from './useGameLog';
-import type { BattleLogEntry } from '../types';
+import type { BattleLogEntry } from '../../shared/contracts/game';
 
 type AddGameLog = (
   message: string,

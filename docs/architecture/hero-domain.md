@@ -1,6 +1,6 @@
 # Domaine héros
 
-`src/domain/hero.ts` centralise les règles déterministes de recrutement et de progression :
+`shared/domain/hero.ts` centralise les règles déterministes de recrutement et de progression :
 
 Les candidats d'onboarding, les offres de guilde et le recrutement direct
 utilisent tous `generateAuthoritativeNovice`. Leur équipement initial conserve
@@ -92,7 +92,7 @@ canonique.
 
 ## Arbitrage de vocation
 
-`src/domain/classAffinity.ts` calcule et calibre les affinités T1. La
+`shared/domain/class-affinity.ts` calcule et calibre les affinités T1. La
 contribution des statistiques dérivées est moyennée afin que le nombre de
 champs déclarés ne donne pas un avantage structurel. Une fenêtre relative de
 1 % autour du meilleur indice détermine si la transition est automatique ou

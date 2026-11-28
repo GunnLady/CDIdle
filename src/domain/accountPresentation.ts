@@ -1,4 +1,4 @@
-import type { BattleLogEntry, Resources } from "../types";
+import type { BattleLogEntry, Resources } from "../../shared/contracts/game";
 import { resourceLabels } from "./resourcePresentation";
 
 export interface SystemHistoryView {

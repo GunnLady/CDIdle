@@ -3,7 +3,7 @@
 CDI-068 attribue une arme et un accessoire lors de la vocation Tier 1. Les
 objets sont tires dans les pools canoniques de
 `shared/domain/items/vocation-rewards.ts`. L adaptateur
-`src/data/tier1ClassEquipment.ts` expose encore ce contrat au domaine de
+`shared/data/tier1-class-equipment.ts` expose encore ce contrat au domaine de
 vocation. Aucun modele nouveau n est cree.
 
 ## Ordre RNG

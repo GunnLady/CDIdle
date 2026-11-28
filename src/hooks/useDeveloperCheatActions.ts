@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { BattleLogEntry } from '../types';
+import type { BattleLogEntry } from '../../shared/contracts/game';
 import type { DispatchAuthoritativeCommand } from './useAuthoritativeCommandDispatch';
 import type { GameLogChannel } from './useGameLog';
 

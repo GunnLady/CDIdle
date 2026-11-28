@@ -1,7 +1,7 @@
 import { ACTIVE_HERO_LIMIT, canActivateHero, recruitmentEligibility } from "../../shared/domain/hero";
 import { CANONICAL_HERO_STAT_PRESENTATION, type CanonicalHeroStat } from "../../shared/domain/hero-stats";
-import { CLASS_INFO_LIST, RACE_INFO_LIST } from "../data/gameData";
-import type { Hero, Resources } from "../types";
+import { CLASS_INFO_LIST, RACE_INFO_LIST } from "../../shared/data/game-data";
+import type { Hero, Resources } from "../../shared/contracts/game";
 import type { HeroPortraitView } from "./heroPortrait";
 import { HERO_MAX_LEVEL } from "../../shared/data/hero-progression-models";
 import type { CanonicalDungeonProgress } from "../../shared/contracts/authoritative";

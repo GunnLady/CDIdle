@@ -1,4 +1,4 @@
-import type { Resources } from "../types";
+import type { Resources } from "../../shared/contracts/game";
 
 export const resourceLabels = {
   gold: "Or",

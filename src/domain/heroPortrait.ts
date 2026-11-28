@@ -1,4 +1,4 @@
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 import { CANONICAL_HERO_CLASSES, type CanonicalHeroClass } from "../../shared/domain/hero-classes";
 import { HERO_PORTRAIT_VARIANT_COUNT } from "../../shared/domain/hero-portrait-identity";
 import {

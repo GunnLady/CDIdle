@@ -6,7 +6,7 @@ import type {
 import { getDungeonRoomCount } from "../../shared/domain/dungeon-progression";
 import { ACTIVE_HERO_LIMIT } from "../../shared/domain/hero";
 import { UNDERCITY_MAX_FLOOR } from "../../shared/domain/undercity";
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 
 export interface DungeonRoomProgressView {
   floor: number;

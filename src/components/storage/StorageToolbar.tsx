@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
-import type { Rarity } from "../../types";
+import type { Rarity } from "../../../shared/contracts/game";
 import {
   defaultStorageFilters,
   countActiveAdvancedStorageFilters,

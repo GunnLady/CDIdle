@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Hero, StoredForgeMaterialStack, StoredItemInstance } from "../../types";
+import type { Hero, StoredForgeMaterialStack, StoredItemInstance } from "../../../shared/contracts/game";
 import {
   createStorageEquipmentDecisionView,
   createStorageHeroChoiceViews,

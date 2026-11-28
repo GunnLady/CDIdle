@@ -1,6 +1,6 @@
 import type { CanonicalGameState } from "../../shared/contracts/authoritative";
-import type { Hero, HeroEquipment, StoredItemInstance } from "../types";
-import { getBuildingUpgradeCost } from "../data/gameData";
+import type { Hero, HeroEquipment, StoredItemInstance } from "../../shared/contracts/game";
+import { getBuildingUpgradeCost } from "../../shared/data/game-data";
 import type { GameCommand } from "./commands";
 import { equipItem, unequipItem } from "../utils/gameCalculations";
 import { preserveResourceRatio } from "../../shared/domain/hero-stats";

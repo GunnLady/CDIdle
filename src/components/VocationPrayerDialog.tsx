@@ -1,5 +1,5 @@
-import type { ClassType, Hero, PendingClassTransition } from "../types";
-import { CLASS_INFO_LIST } from "../data/heroes";
+import type { ClassType, Hero, PendingClassTransition } from "../../shared/contracts/game";
+import { CLASS_INFO_LIST } from "../../shared/data/heroes";
 import Dialog from "../ui/components/Dialog";
 import SelectableCard from "../ui/components/SelectableCard";
 import Button from "../ui/primitives/Button";

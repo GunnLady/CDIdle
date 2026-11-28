@@ -1,5 +1,5 @@
-import { getSkillById } from "../data/skills";
-import type { Hero, Modifier, SkillEffect, SkillTarget } from "../types";
+import { getSkillById } from "../../shared/data/skills";
+import type { Hero, Modifier, SkillEffect, SkillTarget } from "../../shared/contracts/game";
 
 export interface HeroSkillView {
   id: string;

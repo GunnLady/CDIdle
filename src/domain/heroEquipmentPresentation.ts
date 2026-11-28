@@ -1,6 +1,6 @@
 import { getItemById, getItemHandedness, getItemSlot } from "../../shared/domain/items/items";
 import { resolveNamedItemInstance, type NamingInstance } from "../../shared/domain/items/naming";
-import type { Hero, HeroEquipment, ItemInfo, Modifier, Rarity, StoredItemInstance } from "../types";
+import type { Hero, HeroEquipment, ItemInfo, Modifier, Rarity, StoredItemInstance } from "../../shared/contracts/game";
 import { equipItem, isMainHandTwoHanded, resolveWeaponDamageTypes } from "../utils/gameCalculations";
 import { formatWeaponAttackSpeed, getWeaponAttackProfileLabel, getWeaponScalingLabel } from "./weaponPresentation";
 

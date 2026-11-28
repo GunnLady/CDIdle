@@ -3,9 +3,9 @@ import {
   Resources,
   CitizenAllocation,
   ResourceRates
-} from "../types";
+} from "../../shared/contracts/game";
 import { calculateRates } from "../utils/gameCalculations";
-import { createInitialBuildingLevels } from "../data/buildings";
+import { createInitialBuildingLevels } from "../../shared/data/buildings";
 import { projectTownDisplay } from "../domain/townProjection";
 import {
   projectAuthoritativeElapsedSeconds,

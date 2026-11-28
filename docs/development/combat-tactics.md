@@ -2,11 +2,11 @@
 
 ## Responsabilités
 
-- `src/domain/combatTactics.ts` construit et classe les actions légales. La
+- `shared/domain/combat-tactics.ts` construit et classe les actions légales. La
   fonction est pure, ne mute aucun état et ne consomme aucun RNG.
-- `src/domain/combatEffects.ts` calcule les statistiques temporaires et gère le
+- `shared/domain/combat-effects.ts` calcule les statistiques temporaires et gère le
   rafraîchissement puis l'expiration des effets.
-- `src/domain/authoritativeDungeon.ts` reste l'unique orchestrateur autoritaire :
+- `shared/domain/authoritative-dungeon.ts` reste l'unique orchestrateur autoritaire :
   il exécute l'action choisie, consomme le mana, pose le cooldown, applique les
   mutations et écrit le transcript.
 - Les effets temporaires restent locaux à une rencontre et ne sont jamais
@@ -141,7 +141,7 @@ sans réintroduire ce gaspillage.
 
 ## Moteur de simulation tactique
 
-`tests/combatTacticsSimulation.test.ts` complète les cas unitaires sans appeler
+`tests/simulation/combatTacticsSimulation.test.ts` complète les cas unitaires sans appeler
 de service externe. Sa matrice principale couvre les neuf classes Tier 1, trois
 niveaux de mana, trois niveaux de PV, trois positions dans l'étage et deux
 profils de monstre. Chaque décision utilise un groupe complet de quatre héros ;

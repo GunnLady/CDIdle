@@ -1,4 +1,4 @@
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 import noviceClassPlaque from "../assets/images/ui/secondary-navigation-rail/dungeon-class-plaque-novice-v3.png";
 import warriorClassPlaque from "../assets/images/ui/secondary-navigation-rail/dungeon-class-plaque-guerrier-v1.png";
 import rogueClassPlaque from "../assets/images/ui/secondary-navigation-rail/dungeon-class-plaque-voleur-v1.png";

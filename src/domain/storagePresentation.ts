@@ -1,7 +1,7 @@
 import { RARITY_ORDER, getItemById } from "../../shared/domain/items/items";
 import { recoverItemInstance } from "../../shared/domain/items/item-instance-recovery";
 import { CANONICAL_HERO_STAT_PRESENTATION, type CanonicalHeroStat } from "../../shared/domain/hero-stats";
-import type { Hero, ItemInfo, StoredForgeMaterialStack, StoredItemInstance } from "../types";
+import type { Hero, ItemInfo, StoredForgeMaterialStack, StoredItemInstance } from "../../shared/contracts/game";
 import { createForgeMaterialReserveView, type BossComponentGroupView, type ForgeMaterialView } from "./forgeMaterialPresentation";
 import {
   createEquipmentCandidateTargetView,

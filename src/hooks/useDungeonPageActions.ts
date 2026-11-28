@@ -1,6 +1,6 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import type { CanonicalDungeonEncounterRecord } from '../../shared/contracts/authoritative';
-import type { BattleLogEntry } from '../types';
+import type { BattleLogEntry } from '../../shared/contracts/game';
 import type { DispatchAuthoritativeCommand } from './useAuthoritativeCommandDispatch';
 import type { GameLogChannel } from './useGameLog';
 

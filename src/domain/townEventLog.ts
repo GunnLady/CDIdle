@@ -1,4 +1,4 @@
-import { BUILDINGS_LIST } from "../data/buildings";
+import { BUILDINGS_LIST } from "../../shared/data/buildings";
 import { getItemById } from "../../shared/domain/items/items.ts";
 
 export type TownEventLog = {

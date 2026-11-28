@@ -1,5 +1,5 @@
 import type { CanonicalPendingClassTransition } from "../../../shared/contracts/authoritative";
-import type { Hero } from "../../types";
+import type { Hero } from "../../../shared/contracts/game";
 import Panel from "../../ui/components/Panel";
 import Button from "../../ui/primitives/Button";
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Hero, BattleLogEntry } from "../../types";
+import type { Hero, BattleLogEntry } from "../../../shared/contracts/game";
 import type {
   CanonicalActiveDungeonEncounter,
   CanonicalDungeonEncounterRecord,

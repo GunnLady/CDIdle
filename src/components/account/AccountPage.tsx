@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { BattleLogEntry, Resources } from "../../types";
+import type { BattleLogEntry, Resources } from "../../../shared/contracts/game";
 import { createRealmSummaryView } from "../../domain/accountPresentation";
 import SystemHistoryPanel from "../SystemHistoryPanel";
 import AccountDangerZonePanel from "./AccountDangerZonePanel";

@@ -1,5 +1,5 @@
-import { ITEM_LIBRARY } from "../data/gameData";
-import type { ItemBlueprint, ItemInfo, Rarity, StoredForgeMaterialStack } from "../types";
+import { ITEM_LIBRARY } from "../../shared/data/game-data";
+import type { ItemBlueprint, ItemInfo, Rarity, StoredForgeMaterialStack } from "../../shared/contracts/game";
 import {
   FORGE_MATERIALS,
 } from "../utils/gameCalculations";

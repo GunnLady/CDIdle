@@ -9,7 +9,7 @@ import type {
   ItemBlueprint,
   StoredForgeMaterialStack,
   StoredItemInstance,
-} from "../types";
+} from "../../shared/contracts/game";
 import { projectRestingHeroes } from "../domain/heroRecoveryProjection";
 import {
   projectAuthoritativeElapsedSeconds,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Sparkles } from "lucide-react";
-import type { Hero } from "../../types";
+import type { Hero } from "../../../shared/contracts/game";
 import {
   createFounderCandidateView,
   createStartingFounderChoices,

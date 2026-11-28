@@ -16,7 +16,7 @@ import {
   calculateGuaranteedWeaponPower,
   selectWeaponAttackPower,
 } from "../../shared/domain/weapon-combat";
-import type { BattleLogEntry, Hero } from "../types";
+import type { BattleLogEntry, Hero } from "../../shared/contracts/game";
 import { getHeroMainHandWeapon } from "../utils/gameCalculations";
 import type { HeroRosterEntryView } from "./heroPresentation";
 import { HERO_MAX_LEVEL } from "../../shared/data/hero-progression-models";

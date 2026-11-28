@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { BattleLogEntry, CitizenAllocation, ItemBlueprint, Rarity, ResourceRates, Resources, StoredForgeMaterialStack } from "../../types";
+import type { BattleLogEntry, CitizenAllocation, ItemBlueprint, Rarity, ResourceRates, Resources, StoredForgeMaterialStack } from "../../../shared/contracts/game";
 import { createCityDashboardView, createCityHistoryView } from "../../domain/cityPresentation";
 import AssignmentPanel from "./AssignmentPanel";
 import BuildingListPanel from "./BuildingListPanel";

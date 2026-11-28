@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ResourceRates, Resources } from "../../types";
+import type { ResourceRates, Resources } from "../../../shared/contracts/game";
 import { CrestBadge, FoodIconDetail, GoldIconDetail, OreIconDetail, StoneIconDetail, WoodIconDetail, formatResourceValue } from "../IconDetails";
 import accountButton from "../../assets/images/ui/account-button-v2.png";
 import headerMenuCenter from "../../assets/images/ui/header-menu-bar-v2-center.png";

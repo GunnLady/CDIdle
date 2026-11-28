@@ -1,4 +1,4 @@
-import type { Resources, ResourceRates } from "../types";
+import type { Resources, ResourceRates } from "../../shared/contracts/game";
 
 type TownProjectionInput = {
   resources: Resources;

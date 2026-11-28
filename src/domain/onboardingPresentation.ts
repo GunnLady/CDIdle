@@ -1,4 +1,4 @@
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 import { createHeroCandidateSummary, type HeroCandidateSummaryView } from "./heroCandidatePresentation";
 
 export const STARTING_FOUNDER_COUNT = 2;

@@ -1,4 +1,4 @@
-import type { Hero } from "../types";
+import type { Hero } from "../../shared/contracts/game";
 import {
   getDungeonSceneDepthScale,
   getDungeonSceneSlot,

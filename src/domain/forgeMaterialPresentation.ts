@@ -1,4 +1,4 @@
-import type { StoredForgeMaterialStack } from "../types";
+import type { StoredForgeMaterialStack } from "../../shared/contracts/game";
 import { FORGE_MATERIALS } from "../utils/gameCalculations";
 
 export interface ForgeMaterialView {

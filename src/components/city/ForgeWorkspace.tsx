@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Hammer, Lock } from 'lucide-react';
-import type { ItemBlueprint, Rarity, StoredForgeMaterialStack } from '../../types';
+import type { ItemBlueprint, Rarity, StoredForgeMaterialStack } from '../../../shared/contracts/game';
 import { createForgeWorkspaceView } from '../../domain/forgePresentation';
 import type { CityBuildingView } from '../../domain/cityPresentation';
 import Panel from '../../ui/components/Panel';

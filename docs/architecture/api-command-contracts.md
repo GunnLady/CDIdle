@@ -211,7 +211,7 @@ Contrat complet : `docs/architecture/authoritative-rng.md`.
 ### Restauration fonctionnelle CDI-054
 
 Le transport appelle désormais l'unique moteur autoritaire
-`src/domain/authoritativeDungeon.ts`. CDI-054 porte les rencontres pondérées,
+`shared/domain/authoritative-dungeon.ts`. CDI-054 porte les rencontres pondérées,
 catalogues, compétences, critiques, multi-frappes, esquives, défenses,
 récompenses et progressions caractérisées depuis `640f89f`.
 

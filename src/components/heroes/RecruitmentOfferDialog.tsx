@@ -1,4 +1,4 @@
-import type { Hero } from "../../types";
+import type { Hero } from "../../../shared/contracts/game";
 import { createRecruitmentOfferView } from "../../domain/recruitmentPresentation";
 import Alert from "../../ui/components/Alert";
 import Dialog from "../../ui/components/Dialog";

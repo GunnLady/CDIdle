@@ -1,6 +1,6 @@
 export * from "../../shared/domain/dungeon-helpers.ts";
 
-import type { DungeonEncounterType } from "../types.ts";
+import type { DungeonEncounterType } from "../../shared/contracts/game.ts";
 import * as domain from "../../shared/domain/dungeon-helpers.ts";
 import type { Rng } from "../../shared/domain/random.ts";
 import { systemRng } from "../domain/random.ts";

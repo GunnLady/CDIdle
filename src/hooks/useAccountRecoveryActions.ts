@@ -4,7 +4,7 @@ import type {
   CanonicalGameState,
 } from '../../shared/contracts/authoritative';
 import type { GameApplicationPorts } from '../application/gameApplicationPorts';
-import type { BattleLogEntry } from '../types';
+import type { BattleLogEntry } from '../../shared/contracts/game';
 import type { CanonicalStateFailure } from '../domain/canonicalStateFailure';
 import type { AuthoritativeGameEnvelope } from '../domain/commands';
 import type { CanonicalOperationContext } from '../lib/canonicalOperationQueue';

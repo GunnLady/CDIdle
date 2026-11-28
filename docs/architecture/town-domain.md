@@ -9,8 +9,8 @@ Le hook React ne porte plus de mutation,
 de timer ou de validation métier Ville ; il contient uniquement l'état rendu,
 les setters utilisés par les snapshots canoniques et le calcul d'affichage des
 taux. Les règles de bâtiments partagées proviennent de
-`src/data/buildings.ts` et les invariants d'entrée de
-`src/domain/authoritativeTownValidation.ts`.
+`shared/data/buildings.ts` et les invariants d'entrée de
+`shared/domain/authoritative-town-validation.ts`.
 
 La commande historique `district.unlock` reste reconnue par le contrat afin de
 retourner explicitement `DISTRICTS_DISABLED`. Aucune opération District

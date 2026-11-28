@@ -9,7 +9,7 @@ import {
 import { refreshHeroProgressionThreshold } from "../../shared/domain/hero-xp";
 import { refreshHeroCombatStats } from "../../shared/domain/game-calculations";
 import { getItemById } from "../../shared/domain/items/items";
-import type { ClassType, DungeonEncounterType, Hero } from "../../src/types";
+import type { ClassType, DungeonEncounterType, Hero } from "../../shared/contracts/game";
 import {
   forkCanonicalRng,
   initialCanonicalRngState,
