@@ -33,10 +33,9 @@ export default defineConfig(({mode}) => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // DISABLE_HMR=true turns off HMR and file watching, which avoids reloads
+      // and CPU use while an agent edits many files.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       // In-progress browser downloads are locked (EBUSY) and tmp/ only holds local scratch work.
       watch: process.env.DISABLE_HMR === 'true' ? null : { ignored: ['**/*.crdownload', '**/tmp/**'] },
     },
