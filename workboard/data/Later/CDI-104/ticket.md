@@ -102,7 +102,7 @@ Réunir le verdict visuel final de l'utilisateur et les contrôles interactifs r
 - Conserver autorité serveur, RNG, résultats, XP, loot, révisions, idempotence et règles de segment.
 - Aucun changement de cadence de progression, aucune commande réseau depuis une animation.
 - Conserver les changements utilisateur et les autres écrans ; pas de refactor collatéral.
-- Autonomie technique/Git du chantier selon AGENTS.md ; contrôles visuels par l’utilisateur ; zéro déploiement sans contre-ordre explicite.
+- Commits et push après confirmation explicite de l’utilisateur, selon AGENTS.md ; contrôles visuels par l’utilisateur ; zéro déploiement sans contre-ordre explicite.
 
 ## Risques
 

@@ -60,7 +60,7 @@ acceptable ; ne jamais bloquer un appel unique plus de 60 secondes.
 
 Distinguer :
 
-- CI ou déploiement vérifié par Codex via GitHub ;
+- CI ou déploiement vérifié par l'agent via GitHub ;
 - preuve rapportée par l'utilisateur ;
 - validation visuelle ou fonctionnelle non réalisée.
 

@@ -109,7 +109,7 @@ Les mesures réelles et contrôles visuels suivent AGENTS.md. Fournir commande P
 - Conserver autorité serveur, RNG, résultats, XP, loot, révisions, idempotence et règles de segment.
 - Aucun changement de cadence de progression, aucune commande réseau depuis une animation.
 - Conserver les changements utilisateur et les autres écrans ; pas de refactor collatéral.
-- Autonomie technique/Git du chantier selon AGENTS.md ; contrôles visuels par l’utilisateur ; zéro déploiement sans contre-ordre explicite.
+- Commits et push après confirmation explicite de l’utilisateur, selon AGENTS.md ; contrôles visuels par l’utilisateur ; zéro déploiement sans contre-ordre explicite.
 
 ## Risques
 
