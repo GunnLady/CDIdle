@@ -1660,7 +1660,40 @@ for (const entry of pugilistManifest.entries) {
   }
 }
 
+// The client loads these sets from runtime-webp-v1 (scripts/assets/encode-hero-runtime-webp.mjs);
+// the normalized PNGs checked above remain the masters. Every master needs a matching WebP.
+const heroRuntimeWebpSets = [
+  "cdi-136", "cdi-137", "cdi-138", "cdi-139", "cdi-140", "cdi-141", "cdi-142",
+  "cdi-143", "cdi-144", "cdi-145", "cdi-148", "cdi-149", "cdi-150", "cdi-151",
+];
+let heroRuntimeWebpCount = 0;
+let heroRuntimeWebpBytes = 0;
+for (const set of heroRuntimeWebpSets) {
+  for (const gender of ["female", "male"]) {
+    const masterDirectory = join(projectRoot, "assets", "design", "hero-sprites", set, "normalized-alpha-v1", gender);
+    const runtimeDirectory = join(projectRoot, "assets", "design", "hero-sprites", set, "runtime-webp-v1", gender);
+    const masters = readdirSync(masterDirectory).filter((file) => file.endsWith(".png")).sort();
+    const runtimes = readdirSync(runtimeDirectory).filter((file) => file.endsWith(".webp")).sort();
+    assert.deepEqual(runtimes, masters.map((file) => file.replace(/\.png$/, ".webp")),
+      `${set} ${gender} runtime WebP files must match the normalized masters`);
+    for (const file of masters) {
+      const master = readImageInfo(join(masterDirectory, file));
+      const webpPath = join(runtimeDirectory, file.replace(/\.png$/, ".webp"));
+      const webp = readFileSync(webpPath);
+      assert.equal(webp.toString("ascii", 0, 4), "RIFF", `${webpPath} must be RIFF`);
+      assert.equal(webp.toString("ascii", 8, 12), "WEBP", `${webpPath} must be WebP`);
+      assert.equal(webp.toString("ascii", 12, 16), "VP8X", `${webpPath} must expose dimensions and alpha`);
+      assert((webp[20] & 0x10) !== 0, `${webpPath} must preserve alpha`);
+      assert.equal(1 + webp.readUIntLE(24, 3), master.width, `${webpPath} width must match its master`);
+      assert.equal(1 + webp.readUIntLE(27, 3), master.height, `${webpPath} height must match its master`);
+      heroRuntimeWebpCount += 1;
+      heroRuntimeWebpBytes += webp.length;
+    }
+  }
+}
+
 console.log(JSON.stringify({
+  heroRuntimeWebp: { sets: heroRuntimeWebpSets.length, files: heroRuntimeWebpCount, totalBytes: heroRuntimeWebpBytes },
   pugilistCombatSprites: pugilistCombatSprites.length,
   pugilistCombatMetrics: { totalBytes: pugilistCombatTotalBytes, largestFourSceneBytes: pugilistCombatSceneBytes, decodedLargestFourSceneBytes: pugilistCombatDecodedSceneBytes, largestFileBytes: Math.max(...measuredPugilistCombatSprites.map((entry) => entry.bytes)) },
   artificerCombatSprites: artificerCombatSprites.length,

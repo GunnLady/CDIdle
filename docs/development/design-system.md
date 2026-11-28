@@ -82,13 +82,13 @@ explicitement `variant="strong"`; cette intention visible ne justifie pas une
 abstraction intermediaire propre a un seul ecran.
 
 L'habillage commun de `Panel` repose sur une texture bois
-`panel-background-tile-v2.png` et le cadre transparent
-`panel-frame-9slice-v1.png`, partage avec la variante ardoise
-`panel-background-slate-tile-v1.png`. Le cadre est decoupe avec
+`panel-background-tile-v2.webp` et le cadre transparent
+`panel-frame-9slice-v1.webp`, partage avec la variante ardoise
+`panel-background-slate-tile-v1.webp`. Le cadre est decoupe avec
 `border-image-slice: 128`; le contenu reste en DOM et au-dessus du decor. Les
 consommateurs choisissent seulement le materiau et ne doivent ni dupliquer le
 cadre ni ajouter de masque local.
-Le titre se termine par `panel-title-separator-v1.png`, une traverse en acier
+Le titre se termine par `panel-title-separator-v1.webp`, une traverse en acier
 noirci et or vieilli qui reprend les materiaux et les angles du cadre. Elle
 remplace la bordure brune historique, reste purement decorative et s'etire en
 trois zones sans integrer de texte.
@@ -121,9 +121,22 @@ bâtiment. Les quatorze JPEG sont recadrés au ratio exact `4:1` et normalisés 
 `1536 x 384 px` par `scripts/assets/prepare-building-detail-assets.ps1`. Le sujet reste
 à gauche, tandis que le décor prolonge réellement la scène vers la droite sous
 le texte DOM. Les illustrations `1024 x 448 px` du menu ne sont pas modifiées.
-Son coût dynamique reste en DOM sur `building-cost-vellum-v1.png`, un fond de
+Son coût dynamique reste en DOM sur `building-cost-vellum-v1.webp`, un fond de
 plan de construction en vélin découpé en neuf zones (`64 96 fill`) afin de
 préserver les coins et les tracés marginaux lorsque le bloc change de largeur.
+
+## Textures livrées en WebP
+
+Les textures du premier affichage (cadres et fonds de panneau, séparateur,
+boutons, cadre et vélin des bâtiments, fond de l'application) sont livrées en
+WebP : qualité 0,95 pour celles qui ont une transparence, 0,82 pour les fonds
+opaques. Les originaux sans perte restent dans
+`assets/design/cdi-069/runtime-masters/` et ne sont jamais embarqués. Pour
+régénérer les WebP et mettre à jour le manifeste (chemins, empreintes, poids) :
+
+```powershell
+node scripts/assets/encode-ui-webp.mjs
+```
 
 ## Reports explicites
 

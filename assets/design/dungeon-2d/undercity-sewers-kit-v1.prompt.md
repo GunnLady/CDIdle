@@ -3,7 +3,7 @@
 ## Provenance et usage
 
 - Génération : ImageGen intégré à Codex, 10 septembre 2026.
-- Référence de style du décor : `src/assets/images/backgrounds/app-shell-background-v3-main-safe.jpg`.
+- Référence de style du décor : `assets/design/cdi-069/runtime-masters/app-shell-background-v3-main-safe.jpg`.
 - Référence de densité pixel des rats : `assets/design/hero-sprites/cdi-137/normalized-alpha-v1/male/warrior-male-01-v1.png`.
 - Livrables optimisés : `public/assets/images/dungeon/undercity/sewers/`.
 - Usage autorisé : scène Donjon 2D CDIdle, kit pilote PC.

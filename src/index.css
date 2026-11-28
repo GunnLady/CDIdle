@@ -33,7 +33,7 @@ html {
   min-width: 0;
   border: 16px solid transparent;
   border-radius: 16px;
-  border-image-source: url("./assets/images/ui/panels/panel-frame-9slice-v1.png");
+  border-image-source: url("./assets/images/ui/panels/panel-frame-9slice-v1.webp");
   border-image-slice: 128;
   border-image-width: 16px;
   border-image-repeat: stretch;
@@ -45,7 +45,7 @@ html {
 }
 
 .ui-panel-skin {
-  background-image: url("./assets/images/ui/panels/panel-background-tile-v2.png");
+  background-image: url("./assets/images/ui/panels/panel-background-tile-v2.webp");
 }
 
 @media (min-width: 80rem) {
@@ -62,7 +62,7 @@ html {
   height: 12px;
   border-style: solid;
   border-width: 0 14px;
-  border-image-source: url("./assets/images/ui/panels/panel-title-separator-v1.png");
+  border-image-source: url("./assets/images/ui/panels/panel-title-separator-v1.webp");
   border-image-slice: 0 170 fill;
   border-image-width: 0 14px;
   border-image-repeat: stretch;
@@ -71,13 +71,13 @@ html {
 
 .ui-hero-presentation-panel {
   background-color: #080e17;
-  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.png");
+  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.48);
 }
 
 .ui-hero-equipment-dialog {
   background-color: #080e17;
-  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.png");
+  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.48);
 }
 
@@ -86,12 +86,12 @@ html {
 }
 
 .ui-catalog-panel-surface[data-panel-material="wood"] {
-  background-image: url("./assets/images/ui/panels/panel-background-tile-v2.png");
+  background-image: url("./assets/images/ui/panels/panel-background-tile-v2.webp");
 }
 
 .ui-catalog-panel-surface[data-panel-material="slate"] {
   background-color: #080e17;
-  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.png");
+  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
 }
 
 .ui-hero-presentation-workspace .ui-panel-skin {
@@ -122,19 +122,19 @@ html {
 }
 
 .ui-button-skin[data-button-variant="primary"] {
-  border-image-source: url("./assets/images/ui/buttons/button-primary-oak-v1.png");
+  border-image-source: url("./assets/images/ui/buttons/button-primary-oak-v1.webp");
 }
 
 .ui-button-skin[data-button-variant="secondary"] {
-  border-image-source: url("./assets/images/ui/buttons/button-secondary-oak-v1.png");
+  border-image-source: url("./assets/images/ui/buttons/button-secondary-oak-v1.webp");
 }
 
 .ui-button-skin[data-button-variant="danger"] {
-  border-image-source: url("./assets/images/ui/buttons/button-danger-oak-v1.png");
+  border-image-source: url("./assets/images/ui/buttons/button-danger-oak-v1.webp");
 }
 
 .ui-button-skin[data-button-variant="ghost"] {
-  border-image-source: url("./assets/images/ui/buttons/button-ghost-oak-v1.png");
+  border-image-source: url("./assets/images/ui/buttons/button-ghost-oak-v1.webp");
 }
 
 .ui-button-skin:enabled:hover {
@@ -155,7 +155,7 @@ html {
   box-sizing: border-box;
   border-style: solid;
   border-width: 14px 18px;
-  border-image-source: url("./assets/images/ui/buildings/building-card-frame-v1.png");
+  border-image-source: url("./assets/images/ui/buildings/building-card-frame-v1.webp");
   border-image-slice: 42 52 fill;
   border-image-width: 14px 18px;
   border-image-repeat: stretch;
@@ -168,7 +168,7 @@ html {
 
 .ui-hero-detail-frame[data-frame-size="compact"] {
   border-width: 5px;
-  border-image-source: url("./assets/images/ui/panels/panel-frame-9slice-v1.png");
+  border-image-source: url("./assets/images/ui/panels/panel-frame-9slice-v1.webp");
   border-image-slice: 128;
   border-image-width: 5px;
   border-image-repeat: stretch;
@@ -187,7 +187,7 @@ html {
 .ui-building-cost-vellum {
   min-height: 56px;
   border: 9px solid transparent;
-  border-image-source: url("./assets/images/ui/buildings/building-cost-vellum-v1.png");
+  border-image-source: url("./assets/images/ui/buildings/building-cost-vellum-v1.webp");
   border-image-slice: 64 96 fill;
   border-image-width: 9px 14px;
   border-image-repeat: stretch;
@@ -304,7 +304,7 @@ html {
 
 @media (min-width: 80rem) {
   .app-shell-background {
-    background-image: url("./assets/images/backgrounds/app-shell-background-v3-main-safe.jpg");
+    background-image: url("./assets/images/backgrounds/app-shell-background-v3-main-safe.webp");
     background-position: center top;
     background-repeat: no-repeat;
     background-size: cover;
