@@ -234,6 +234,88 @@
   white-space: nowrap;
 }
 
+.statusMarkers {
+  display: flex;
+  gap: 0.1rem;
+  justify-content: center;
+  padding-top: 0.08rem;
+}
+
+.statusMarker {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.04rem;
+  min-width: 0.5rem;
+  padding: 0 0.08rem;
+  border-radius: 0.15rem;
+  background: rgb(0 0 0 / 55%);
+  cursor: help;
+  font-size: 0.4rem;
+  font-weight: 800;
+  line-height: 0.55rem;
+  text-align: center;
+}
+
+.statusMarker:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 1px;
+}
+
+.statusMarker[data-polarity="buff"] { color: #a8d878; }
+.statusMarker[data-polarity="debuff"] { color: #c39be6; }
+.statusMarker[data-polarity="more"] { color: #d8c6a8; }
+
+/* Remaining rounds, read by the replayed domain countdown, never by a CSS timer. */
+.statusRounds {
+  color: #e7d7bc;
+  font-size: 0.34rem;
+}
+
+.statusTooltip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 0.2rem);
+  left: 50%;
+  display: none;
+  width: max-content;
+  max-width: 7.5rem;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid rgb(231 215 188 / 28%);
+  border-radius: 0.25rem;
+  background: rgb(4 7 8 / 94%);
+  box-shadow: 0 0.15rem 0.35rem rgb(0 0 0 / 55%);
+  color: #e7d7bc;
+  font-size: 0.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.statusTooltip strong {
+  color: inherit;
+  font-weight: 800;
+}
+
+.statusMarker[data-polarity="buff"] .statusTooltip strong { color: #a8d878; }
+.statusMarker[data-polarity="debuff"] .statusTooltip strong { color: #c39be6; }
+
+.statusMarker:hover .statusTooltip,
+.statusMarker:focus-visible .statusTooltip {
+  display: flex;
+}
+
+/* Keep the hovered actor's tooltip above its neighbours. */
+.actor:has(.statusMarker:hover),
+.actor:has(.statusMarker:focus-visible) {
+  z-index: 60;
+}
+
 .unknownVital,
 .vitalText {
   color: #a99178;

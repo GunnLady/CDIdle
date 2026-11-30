@@ -39,7 +39,8 @@ const targetLabel = (target?: SkillTarget) => ({
   all_allies: "Tous les alliés",
 } as Partial<Record<SkillTarget, string>>)[target ?? "self"];
 
-const modifiersSummary = (modifiers: Modifier[]) => modifiers
+/** Signed modifier list, e.g. "+25% défense physique". */
+export const modifiersSummary = (modifiers: Modifier[]) => modifiers
   .map((modifier) => `${modifier.value >= 0 ? "+" : ""}${modifier.value}${modifier.type === "percent" ? "%" : ""} ${statLabel(modifier.stat)}`)
   .join(", ");
 

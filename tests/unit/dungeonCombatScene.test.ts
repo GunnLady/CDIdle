@@ -77,6 +77,7 @@ function step(overrides: Partial<EncounterSceneStep> = {}): EncounterSceneStep {
     targetActorIds: ["enemy-0"],
     impacts: [impact("impact-1", "enemy-0")],
     visualVariantChanges: [],
+    effectApplications: [],
     rewards: [],
     projection: "structured",
     result: null,
@@ -86,6 +87,8 @@ function step(overrides: Partial<EncounterSceneStep> = {}): EncounterSceneStep {
 
 function scene(overrides: Partial<EncounterSceneState> = {}): EncounterSceneState {
   return {
+    round: 1,
+    activeEffects: [],
     encounterId: "combat-scene",
     visibleCount: 1,
     complete: false,
@@ -862,6 +865,7 @@ describe("dungeon combat scene presentation", () => {
 
     expect(neutral).toMatchObject({
       actionMode: "neutral",
+      neutralNotice: true,
       environment: "fallback",
       actors: [expect.objectContaining({ visualKey: null, healthPercent: null })],
     });

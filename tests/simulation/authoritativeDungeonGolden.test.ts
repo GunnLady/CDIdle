@@ -5,6 +5,8 @@ import {
 } from "../../shared/domain/authoritative-dungeon";
 import type { Rng } from "../../src/domain/random";
 import { seededRng } from "../../src/domain/random";
+import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
+import { createEncounterSceneTimeline, projectEncounterScene } from "../../src/domain/encounterSceneProjection";
 import { applyHeroExperienceLevels } from "../../shared/domain/hero";
 import { makeHero, makeResources } from "../fixtures/game";
 import { generateAuthoritativeNovice } from "../../supabase/functions/game-api/novice-authority";
@@ -1068,6 +1070,106 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     }));
     expect(enemyHits.some((event) => event.defense === 50)).toBe(true);
     expect(enemyHits.some((event) => event.defense === 40)).toBe(true);
+  });
+
+  it("replays the resolver buff cycle exactly in the scene projection", () => {
+    // The resolver records the defense it really used on each enemy hit:
+    // guard_stance raises 40 to 50. The projected effect must be active on
+    // exactly those hits, across starts, renewals and expirations.
+    const defender = makeHero({
+      id: "defender",
+      name: "Defender",
+      activeSkills: ["guard_stance"],
+      currentMana: 100,
+      currentHp: 100_000,
+      calculatedStats: {
+        ...makeHero().calculatedStats,
+        maxHp: 100_000,
+        hp: 100_000,
+        maxMana: 100,
+        mana: 100,
+        physicalDamage: 200,
+        physicalDefense: 40,
+        magicDefense: 100,
+        speed: 0,
+        criticalChance: 0,
+        dodgeChance: 0,
+      },
+    });
+    const result = resolveAuthoritativeDungeonEncounter(state({
+      activeDungeonFloor: 50,
+      activeDungeonRoom: 50,
+      highestFloorReached: 51,
+      heroes: [defender],
+    }), "golden-temporary-buff", seededRng(0x850085));
+    const encounter = result.encounter as unknown as CanonicalDungeonEncounterRecord;
+    const timeline = createEncounterSceneTimeline(encounter);
+    const defenderActorId = timeline.actors.find((actor) => actor.sourceId === "defender")?.id;
+    const observed = timeline.steps.flatMap((step, index) => {
+      if (step.type !== "enemy.hit") return [];
+      const event = encounter.transcript.find((entry) => entry.sequence === step.sequence);
+      const projected = projectEncounterScene(timeline, { visibleCount: index + 1, complete: false });
+      return [{
+        resolverBuffed: event?.defense === 50,
+        projectedBuffed: projected.activeEffects.some((effect) => (
+          effect.targetId === defenderActorId && effect.sourceSkillId === "guard_stance"
+        )),
+      }];
+    });
+
+    expect(observed.some((hit) => hit.resolverBuffed)).toBe(true);
+    expect(observed.some((hit) => !hit.resolverBuffed)).toBe(true);
+    expect(observed.filter((hit) => hit.projectedBuffed !== hit.resolverBuffed)).toEqual([]);
+    expect(encounter.transcript.filter((event) => event.type === "hero.skill.buff").length).toBeGreaterThan(1);
+  });
+
+  it("replays the resolver debuff cycle exactly in the scene projection", () => {
+    // weakening_shout lowers the targeted enemy physical damage while active.
+    const support = makeHero({
+      id: "support",
+      name: "Support",
+      activeSkills: ["weakening_shout"],
+      currentMana: 100,
+      currentHp: 100_000,
+      calculatedStats: {
+        ...makeHero().calculatedStats,
+        maxHp: 100_000,
+        hp: 100_000,
+        maxMana: 100,
+        mana: 100,
+        physicalDamage: 200,
+        physicalDefense: 0,
+        magicDefense: 0,
+        speed: 0,
+        criticalChance: 0,
+        dodgeChance: 0,
+      },
+    });
+    const result = resolveAuthoritativeDungeonEncounter(state({
+      activeDungeonFloor: 50,
+      activeDungeonRoom: 50,
+      highestFloorReached: 51,
+      heroes: [support],
+    }), "golden-temporary-debuff", seededRng(0x850086));
+    const encounter = result.encounter as unknown as CanonicalDungeonEncounterRecord;
+    const timeline = createEncounterSceneTimeline(encounter);
+    const hits = timeline.steps.flatMap((step, index) => {
+      if (step.type !== "enemy.hit" || !step.sourceActorId) return [];
+      const event = encounter.transcript.find((entry) => entry.sequence === step.sequence);
+      const projected = projectEncounterScene(timeline, { visibleCount: index + 1, complete: false });
+      return [{
+        damage: Number(event?.damage),
+        debuffed: projected.activeEffects.some((effect) => (
+          effect.targetId === step.sourceActorId && effect.sourceSkillId === "weakening_shout"
+        )),
+      }];
+    });
+    const debuffed = hits.filter((hit) => hit.debuffed).map((hit) => hit.damage);
+    const normal = hits.filter((hit) => !hit.debuffed).map((hit) => hit.damage);
+
+    expect(debuffed.length).toBeGreaterThan(0);
+    expect(normal.length).toBeGreaterThan(0);
+    expect(Math.max(...debuffed)).toBeLessThan(Math.min(...normal));
   });
 
   it("uses the hero elemental resistance against magical enemy damage", () => {

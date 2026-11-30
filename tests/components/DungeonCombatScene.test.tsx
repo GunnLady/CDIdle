@@ -97,6 +97,7 @@ function action(overrides: Partial<EncounterSceneStep> = {}): EncounterSceneStep
     targetActorIds: [enemy.id],
     impacts: [damageImpact()],
     visualVariantChanges: [],
+    effectApplications: [],
     rewards: [],
     projection: "structured",
     result: null,
@@ -106,6 +107,8 @@ function action(overrides: Partial<EncounterSceneStep> = {}): EncounterSceneStep
 
 function state(overrides: Partial<EncounterSceneState> = {}): EncounterSceneState {
   return {
+    round: 1,
+    activeEffects: [],
     encounterId: "component-scene",
     visibleCount: 1,
     complete: false,
@@ -121,6 +124,36 @@ function state(overrides: Partial<EncounterSceneState> = {}): EncounterSceneStat
 afterEach(cleanup);
 
 describe("DungeonCombatScene", () => {
+  it("shows discreet labelled markers for active buffs and debuffs", () => {
+    const effect = (targetId: string, sourceSkillId: string, polarity: "buff" | "debuff", remainingRounds: number) => ({
+      sourceSkillId, sourceHeroId: hero.id, targetId, targetSide: polarity === "buff" ? "hero" as const : "monster" as const,
+      remainingRounds, modifiers: [], polarity,
+    });
+    render(<DungeonCombatScene view={createDungeonCombatSceneView(state({
+      activeEffects: [
+        effect(hero.id, "guard_stance", "buff", 2),
+        effect(enemy.id, "weakening_shout", "debuff", 1),
+      ],
+    }))} />);
+
+    const scene = screen.getByTestId("dungeon-combat-scene");
+    const heroMarkers = within(scene).getByRole("list", { name: "Effets actifs sur Ariane" });
+    expect(within(heroMarkers).getByRole("listitem", { name: "Posture défensive (bonus, 2 tours)" }))
+      .toHaveAttribute("data-polarity", "buff");
+    expect(within(scene).getByRole("listitem", { name: "Cri affaiblissant (malus, 1 tour)" }))
+      .toHaveAttribute("data-polarity", "debuff");
+    expect(within(scene).getByLabelText(/Ariane, .*, effets : Posture défensive \(bonus, 2 tours\)/)).toBeInTheDocument();
+
+    const guard = within(heroMarkers).getByRole("listitem", { name: "Posture défensive (bonus, 2 tours)" });
+    expect(guard).toHaveAttribute("tabindex", "0");
+    expect(guard).toHaveTextContent("▲2");
+    const tooltip = document.getElementById(guard.getAttribute("aria-describedby") ?? "");
+    expect(tooltip).toHaveAttribute("role", "tooltip");
+    expect(tooltip).toHaveTextContent("Posture défensive");
+    expect(tooltip).toHaveTextContent("Bonus · +25% défense physique");
+    expect(tooltip).toHaveTextContent("Encore 2 tours");
+  });
+
   it("renders the authoritative source, target, health and bounded effects", () => {
     const impacts = Array.from({ length: DUNGEON_COMBAT_EFFECT_LIMIT + 2 }, (_, index) => damageImpact(index));
     render(<DungeonCombatScene view={createDungeonCombatSceneView(state({

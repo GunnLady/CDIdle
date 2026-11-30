@@ -32,6 +32,7 @@ import { createUndercityProgress } from "../../../shared/domain/undercity-progre
 import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
+import { createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
 
 const harnessParams = new URLSearchParams(window.location.search);
 const requestedWarriorCinemaPage = Number(harnessParams.get("warrior-cinema"));
@@ -78,6 +79,9 @@ const combatSceneOnly = harnessParams.get("combat-scene") === "1" || warriorCine
 const integratedCombat = harnessParams.get("integrated") === "1" || warriorCinema || rogueCinema || archerCinema || mageCinema || acolyteCinema || aedeCinema || druidCinema || artificerCinema || pugilistCinema;
 const advancedCombat = harnessParams.get("advanced-combat") === "1";
 const visualScenario = harnessParams.get("scenario") === "1";
+const statusEffectsReview = harnessParams.get("status-effects") === "1";
+// CDI-114 review on a trace produced by the real authoritative resolver.
+const serverStatusEffects = harnessParams.get("status-effects") === "server";
 const contactFamilies = harnessParams.get("contact-families") === "1";
 const pugilistPilot = harnessParams.get("pugilist-pilot") === "1";
 const continuousContactPilot = harnessParams.get("contact-pilot") === "1" || contactFamilies || pugilistPilot;
@@ -287,6 +291,14 @@ const historicalHeroNames = new Map([
   ["mage-history", "Milo"],
   ["archer-history", "Céleste"],
   ["acolyte-history", "Abel"],
+  ["status-novice", "Ariane"],
+  ["status-warrior", "Borin"],
+  ["status-aede", "Lyra"],
+  ["status-acolyte", "Abel"],
+  ["server-novice", "Ariane"],
+  ["server-warrior", "Borin"],
+  ["server-aede", "Lyra"],
+  ["server-acolyte", "Abel"],
 ]);
 
 const requestedBlueprint = UNDERCITY_ZONES.flatMap((zone) => (
@@ -587,6 +599,93 @@ const advancedCombatRecord = {
   rewards: { gold: 0, loot: [] },
 } satisfies CanonicalDungeonEncounterRecord;
 
+// CDI-114 review: start, renewal and expiry of buffs and debuffs, one step at a time.
+const statusEffectsScenarioLabels = [
+  "Mise en place",
+  "Bonus · Posture défensive → Ariane (2 tours)",
+  "Coup ennemi · le bonus reste affiché",
+  "Round 2 · Malus · Cri affaiblissant → Rat des canaux",
+  "Round 2 · Bonus collectif · Chant inspirant → tout le groupe",
+  "Round 2 · Renouvellement · Posture défensive repart à 2 tours",
+  "Round 3 · chaque effet n'a plus qu'un tour",
+  "Round 4 · fin de tous les effets",
+  "Résultat du combat",
+] as const;
+
+const serverStatusEffectsReview = serverStatusEffects ? createServerStatusEffectsReview() : null;
+
+const statusEffectsRecord = {
+  encounterId: "status-effects-harness",
+  dungeonId: "undercity",
+  kind: "fight",
+  floor: 3,
+  room: 4,
+  outcome: "victory",
+  roundCount: 4,
+  enemy: { id: "rat-pack", name: "Meute des cryptes", hp: 0, maxHp: 150 },
+  enemies: [
+    { id: "rat-a", name: "Rat des canaux", hp: 0, maxHp: 50, role: "ordinary" },
+    { id: "rat-b", name: "Rat galeux", hp: 0, maxHp: 50, role: "protector" },
+    { id: "rat-c", name: "Rat pestifere", hp: 0, maxHp: 50, role: "support" },
+  ],
+  initialActors: {
+    v: 1,
+    h: [
+      ["status-novice", "Novice_Female_0", 60, 60, 20, 20, 0],
+      ["status-warrior", "Guerrier_Female_1", 70, 70, 16, 16, 0],
+      ["status-aede", "A\u00e8de_Female_1", 50, 50, 60, 60, 0],
+      ["status-acolyte", "Acolyte_Male_1", 55, 55, 12, 12, 0],
+    ],
+    b: "rat-pack",
+    e: [["a", 50, 50], ["b", 50, 50], ["c", 50, 50]],
+  },
+  transcript: [
+    { sequence: 0, type: "encounter.started", message: "La meute encercle l'escouade." },
+    {
+      sequence: 1, type: "hero.skill.buff", category: "combat-hero", round: 1,
+      heroId: "status-novice", heroName: "Ariane", monsterId: "rat-a", monsterName: "Rat des canaux",
+      skillId: "guard_stance", skillName: "Posture défensive", durationRounds: 2, targets: ["h", 0],
+      sourceMana: [20, 2, 20], message: "Ariane adopte une posture défensive.",
+    },
+    {
+      sequence: 2, type: "enemy.hit", category: "combat-enemy", round: 1,
+      heroId: "status-novice", heroName: "Ariane", monsterId: "rat-a", monsterName: "Rat des canaux",
+      damageType: "physical", damage: 4, heroHpBefore: 60, heroHp: 56, heroMaxHp: 60,
+      message: "Le rat mord Ariane.",
+    },
+    {
+      sequence: 3, type: "hero.skill.debuff", category: "combat-hero", round: 2,
+      heroId: "status-warrior", heroName: "Borin", monsterId: "rat-a", monsterName: "Rat des canaux",
+      skillId: "weakening_shout", skillName: "Cri affaiblissant", durationRounds: 2, targets: ["e", 0],
+      sourceMana: [16, 0, 16], message: "Borin pousse un cri affaiblissant.",
+    },
+    {
+      sequence: 4, type: "hero.skill.buff", category: "combat-hero", round: 2,
+      heroId: "status-aede", heroName: "Lyra", monsterId: "rat-a", monsterName: "Rat des canaux",
+      skillId: "inspiring_song", skillName: "Chant inspirant", durationRounds: 2, targets: ["h", 0, 1, 2, 3],
+      sourceMana: [60, 4, 60], message: "Lyra entonne un chant inspirant.",
+    },
+    {
+      sequence: 5, type: "hero.skill.buff", category: "combat-hero", round: 2,
+      heroId: "status-novice", heroName: "Ariane", monsterId: "rat-a", monsterName: "Rat des canaux",
+      skillId: "guard_stance", skillName: "Posture défensive", durationRounds: 2, targets: ["h", 0],
+      sourceMana: [20, 2, 20], message: "Ariane reprend sa posture défensive.",
+    },
+    {
+      sequence: 6, type: "hero.hit", category: "combat-hero", round: 3,
+      heroId: "status-warrior", heroName: "Borin", monsterId: "rat-a", monsterName: "Rat des canaux",
+      damage: 50, enemyHp: 0, enemyMaxHp: 50, message: "Borin abat le rat des canaux.",
+    },
+    {
+      sequence: 7, type: "hero.hit", category: "combat-hero", round: 4,
+      heroId: "status-novice", heroName: "Ariane", monsterId: "rat-b", monsterName: "Rat galeux",
+      damage: 50, enemyHp: 0, enemyMaxHp: 50, message: "Ariane abat le rat galeux.",
+    },
+    { sequence: 8, type: "encounter.victory", message: "La meute est dispersée." },
+  ],
+  rewards: { gold: 0, loot: [] },
+} satisfies CanonicalDungeonEncounterRecord;
+
 const treasureRecord = {
   encounterId: "treasure-harness",
   dungeonId: "undercity",
@@ -740,6 +839,8 @@ function Harness() {
   const [scenarioStep, setScenarioStep] = useState(1);
   const [scenarioReplay, setScenarioReplay] = useState(0);
   const [contactPilotReplay, setContactPilotReplay] = useState(0);
+  const [serverAutoPlayback, setServerAutoPlayback] = useState(true);
+  const [serverPlaybackReplay, setServerPlaybackReplay] = useState(0);
   const [contactPilotSeenCounts, setContactPilotSeenCounts] = useState<number[]>([]);
   const [harnessAnimationsEnabled, setHarnessAnimationsEnabled] = useState(animationsEnabled);
   const [heroes, setHeroes] = useState<Hero[]>([
@@ -760,6 +861,13 @@ function Harness() {
     void playContactPilot(contactPilotRecord, { revision: `cdi-113-${contactPilotReplay}` });
     return () => resetContactPilot("browser-contact-pilot");
   }, [contactPilotReplay, playContactPilot, resetContactPilot]);
+
+  // The server review plays through the same reader as the game, at its pace.
+  useEffect(() => {
+    if (!serverStatusEffectsReview || !serverAutoPlayback) return undefined;
+    void playContactPilot(serverStatusEffectsReview.record, { revision: `cdi-114-server-${serverPlaybackReplay}` });
+    return () => resetContactPilot("browser-contact-pilot");
+  }, [serverAutoPlayback, serverPlaybackReplay, playContactPilot, resetContactPilot]);
 
   useEffect(() => {
     if (!continuousContactPilot || !contactPilotPlayback) return;
@@ -795,7 +903,11 @@ function Harness() {
         />
       </main>;
     }
-    const selectedRecord = continuousContactPilot ? contactPilotRecord : withHeroReview(advancedCombat
+    const selectedRecord = continuousContactPilot ? contactPilotRecord : withHeroReview(statusEffectsReview
+      ? statusEffectsRecord
+      : serverStatusEffectsReview
+      ? serverStatusEffectsReview.record
+      : advancedCombat
       ? advancedCombatRecord
       : requestedBlueprint
       ? createUndercityEncounterRecord(
@@ -805,17 +917,26 @@ function Harness() {
         )
       : encounterRecord);
     if (integratedCombat) {
-      const scenarioActive = advancedCombat && visualScenario;
+      const serverAutoActive = serverStatusEffectsReview !== null && serverAutoPlayback;
+      const readerPlayback = continuousContactPilot || serverAutoActive;
+      const scenarioActive = ((advancedCombat || statusEffectsReview) && visualScenario)
+        || (serverStatusEffectsReview !== null && !serverAutoPlayback);
+      const scenarioLabels: readonly string[] = statusEffectsReview
+        ? statusEffectsScenarioLabels
+        : serverStatusEffectsReview
+        ? serverStatusEffectsReview.labels
+        : advancedCombatScenarioLabels;
+      const nextEffectChange = serverStatusEffectsReview?.effectChangeSteps.find((step) => step > scenarioStep);
       const activeScenarioStep = scenarioActive ? scenarioStep : visibleCount;
       const encounterView = createEncounterView(
         selectedRecord,
         historicalHeroNames,
-        continuousContactPilot
+        readerPlayback
           ? contactPilotPlayback ?? { visibleCount: 0, complete: false }
           : {
               visibleCount: activeScenarioStep,
               complete: scenarioActive
-                ? activeScenarioStep === advancedCombatScenarioLabels.length
+                ? activeScenarioStep === scenarioLabels.length
                 : playbackComplete,
             },
       );
@@ -835,6 +956,34 @@ function Harness() {
         data-playback-visible-count={continuousContactPilot ? contactPilotPlayback?.visibleCount ?? 0 : undefined}
         data-testid={continuousContactPilot ? "contact-pilot-reader" : undefined}
       >
+        {serverAutoActive && <nav
+          aria-label="Contrôles de la lecture du combat serveur"
+          className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded border border-amber-800 bg-[#110b06] px-3 py-2 text-amber-100"
+          data-testid="server-status-effects-controls"
+        >
+          <span>
+            Combat produit par le résolveur serveur · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+          </span>
+          <div className="flex gap-2">
+            <button
+              className="rounded border border-amber-700 px-3 py-2"
+              onClick={() => setServerPlaybackReplay((replay) => replay + 1)}
+              type="button"
+            >
+              Rejouer
+            </button>
+            <button
+              className="rounded border border-amber-700 px-3 py-2"
+              onClick={() => {
+                setScenarioStep(Math.max(1, contactPilotPlayback?.visibleCount ?? 1));
+                setServerAutoPlayback(false);
+              }}
+              type="button"
+            >
+              Pas à pas
+            </button>
+          </div>
+        </nav>}
         {continuousContactPilot && <nav
           aria-label="Contrôles du pilote de contact"
           className="mb-3 flex min-h-12 items-center justify-between gap-3 rounded border border-amber-800 bg-[#110b06] px-3 py-2 text-amber-100"
@@ -866,9 +1015,9 @@ function Harness() {
           </button>
           <div className="text-center">
             <output className="block font-serif text-sm font-bold" data-testid="advanced-combat-scenario-step">
-              Étape {scenarioStep}/{advancedCombatScenarioLabels.length}
+              Étape {scenarioStep}/{scenarioLabels.length}
             </output>
-            <span className="text-xs text-amber-200">{advancedCombatScenarioLabels[scenarioStep - 1]}</span>
+            <span className="text-xs text-amber-200">{scenarioLabels[scenarioStep - 1]}</span>
           </div>
           <div className="flex gap-2">
             <button
@@ -878,10 +1027,28 @@ function Harness() {
             >
               Rejouer
             </button>
+            {serverStatusEffectsReview && <button
+              className="rounded border border-amber-700 px-3 py-2"
+              onClick={() => {
+                setServerPlaybackReplay((replay) => replay + 1);
+                setServerAutoPlayback(true);
+              }}
+              type="button"
+            >
+              Lecture auto
+            </button>}
+            {serverStatusEffectsReview && <button
+              className="rounded border border-amber-700 px-3 py-2 disabled:opacity-40"
+              disabled={nextEffectChange === undefined}
+              onClick={() => nextEffectChange && setScenarioStep(nextEffectChange)}
+              type="button"
+            >
+              Effet suivant
+            </button>}
             <button
               className="rounded border border-amber-700 px-3 py-2 disabled:opacity-40"
-              disabled={scenarioStep >= advancedCombatScenarioLabels.length}
-              onClick={() => setScenarioStep((step) => Math.min(advancedCombatScenarioLabels.length, step + 1))}
+              disabled={scenarioStep >= scenarioLabels.length}
+              onClick={() => setScenarioStep((step) => Math.min(scenarioLabels.length, step + 1))}
               type="button"
             >
               Suivante
@@ -897,7 +1064,7 @@ function Harness() {
           animationsRunning={harnessAnimationsEnabled}
           playbackSpeed={contactPilotSpeed}
           actionSpeed={contactPilotPlayback?.speed}
-          onChangePlaybackSpeed={continuousContactPilot ? changeContactPilotSpeed : undefined}
+          onChangePlaybackSpeed={readerPlayback ? changeContactPilotSpeed : undefined}
           onExplore={() => undefined}
           onToggleAnimations={() => setHarnessAnimationsEnabled((enabled) => !enabled)}
         />

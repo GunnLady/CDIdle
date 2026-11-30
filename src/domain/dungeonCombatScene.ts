@@ -1,4 +1,6 @@
 import { UNDERCITY_ZONES, type UndercityZoneId } from "../../shared/domain/undercity";
+import { getSkillById } from "../../shared/data/skills";
+import { modifiersSummary } from "./heroSkillPresentation";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import {
   DUNGEON_SCENE_ENEMY_LIMIT,
@@ -7,7 +9,9 @@ import {
   type DungeonSceneSlot,
 } from "./dungeonSceneLayout";
 import type {
+  EncounterSceneActiveEffect,
   EncounterSceneActor,
+  EncounterSceneEffectPolarity,
   EncounterSceneImpact,
   EncounterSceneResult,
   EncounterSceneState,
@@ -71,6 +75,26 @@ export function getDungeonCombatEffectPresentation(effect: Pick<DungeonCombatSce
 }
 export type DungeonCombatActionEffectKind = "projectile" | "magic" | "healing" | "support";
 
+/** Discreet marker for a buff or debuff active on an actor at the projected instant. */
+export interface DungeonCombatStatusMarkerView {
+  id: string;
+  polarity: EncounterSceneEffectPolarity;
+  /** Accessible one-line summary: "Compétence (bonus, N tours)". */
+  label: string;
+  name: string;
+  kindLabel: "Bonus" | "Malus";
+  /** What the effect does, from the skill catalogue modifiers, else its description. */
+  effectSummary: string | null;
+  remainingRounds: number;
+  roundsLabel: string;
+}
+
+/** Buff/debuff casts without a family gesture yet (CDI-121/123/124/125). */
+const STATUS_EFFECT_EVENT_TYPES: readonly string[] = ["hero.skill.buff", "hero.skill.debuff"];
+
+/** Markers shown per actor; the accessible summary still names every effect. */
+export const DUNGEON_COMBAT_STATUS_MARKER_LIMIT = 4;
+
 export interface DungeonCombatSceneActorView {
   id: string;
   team: EncounterSceneTeam;
@@ -97,6 +121,7 @@ export interface DungeonCombatSceneActorView {
   idleDurationMs: number;
   idleDelayMs: number;
   metaOffsetYPercent: number;
+  statusMarkers: DungeonCombatStatusMarkerView[];
   standard: DungeonSceneSlot;
   zoomed: DungeonSceneSlot;
 }
@@ -126,6 +151,8 @@ export interface DungeonCombatSceneView {
   encounterId: string;
   actionKey: string;
   actionMode: DungeonCombatActionMode;
+  /** Neutral fallback text; buff/debuff casts rely on their status markers instead. */
+  neutralNotice: boolean;
   actionSummary: string;
   environment: UndercityZoneId | "treasure-vault" | "rest-chamber" | "challenge-chamber" | "fallback";
   actors: DungeonCombatSceneActorView[];
@@ -293,6 +320,34 @@ function applyEnvironmentStandardSlotOffset(
     xPercent: slot.xPercent + offset.xPercent,
     yPercent: slot.yPercent + offset.yPercent,
   };
+}
+
+function statusMarkers(
+  actor: EncounterSceneActor,
+  effects: readonly EncounterSceneActiveEffect[],
+): DungeonCombatStatusMarkerView[] {
+  // A knocked-out actor shows no marker, even while the resolver still counts its effect down.
+  if (actorState(actor) === "ko") return [];
+  return effects
+    .filter((effect) => effect.targetId === actor.id)
+    .map((effect) => {
+      const skill = getSkillById(effect.sourceSkillId);
+      const name = skill?.name ?? "Effet";
+      const kindLabel = effect.polarity === "buff" ? "Bonus" : "Malus";
+      const rounds = `${effect.remainingRounds} tour${effect.remainingRounds > 1 ? "s" : ""}`;
+      return {
+        id: `${actor.id}:${effect.sourceSkillId}`,
+        polarity: effect.polarity,
+        label: `${name} (${kindLabel.toLowerCase()}, ${rounds})`,
+        name,
+        kindLabel,
+        // The trace carries no modifiers: read them from the skill catalogue, like the name.
+        effectSummary: (skill?.effect && "modifiers" in skill.effect ? modifiersSummary(skill.effect.modifiers) : "")
+          || skill?.description || null,
+        remainingRounds: effect.remainingRounds,
+        roundsLabel: `Encore ${rounds}`,
+      };
+    });
 }
 
 function actorState(actor: EncounterSceneActor): DungeonCombatSceneActorView["state"] {
@@ -536,6 +591,7 @@ export function createDungeonCombatSceneView(
       idleDurationMs: idleRhythm[0],
       idleDelayMs: idleRhythm[1],
       metaOffsetYPercent: actor.contentKey ? actorMetaOffsetsYPercent[actor.contentKey] ?? 0 : 0,
+      statusMarkers: statusMarkers(actor, scene.activeEffects),
       standard,
       zoomed,
     }];
@@ -616,6 +672,7 @@ export function createDungeonCombatSceneView(
     encounterId: scene.encounterId,
     actionKey: step?.id ?? `${scene.encounterId}:${mode}`,
     actionMode: mode,
+    neutralNotice: mode === "neutral" && !(step && STATUS_EFFECT_EVENT_TYPES.includes(step.type)),
     actionSummary,
     environment: environment ?? "fallback",
     actors,

@@ -5,6 +5,11 @@ import type {
   CanonicalDungeonTranscriptEvent,
 } from "../../shared/contracts/authoritative";
 import { UNDERCITY_KING_MONSTROUS_INTENT } from "../../shared/domain/undercity-combat";
+import {
+  advanceTemporaryCombatEffects,
+  applyTemporaryCombatEffect,
+  type TemporaryCombatEffect,
+} from "../../shared/domain/combat-effects";
 
 export type EncounterSceneTeam = "heroes" | "enemies";
 export type EncounterSceneResult = CanonicalDungeonEncounterRecord["outcome"];
@@ -54,6 +59,25 @@ export interface EncounterSceneImpact {
   knockedOutAfter: boolean | null;
 }
 
+export type EncounterSceneEffectPolarity = "buff" | "debuff";
+
+/** A buff or debuff cast traced by the resolver, resolved to scene actors. */
+export interface EncounterSceneEffectApplication {
+  skillId: string;
+  polarity: EncounterSceneEffectPolarity;
+  targetActorId: string;
+  durationRounds: number;
+}
+
+/**
+ * Temporary effect active at the projected instant. It is replayed with the
+ * shared domain rules (same skill on the same target renews; every round end
+ * decrements), so targetId is a scene actor id rather than a domain id.
+ */
+export interface EncounterSceneActiveEffect extends TemporaryCombatEffect {
+  polarity: EncounterSceneEffectPolarity;
+}
+
 export type EncounterSceneRewardKind = CanonicalDungeonLoot["type"] | "gold" | "gold-loss" | "empty";
 
 export interface EncounterSceneReward {
@@ -82,6 +106,7 @@ export interface EncounterSceneStep {
   targetActorIds: string[];
   impacts: EncounterSceneImpact[];
   visualVariantChanges: Array<{ actorId: string; variant: string }>;
+  effectApplications: EncounterSceneEffectApplication[];
   rewards: EncounterSceneReward[];
   projection: "structured" | "summary";
   result: EncounterSceneResult | null;
@@ -110,6 +135,9 @@ export interface EncounterSceneState {
   result: EncounterSceneResult | null;
   rewards: EncounterSceneReward[];
   limitations: string[];
+  /** Last combat round reached by the visible steps. */
+  round: number | null;
+  activeEffects: EncounterSceneActiveEffect[];
 }
 
 export interface EncounterSceneCursor {
@@ -666,6 +694,20 @@ function buildSteps(
       .filter((actor) => explicitTargets.slice(1).includes(actor.slot))
       .map((actor) => actor.id);
     const rewards = rewardForEvent(event);
+    const effectPolarity: EncounterSceneEffectPolarity | null = event.type === "hero.skill.buff"
+      ? "buff"
+      : event.type === "hero.skill.debuff" ? "debuff" : null;
+    const effectSkillId = nonEmptyString(event.skillId);
+    const effectDuration = positiveInteger(event.durationRounds);
+    // Older traces without targets or duration keep a neutral rendering.
+    const effectApplications: EncounterSceneEffectApplication[] = effectPolarity && effectSkillId && effectDuration
+      ? explicitTargetActorIds.map((targetActorId) => ({
+          skillId: effectSkillId,
+          polarity: effectPolarity,
+          targetActorId,
+          durationRounds: effectDuration,
+        }))
+      : [];
 
     const step: EncounterSceneStep = {
       id,
@@ -689,6 +731,7 @@ function buildSteps(
       ])],
       impacts,
       visualVariantChanges,
+      effectApplications,
       rewards,
       projection: impacts.length || rewards.length
         ? "structured"
@@ -748,6 +791,38 @@ export function createEncounterSceneInitialState(timeline: EncounterSceneTimelin
     result: null,
     rewards: [],
     limitations: [...timeline.limitations],
+    round: null,
+    activeEffects: [],
+  };
+}
+
+function replayTemporaryEffects(
+  state: EncounterSceneState,
+  step: EncounterSceneStep,
+): Pick<EncounterSceneState, "round" | "activeEffects"> {
+  let effects = state.activeEffects;
+  // The resolver decrements every effect once at the end of each round.
+  if (step.round !== null && state.round !== null) {
+    for (let round = state.round; round < step.round && effects.length > 0; round += 1) {
+      effects = advanceTemporaryCombatEffects(effects);
+    }
+  }
+  for (const application of step.effectApplications) {
+    effects = applyTemporaryCombatEffect(effects, {
+      sourceSkillId: application.skillId,
+      sourceHeroId: step.sourceActorId ?? "",
+      targetId: application.targetActorId,
+      targetSide: application.polarity === "buff" ? "hero" : "monster",
+      remainingRounds: application.durationRounds,
+      modifiers: [],
+      polarity: application.polarity,
+    });
+  }
+  // Temporary effects never outlive the encounter.
+  if (step.result) effects = [];
+  return {
+    round: step.round === null ? state.round : Math.max(state.round ?? step.round, step.round),
+    activeEffects: effects,
   };
 }
 
@@ -780,6 +855,7 @@ export function applyEncounterSceneStep(
     activeStep: step,
     result: step.result ?? state.result,
     rewards: [...state.rewards, ...step.rewards],
+    ...replayTemporaryEffects(state, step),
   };
 }
 
@@ -804,6 +880,7 @@ export function completeEncounterSceneState(
         : actor;
     }),
     result: timeline.outcome,
+    activeEffects: [],
     rewards: timeline.finalRewards.length > 0
       ? timeline.finalRewards.map((reward) => ({ ...reward }))
       : state.rewards,

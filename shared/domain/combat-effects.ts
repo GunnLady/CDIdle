@@ -125,10 +125,11 @@ export function getForcedTargetHeroIds(effects: TemporaryCombatEffect[]): string
     .sort((left, right) => left.localeCompare(right));
 }
 
-export function applyTemporaryCombatEffect(
-  effects: TemporaryCombatEffect[],
-  effect: TemporaryCombatEffect,
-): TemporaryCombatEffect[] {
+// Generic so presentation replays can carry extra fields through the same renewal rule.
+export function applyTemporaryCombatEffect<T extends TemporaryCombatEffect>(
+  effects: T[],
+  effect: T,
+): T[] {
   return [
     ...effects.filter((existing) => !(
       existing.sourceSkillId === effect.sourceSkillId
@@ -139,7 +140,7 @@ export function applyTemporaryCombatEffect(
   ];
 }
 
-export function advanceTemporaryCombatEffects(effects: TemporaryCombatEffect[]): TemporaryCombatEffect[] {
+export function advanceTemporaryCombatEffects<T extends TemporaryCombatEffect>(effects: T[]): T[] {
   return effects
     .map((effect) => ({ ...effect, remainingRounds: effect.remainingRounds - 1 }))
     .filter((effect) => effect.remainingRounds > 0);

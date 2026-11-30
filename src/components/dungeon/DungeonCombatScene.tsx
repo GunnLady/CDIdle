@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ENCOUNTER_VISUAL_KEYS } from "../../assets/encounterVisuals";
 import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualManifest";
@@ -10,6 +10,7 @@ import {
   DUNGEON_COMBAT_EFFECT_DURATION_MS,
   DUNGEON_COMBAT_EFFECT_LIMIT,
   DUNGEON_COMBAT_EFFECT_STAGGER_MS,
+  DUNGEON_COMBAT_STATUS_MARKER_LIMIT,
   getDungeonCombatEffectDurationMs,
   getDungeonCombatEffectPresentation,
   type DungeonCombatSceneActionEffectView,
@@ -198,10 +199,13 @@ function CombatActor(props: {
   } as SceneStyle;
   const health = actorHealthLabel({ ...actor, currentHp: displayedCurrentHp });
   const stateLabel = displayedState === "ko" ? "KO" : displayedState === "wounded" ? "Blessé" : "Prêt";
+  const statusSummary = actor.statusMarkers.length
+    ? `, effets : ${actor.statusMarkers.map((marker) => marker.label).join(", ")}`
+    : "";
 
   return (
     <li
-      aria-label={`${actor.name}, ${actor.role}, ${health}, ${stateLabel}`}
+      aria-label={`${actor.name}, ${actor.role}, ${health}, ${stateLabel}${statusSummary}`}
       className={styles.actor}
       data-active={actor.active}
       data-actor-id={actor.id}
@@ -237,6 +241,7 @@ function CombatActor(props: {
       </div>
       <div className={styles.actorMeta}>
         <span className={styles.actorName}>{actor.name}</span>
+        <StatusMarkers actorName={actor.name} markers={actor.statusMarkers} />
         <ResourceBar
           actorName={actor.name}
           current={actor.healthChanges ? displayedCurrentHp : actor.currentHp}
@@ -265,6 +270,47 @@ function CombatActor(props: {
         <CombatEffect key={effect.id} actorName={actor.name} effect={effect} />
       ))}
     </li>
+  );
+}
+
+/** Discreet buff/debuff markers with remaining rounds; hover or focus shows name, effect and duration. */
+function StatusMarkers({ actorName, markers }: {
+  actorName: string;
+  markers: DungeonCombatSceneActorView["statusMarkers"];
+}) {
+  const tooltipIdPrefix = useId();
+  if (markers.length === 0) return null;
+  const shown = markers.slice(0, DUNGEON_COMBAT_STATUS_MARKER_LIMIT);
+  const hidden = markers.slice(DUNGEON_COMBAT_STATUS_MARKER_LIMIT);
+  const hiddenLabel = hidden.map((marker) => marker.label).join(", ");
+  return (
+    <span className={styles.statusMarkers} role="list" aria-label={`Effets actifs sur ${actorName}`}
+      data-testid="dungeon-combat-status-markers">
+      {shown.map((marker, index) => {
+        const tooltipId = `${tooltipIdPrefix}-${index}`;
+        return (
+          <span key={marker.id} className={styles.statusMarker} role="listitem" data-polarity={marker.polarity}
+            aria-label={marker.label} aria-describedby={tooltipId} tabIndex={0}>
+            <span aria-hidden="true">{marker.polarity === "buff" ? "▲" : "▼"}</span>
+            <span className={styles.statusRounds} aria-hidden="true">{marker.remainingRounds}</span>
+            <span id={tooltipId} className={styles.statusTooltip} role="tooltip">
+              <strong>{marker.name}</strong>
+              <span>{marker.kindLabel}{marker.effectSummary ? ` · ${marker.effectSummary}` : ""}</span>
+              <span>{marker.roundsLabel}</span>
+            </span>
+          </span>
+        );
+      })}
+      {hidden.length > 0 && (
+        <span className={styles.statusMarker} role="listitem" data-polarity="more"
+          aria-label={hiddenLabel} tabIndex={0}>
+          +{hidden.length}
+          <span className={styles.statusTooltip} aria-hidden="true">
+            {hidden.map((marker) => <span key={marker.id}>{marker.label}</span>)}
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -528,7 +574,7 @@ export default function DungeonCombatScene({
             ))}
           </ul>
         </>}
-        {!kind && view.actionMode === "neutral" && (
+        {!kind && view.neutralNotice && (
           <p className={styles.neutralNotice} data-testid="dungeon-combat-neutral-action">
             Action avancée fidèle au journal.
           </p>

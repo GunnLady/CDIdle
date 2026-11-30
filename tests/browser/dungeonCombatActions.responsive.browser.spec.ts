@@ -208,3 +208,72 @@ for (const width of [1024, 1280, 1440]) {
     await expect(scene.getByTestId("dungeon-combat-effect")).toHaveCount(0);
   });
 }
+
+test("walks the CDI-114 status effects review through start, renewal and expiry", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(
+    "/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=1&scenario=1",
+  );
+  const controls = page.getByTestId("advanced-combat-scenario-controls");
+  const scene = page.getByTestId("dungeon-combat-scene");
+  const next = controls.getByRole("button", { name: "Suivante" });
+  const markers = () => scene.locator("[data-testid='dungeon-combat-status-markers'] [role='listitem']").evaluateAll((items) => items.map((item) => item.getAttribute("aria-label")));
+
+  await expect(page.getByTestId("advanced-combat-scenario-step")).toHaveText("Étape 1/9");
+  expect(await markers()).toEqual([]);
+  await next.click();
+  await expect.poll(markers).toEqual(["Posture défensive (bonus, 2 tours)"]);
+  await expect(scene.getByTestId("dungeon-combat-neutral-action")).toHaveCount(0);
+  const guardMarker = scene.getByRole("listitem", { name: "Posture défensive (bonus, 2 tours)", exact: true });
+  await expect(guardMarker).toHaveText(/▲2/);
+  await expect(guardMarker.getByRole("tooltip")).toBeHidden();
+  await guardMarker.hover();
+  await expect(guardMarker.getByRole("tooltip")).toBeVisible();
+  await expect(guardMarker.getByRole("tooltip")).toContainText("Bonus · +25% défense physique");
+  await expect(guardMarker.getByRole("tooltip")).toContainText("Encore 2 tours");
+  await page.mouse.move(0, 0);
+  await next.click();
+  await expect.poll(markers).toEqual(["Posture défensive (bonus, 2 tours)"]);
+  await next.click();
+  await expect.poll(markers).toEqual(["Posture défensive (bonus, 1 tour)", "Cri affaiblissant (malus, 2 tours)"]);
+  await next.click();
+  await expect.poll(async () => (await markers()).filter((label) => label?.startsWith("Chant inspirant"))).toHaveLength(4);
+  await next.click();
+  await expect.poll(async () => (await markers()).filter((label) => label?.startsWith("Posture défensive")))
+    .toEqual(["Posture défensive (bonus, 2 tours)"]);
+  await next.click();
+  await expect.poll(async () => (await markers()).every((label) => label?.endsWith("1 tour)"))).toBe(true);
+  await next.click();
+  await expect.poll(markers).toEqual([]);
+  await next.click();
+  await expect(page.getByTestId("advanced-combat-scenario-step")).toHaveText("Étape 9/9");
+  expect(await markers()).toEqual([]);
+});
+
+test("plays the CDI-114 server-resolved combat automatically, then step by step", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=server");
+  const scene = page.getByTestId("dungeon-combat-scene");
+  const autoControls = page.getByTestId("server-status-effects-controls");
+  const markers = scene.locator("[data-testid='dungeon-combat-status-markers'] [role='listitem']");
+
+  await expect(autoControls).toContainText("Combat produit par le résolveur serveur");
+  await expect.poll(async () => Number((await autoControls.textContent())?.match(/étape (\d+)\//)?.[1] ?? 0))
+    .toBeGreaterThan(1);
+
+  await autoControls.getByRole("button", { name: "Pas à pas" }).click();
+  const controls = page.getByTestId("advanced-combat-scenario-controls");
+  await expect(controls).toBeVisible();
+  await controls.getByRole("button", { name: "Précédente" }).click();
+  const nextEffect = controls.getByRole("button", { name: "Effet suivant" });
+  let sawMarker = false;
+  for (let jump = 0; jump < 6 && !sawMarker && await nextEffect.isEnabled(); jump += 1) {
+    await nextEffect.click();
+    sawMarker = await markers.count() > 0;
+  }
+  expect(sawMarker).toBe(true);
+  await expect(scene.getByTestId("dungeon-combat-neutral-action")).toHaveCount(0);
+
+  await controls.getByRole("button", { name: "Lecture auto" }).click();
+  await expect(autoControls).toBeVisible();
+});
