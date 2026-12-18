@@ -4,6 +4,7 @@ import {
   type EncounterSceneCursor,
   type EncounterSceneTimeline,
 } from "./encounterSceneProjection";
+import { getSpellEffect } from "./spellEffect";
 import { getDungeonCombatActionProfile } from "./dungeonCombatActionProfile";
 
 export { getEncounterPlaybackTranscript } from "./encounterSceneProjection";
@@ -65,7 +66,9 @@ export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline)
 export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
   return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
     const profile = getDungeonCombatActionProfile(step);
-    return profile === "melee" || profile === "status" ? 1200
+    // Status casts and CDI-124 spells last about 2 300 ms at the Normal scale.
+    if (profile === "status" || getSpellEffect(step)) return 2400;
+    return profile === "melee" ? 1200
       : profile === "projectile" || profile === "magic" || profile === "healing" ? 1800
       : ENCOUNTER_PLAYBACK_STEP_MS;
   })];

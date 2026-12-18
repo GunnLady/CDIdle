@@ -33,6 +33,7 @@ import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
+import { sacredNatureRecord } from "./sacredNatureRecord";
 import { supportRecipesRecord } from "./supportRecipesRecord";
 
 const harnessParams = new URLSearchParams(window.location.search);
@@ -85,6 +86,8 @@ const statusEffectsReview = harnessParams.get("status-effects") === "1";
 const serverStatusEffects = harnessParams.get("status-effects") === "server";
 // CDI-125 review of the status categories, played by the game reader.
 const supportRecipesReview = harnessParams.get("status-effects") === "support";
+// CDI-124 review of the sacred, natural and medical actions, played by the game reader.
+const sacredNatureReview = harnessParams.get("status-effects") === "sacred";
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -623,7 +626,8 @@ const statusEffectsScenarioLabels = [
 
 const serverStatusEffectsReview = serverStatusEffects
   ? createServerStatusEffectsReview()
-  : supportRecipesReview ? createReaderReview(supportRecipesRecord) : null;
+  : supportRecipesReview ? createReaderReview(supportRecipesRecord)
+  : sacredNatureReview ? createReaderReview(sacredNatureRecord) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -848,7 +852,11 @@ function createChallengeRecord(
 const SOLO_EFFECTS = [
   ["inspiring_song", "Puissance"], ["sacred_barrier", "Protection"], ["provocation", "Provocation"],
   ["weakening_shout", "Affaiblissement"], ["holy_mark", "Vulnérabilité"],
+  ["minor_heal", "Soin mineur"], ["wild_regrowth", "Repousse sauvage"], ["holy_smite", "Châtiment sacré"],
+  ["enemy.support", "Soin ennemi"], ["soothing_song", "Chant apaisant"],
 ] as const;
+const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord]
+  .map((record) => createEncounterSceneTimeline(record, historicalHeroNames));
 
 function SoloEffectReview() {
   const [skillId, setSkillId] = useState<string>(SOLO_EFFECTS[0][0]);
@@ -857,11 +865,12 @@ function SoloEffectReview() {
     const timer = window.setInterval(() => setLoop((value) => value + 1), 3200);
     return () => window.clearInterval(timer);
   }, [skillId]);
-  const timeline = createEncounterSceneTimeline(supportRecipesRecord, historicalHeroNames);
-  const step = timeline.steps.findIndex((candidate) => candidate.skillId === skillId);
+  const matches = (candidate: { type: string; skillId: string | null }) => (candidate.skillId ?? candidate.type) === skillId;
+  const timeline = SOLO_TIMELINES.find((candidate) => candidate.steps.some(matches)) ?? SOLO_TIMELINES[0];
+  const step = timeline.steps.findIndex(matches);
   const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: step + 1, complete: false }));
   return <main className="mx-auto w-full max-w-[1200px] p-6">
-    <nav aria-label="Effet à revoir" className="mb-3 flex gap-2 text-amber-100">
+    <nav aria-label="Effet à revoir" className="mb-3 flex flex-wrap gap-2 text-amber-100">
       {SOLO_EFFECTS.map(([id, label]) => <button
         key={id}
         aria-pressed={id === skillId}
@@ -874,7 +883,9 @@ function SoloEffectReview() {
       ...view,
       actionKey: `${view.actionKey}:solo-${loop}`,
       effects: [],
-      actors: view.actors.filter((actor) => actor.statusCast).slice(0, 1),
+      // A group song is one effect over the whole team; the others are judged on one target.
+      actors: skillId === "soothing_song" ? view.actors
+        : view.actors.filter((actor) => actor.statusCast || actor.spellCast).slice(0, 1),
     }} />
   </main>;
 }
@@ -1007,7 +1018,7 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
           <div className="flex gap-2">
             <button

@@ -61,11 +61,40 @@ montrent que leur bouclier de mana commun, qui s'assemble ou s'effondre.
 
 Un effet mixte prend la catégorie de son modificateur le plus fort. Les cibles
 réagissent 150 ms après le début du pas, le marqueur apparaît à 700 ms et le pas
-dure 1 200 ms en lecture. Le chant apaisant est un soin : ses réceptions sont
-regroupées en une action et utilisent l'effet de soin commun. Sans animation, ou
+dure 2 400 ms en lecture : à 1 200 ms, les effets étaient coupés à la moitié. Le chant apaisant est un soin : ses réceptions sont
+regroupées en une action (voir CDI-124). Sans animation, ou
 avec `prefers-reduced-motion`, seul le marqueur reste.
 
 Revue : `dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support`.
+
+## Soins et Châtiment sacré — CDI-124
+
+Règle commune à tout le combat : **la fonction donne le mouvement, l'origine la couleur et
+la matière, la puissance la taille.** Les compétences actuelles sont de bas niveau : leurs
+effets restent modestes pour laisser de la place aux suivantes.
+
+Les soins (`src/domain/spellEffect.ts`, `SpellCast`, `TeamSong`) amènent la lumière dans le
+corps. Un nouveau soin prend le rendu de base.
+
+| Soin | Rendu |
+|---|---|
+| `minor_heal`, `enemy.support` (même rendu allié et ennemi) | aura dorée : la lumière part du contour, se resserre et entre dans le corps |
+| `wild_regrowth` | lumière verte qui monte du niveau de PV avant le soin au niveau après, bord doux, pollen |
+| `soothing_song` | une portée discrète part du chanteur et passe derrière toute l'équipe debout ; chaque allié soigné reçoit l'aura en turquoise |
+
+**`holy_smite`** : la lumière se rassemble au-dessus de la cible, un trait fin frappe à
+430 ms, le corps s'éclaire un instant, puis un anneau au sol s'ouvre et se brise. Ce
+découpage (rassembler, frapper, dissiper) sert de base aux sorts d'attaque de CDI-122 et
+CDI-123. Multiplicateur 1,25, le plus faible des sorts d'attaque : ne pas l'agrandir.
+
+Références de rythme étudiées dans le Super Pixel Effects Gigapack (`spell_heal_001`,
+`directional_music_burst_001`/`002`, `round_light_burst_001`). Aucun de ses pixels n'est
+intégré pour ces effets : tout est dessiné en SVG.
+
+`sacred_barrier`, `barkskin`, `benediction`, `holy_mark` et `thorn_grasp` gardent le
+rendu de leur catégorie (CDI-125). Rien ne voyage.
+
+Revue : `status-effects=sacred` (combat) et `status-effects=solo` (un effet en boucle).
 
 ## Provenance et poids
 

@@ -39,19 +39,19 @@ test("maps projectile, magic, healing and enemy support onto their exact actors"
 
   const healing = await openAdvancedStep(page, 4);
   await expect(healing).toHaveAttribute("data-action-mode", "healing");
-  await expect(healing.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-kind", "healing");
-  await expect(healing.getByTestId("dungeon-combat-action-effect")).toHaveAttribute(
-    "data-target-actor-id",
-    /pugilist-history/,
-  );
+  await expect(healing.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
+  await expect(healing.locator("[data-spell-cast]")).toHaveCount(1);
+  await expect(healing.locator("[data-spell-cast='heal']")).toHaveAttribute("data-actor-id", /pugilist-history/);
+  // Without animations the numbers alone tell the heal.
+  await expect(healing.getByTestId("dungeon-combat-spell-cast")).toBeHidden();
   await expect(healing.getByLabel(/PV \+8 .* Ariane/)).toBeVisible();
   await expect(healing.getByLabel(/PM .*4 .* Abel/)).toBeVisible();
 
   const support = await openAdvancedStep(page, 5);
   await expect(support).toHaveAttribute("data-action-mode", "support");
-  await expect(support.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-kind", "support");
-  await expect(support.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-source-actor-id", /rat-c/);
-  await expect(support.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-target-actor-id", /rat-b/);
+  await expect(support.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
+  await expect(support.locator("[data-spell-cast]")).toHaveCount(1);
+  await expect(support.locator("[data-spell-cast='heal']")).toHaveAttribute("data-actor-id", /rat-b/);
 });
 
 test("preserves multi-hit order and advances an area action only on logged targets", async ({ page }) => {
@@ -316,4 +316,53 @@ test("plays every CDI-125 status category on its real targets", async ({ page })
     })).toBe(true);
   }
   expect(seen).toEqual(["power:4", "weakness:1", "weakness:1", "protection:1", "taunt:1", "vulnerability:1", "weakness:2"]);
+});
+
+test("lets every CDI-124 spell and status cast finish before the next action", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  // Each cast layer reports whether its own one-shot animations ended before it was removed.
+  await page.addInitScript(() => {
+    const casts: Array<{ name: string; animations: Animation[]; finished: boolean }> = [];
+    Object.assign(window, { casts });
+    const seen = new WeakSet<Element>();
+    const watch = () => {
+      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield']")
+        .forEach((node) => {
+          if (seen.has(node)) return;
+          seen.add(node);
+          const animations = node.getAnimations({ subtree: true });
+          const cast = { name: node.dataset.spellLayer ?? node.dataset.motion ?? "", animations, finished: false };
+          casts.push(cast);
+          void Promise.all(animations.map((animation) => animation.finished))
+            .then(() => { cast.finished = animations.length > 0; }, () => undefined);
+        });
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=sacred");
+  const read = () => page.evaluate(() => (window as unknown as { casts: Array<{ name: string; finished: boolean }> }).casts
+    .map((cast) => `${cast.name}:${cast.finished}`));
+  await expect.poll(read, { timeout: 45_000 }).toEqual([
+    "heal:true", "heal-nature:true", "smite:true", "heal:true", "form:true", "break:true", "form:true", "heal-nature:true", "smite:true",
+  ]);
+});
+
+test("sings the CDI-124 group heal as one staff over the whole team", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=solo");
+  await page.getByRole("button", { name: "Chant apaisant", exact: true }).click();
+  const song = page.getByTestId("dungeon-combat-team-song");
+  await expect(song).toHaveCount(1);
+  // Reads the drawn area and the team in the same frame: the review replays in a loop.
+  await expect.poll(() => page.evaluate(() => {
+    const svg = document.querySelector("[data-testid='dungeon-combat-team-song']");
+    const area = svg?.querySelector("mask");
+    if (!svg || !area) return false;
+    const left = svg.getBoundingClientRect().left + Number(area.getAttribute("x"));
+    const right = left + Number(area.getAttribute("width"));
+    const team = [...document.querySelectorAll("[data-actor-id][data-team='heroes']")].map((actor) => actor.getBoundingClientRect());
+    return team.length > 2 && team.every((box) => box.left >= left && box.right <= right);
+  })).toBe(true);
 });

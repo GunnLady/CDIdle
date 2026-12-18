@@ -1,0 +1,148 @@
+/* CDI-124 spells: function sets the movement, origin the colour, strength the
+   size. These are early skills: they stay modest. --at is the moment of each
+   piece, as a share of the cast; health changes at 430 ms, 40 % of the cast. */
+.layer {
+  --spell-time: calc(1075ms * var(--timing-scale, 1));
+  --impact: calc(430ms * var(--timing-scale, 1));
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Blended with the sprite: colour without hiding its shading. */
+.glow { mix-blend-mode: overlay; }
+
+/* One family, one colour per origin. */
+.layer { --life-light: #fffbe2; --life: #ffd977; --life-deep: #e09a35; }
+.layer[data-spell-layer="heal-nature"] { --life-light: #f2ffcf; --life: #a4dd62; --life-deep: #3f9448; }
+.layer[data-spell-layer="heal-song"] { --life-light: #e2fffa; --life: #7fe3d4; --life-deep: #2f97a3; }
+
+/* Aura: each outline lights up as the previous one goes out, so that the light
+   travels from the outside to the inside. */
+.flood { flood-color: var(--life); }
+.light {
+  opacity: 0;
+  animation: light-pass calc(var(--spell-time) * var(--span)) ease-in-out calc(var(--spell-time) * var(--at));
+}
+.settle { fill: var(--life); opacity: 0; animation: light-settle calc(var(--spell-time) * 0.6) calc(var(--spell-time) * 0.36); }
+
+/* Regrowth: soft surface, no hard edge on the body. */
+.lifeNone { stop-color: var(--life); stop-opacity: 0; }
+.lifeTop { stop-color: var(--life); stop-opacity: 0.16; }
+.lifeLow { stop-color: var(--life-deep); stop-opacity: 0; }
+.glow .lifeTop { stop-color: var(--life); stop-opacity: 0.6; }
+.glow .lifeLow { stop-opacity: 0.25; }
+.level { animation: life-rise var(--spell-time) both; }
+
+.mote {
+  fill: var(--life-light);
+  stroke: var(--life);
+  stroke-width: 0.25;
+  opacity: 0;
+  animation: mote-rise calc(var(--spell-time) * 0.4) ease-out calc(var(--spell-time) * var(--at)) forwards;
+}
+
+/* Holy smite */
+.gather { fill: #ffe7a0; animation: gather-in var(--impact) both; }
+.gatherCore { fill: #fffdf2; stroke: #ffcf66; stroke-width: 0.4; animation: gather-core var(--impact) both; }
+
+.shaft, .strand {
+  fill: #fffbe6;
+  stroke: #ffc04d;
+  stroke-width: 0.5;
+  opacity: 0;
+  transform-origin: 0 0;
+  animation: shaft-strike calc(var(--spell-time) * 0.28) calc(var(--impact) - var(--spell-time) * 0.05);
+}
+.strand { animation-duration: calc(var(--spell-time) * 0.36); }
+
+.flash { fill: #fff0b8; opacity: 0; animation: flash-out calc(var(--spell-time) * 0.42) ease-out var(--impact); }
+
+.ring {
+  fill: none;
+  stroke: #fff0b8;
+  stroke-width: 1.5;
+  opacity: 0;
+  vector-effect: non-scaling-stroke;
+  animation: ring-open calc(var(--spell-time) * 0.46) cubic-bezier(0.1, 0.75, 0.3, 1) calc(var(--spell-time) * var(--at));
+}
+
+/* Soothing song: one quiet staff for the whole team, behind the
+   characters (their layers start at 10). */
+.song { z-index: 5; }
+.songReveal { animation: song-reveal calc(var(--spell-time) * 0.5) cubic-bezier(0.3, 0, 0.3, 1) calc(var(--spell-time) * 0.04) both; }
+.songFlow { animation: song-flow var(--spell-time) linear both; }
+.songFade { animation: song-fade var(--spell-time) both; }
+.staffLine { fill: none; stroke: var(--life); stroke-width: 1; opacity: 0.5; }
+.note {
+  fill: var(--life-light);
+  stroke: #17616c;
+  stroke-width: 0.9;
+  paint-order: stroke;
+  opacity: 0;
+  animation: note-sing calc(var(--spell-time) * 0.56) calc(var(--spell-time) * var(--at)) both;
+}
+
+@keyframes light-pass { 50% { opacity: var(--strength); } }
+@keyframes light-settle { 30% { opacity: 0.85; } 55% { opacity: 0.6; } }
+@keyframes flash-out { 0% { opacity: 1; } 35% { opacity: 0.8; } 100% { opacity: 0; } }
+
+/* Opens whole, then keeps only fragments that get shorter. */
+@keyframes ring-open {
+  0% { opacity: 1; transform: scale(0.15); stroke-dasharray: 0.1 0; }
+  45% { opacity: 1; transform: scale(0.9); stroke-dasharray: 0.1 0; }
+  46% { stroke-dasharray: 0.09 0.01; }
+  100% { opacity: 0.5; transform: none; stroke-dasharray: 0 0.1; }
+}
+
+@keyframes song-reveal { from { transform: scaleX(0); } }
+@keyframes song-flow { to { transform: translateX(var(--period)); } }
+@keyframes song-fade { 0%, 66% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes note-sing {
+  0% { opacity: 0; transform: translateY(5px) scale(0.3); }
+  25%, 62% { opacity: 0.85; transform: none; }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.75); }
+}
+
+@keyframes life-rise {
+  0% { opacity: 0; transform: translateY(0); animation-timing-function: cubic-bezier(0.3, 0.4, 0.4, 1); }
+  18% { opacity: 1; }
+  34% { transform: translateY(var(--from)); animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+  68% { opacity: 1; transform: translateY(var(--to)); }
+  100% { opacity: 0; transform: translateY(var(--to)); }
+}
+
+@keyframes mote-rise {
+  0% { opacity: 0; transform: scale(0.2); }
+  25% { opacity: 1; }
+  65% { opacity: 1; transform: translate(calc(var(--side) * 2px), -12px); }
+  100% { opacity: 0; transform: translate(calc(var(--side) * -1px), -20px) scale(0.3); }
+}
+
+@keyframes gather-in {
+  0% { opacity: 0; transform: rotate(-150deg) scale(1.5); }
+  35% { opacity: 1; }
+  88% { opacity: 1; transform: rotate(20deg) scale(0.45); }
+  100% { opacity: 0; transform: rotate(60deg) scale(0.1); }
+}
+
+@keyframes gather-core {
+  0%, 25% { opacity: 0; transform: scale(0); }
+  90% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+/* Strikes in an instant, then wears away from the sides. */
+@keyframes shaft-strike {
+  0% { opacity: 1; transform: scaleY(0); }
+  18%, 45% { opacity: 1; transform: none; }
+  100% { opacity: 0.9; transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { display: none; }
+}

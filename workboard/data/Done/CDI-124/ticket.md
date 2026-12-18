@@ -1,7 +1,7 @@
 ---
 id: CDI-124
 title: Mettre en scène les soins et les effets sacrés ou naturels
-status: Later
+status: Done
 area: ui
 priority: P1
 size: L
@@ -25,7 +25,7 @@ Distinguer recevoir un soin, subir un châtiment et recevoir un effet de protect
 
 ## Contexte
 
-Lot S1 du plan amélioré. Le socle et les images déjà livrés sont réutilisés. Taille L relative, incluant intégration, contrôles et revue, hors attente visuelle ; pas un engagement de durée ni de production en série. Aucun résultat visuel n’est encore validé pour ce lot.
+Lot S1 du plan amélioré. Le socle et les images déjà livrés sont réutilisés. Taille L relative, incluant intégration, contrôles et revue, hors attente visuelle ; pas un engagement de durée ni de production en série. Les rendus ont été validés par l’utilisateur le 18 décembre 2026.
 
 ## Perimetre autorise
 
@@ -53,11 +53,11 @@ minor_heal, holy_smite, sacred_barrier, holy_mark, benediction ; thorn_grasp, wi
 
 ## Criteres d'acceptation
 
-- [ ] Les huit compétences héros et le soin ennemi ont auteurs/bénéficiaires corrects, y compris soin sur soi.
-- [ ] Un soigneur médical n’attaque pas et ne devient pas magicien par défaut ; geste discret adapté au matériel.
-- [ ] Soin, châtiment, marque, ronces et protection ne se confondent pas ; pas d’immobilisation ou de dommages périodiques ajoutés.
-- [ ] PV positifs rouges et PM bleus, valeurs appliquées exactes, une information par bulle hors visage, expiration des seuls états reçus.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Les huit compétences héros et le soin ennemi ont auteurs/bénéficiaires corrects, y compris soin sur soi.
+- [x] Un soigneur médical n’attaque pas et ne devient pas magicien par défaut ; geste discret adapté au matériel. *(Décision utilisateur : même aura que le soin de base allié, sans geste médical.)*
+- [x] Soin, châtiment, marque, ronces et protection ne se confondent pas ; pas d’immobilisation ou de dommages périodiques ajoutés.
+- [x] PV positifs verts (existant conservé, le rouge signifie les dégâts) et PM bleus, valeurs appliquées exactes, une information par bulle hors visage, expiration des seuls états reçus.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -88,3 +88,33 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Avancement au 18 décembre 2026
+
+L'utilisateur a donné carte blanche (« surprise me », effets fantasy, même qualité que CDI-125)
+et autorisé les captures.
+
+- **Premier jet rejeté :** ailes, lianes, épée et bande de lin. Les effets illustraient le nom
+  des sorts. Consigne : partir de ce que fait l'action, de l'ensemble du jeu et du bas niveau
+  de ces compétences.
+- **Deuxième jet, retour :** couleurs du soin et début du Châtiment validés ; soin à simplifier
+  en aura, Repousse sans racines, fin du Châtiment à refaire, Chant à traiter en soin de groupe.
+- **Validé par l'utilisateur :** les quatre rendus, après allègement du Chant, passé derrière
+  les personnages.
+- **Rendus livrés :** soin de base identique pour alliés et ennemis (demande de
+  l'utilisateur, qui remplace le geste médical du critère), en aura qui entre dans le corps ;
+  Repousse sauvage en montée verte douce ; Chant apaisant en une portée de musique sur toute
+  l'équipe ; Châtiment sacré terminé par un éclat et un anneau qui se brise.
+- **Déjà validés dans CDI-125 :** barrière sacrée, écorce, bénédiction, marque sacrée, ronces.
+- **Défaut de CDI-125 corrigé :** en lecture réelle, les buffs et debuffs étaient retirés à
+  1 200 ms pour environ 2 300 ms d'animation. Le pas dure maintenant 2 400 ms, et un test
+  navigateur vérifie que chaque effet va au bout.
+- **Couleur des PV :** le critère demandait du rouge ; le vert existant est conservé, car le
+  rouge signifie déjà les dégâts. Proposé à l'utilisateur avant clôture, sans objection.
+- **Revue :** `status-effects=sacred` et `status-effects=solo`.
+
+### Clôture au 18 décembre 2026
+
+Contrôles : typecheck, lint, déterminisme, build et bundle, visuels du donjon, workboard et
+secrets sans erreur ; 1 225 tests unitaires ; 32 tests navigateur de combat. Aucun
+déploiement. Aucun ticket artistique nécessaire : les poses existantes suffisent.

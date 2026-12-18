@@ -183,7 +183,10 @@ describe("CDI-125 support recipes", () => {
   });
 
   it("sings soothing song to the healed allies only", () => {
-    expect(reached(8).map(({ kind, target }) => [kind, target])).toEqual([["healing", "hero-a"], ["healing", "hero-d"]]);
+    // CDI-124: the song heals in place, nothing travels.
+    expect(reached(8)).toEqual([]);
+    expect(viewAt(8).actors.filter((actor) => actor.spellCast).map((actor) => [actor.spellCast?.effect, sourceById.get(actor.id)]))
+      .toEqual([["heal-song", "hero-a"], ["heal-song", "hero-d"]]);
   });
 
   it("delays a new marker until its effect lands", () => {
@@ -193,11 +196,11 @@ describe("CDI-125 support recipes", () => {
     expect(earlier?.appearDelayMs).toBeUndefined();
   });
 
-  it("keeps one playback step per action and gives travelling healing the travel window", () => {
+  it("keeps one playback step per action and lets every status cast finish", () => {
     const intervals = getEncounterPlaybackIntervals(timeline);
     expect(intervals).toHaveLength(timeline.steps.length + 1);
     const at = (sequence: number) => intervals[timeline.steps.findIndex((step) => step.sequence === sequence) + 1];
-    expect([at(1), at(4), at(5), at(7), at(8)]).toEqual([1200, 1200, 1200, 1200, 1800]);
+    expect([at(1), at(4), at(5), at(7), at(8)]).toEqual([2400, 2400, 2400, 2400, 2400]);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   skillStatusEffectCategory,
   type StatusEffectCategory,
 } from "./statusEffectCategory";
+import { createSpellCastView, getSpellEffect, type SpellCastView } from "./spellEffect";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import {
   DUNGEON_SCENE_ENEMY_LIMIT,
@@ -146,6 +147,8 @@ export interface DungeonCombatSceneActorView {
   metaOffsetYPercent: number;
   statusMarkers: DungeonCombatStatusMarkerView[];
   statusCast?: DungeonCombatStatusCastView;
+  /** CDI-124 spell drawn on this recorded target. */
+  spellCast?: SpellCastView;
   standard: DungeonSceneSlot;
   zoomed: DungeonSceneSlot;
 }
@@ -558,6 +561,7 @@ export function createDungeonCombatSceneView(
   const visibleImpacts = step
     ? step.impacts.filter((impact) => selectedIds.has(impact.targetActorId))
     : [];
+  const spell = getSpellEffect(step);
   const contact = mode === "melee" ? getDungeonContactProfile(step, activeActor) : null;
   const contactImpacts = visibleImpacts.filter((impact) => impact.kind === "damage"
     || impact.kind === "defeat" || impact.kind === "dodge");
@@ -638,6 +642,7 @@ export function createDungeonCombatSceneView(
       metaOffsetYPercent: actor.contentKey ? actorMetaOffsetsYPercent[actor.contentKey] ?? 0 : 0,
       statusMarkers: statusMarkers(actor, scene.activeEffects, step, mode),
       ...statusCastFor(actor, step),
+      spellCast: createSpellCastView(spell, impactsByActorId.get(actor.id) ?? []),
       standard,
       zoomed,
     }];
@@ -653,7 +658,8 @@ export function createDungeonCombatSceneView(
     delayMs: 0,
   }] : [];
   const actionEffects: DungeonCombatSceneActionEffectView[] = [];
-  const travelKind = actionEffectKind(mode);
+  // Spells with their own rendering appear on the target: nothing travels.
+  const travelKind = spell ? null : actionEffectKind(mode);
   let visualEffectCount = effects.length;
   for (const impact of visibleImpacts) {
     const target = actorsById.get(impact.targetActorId);

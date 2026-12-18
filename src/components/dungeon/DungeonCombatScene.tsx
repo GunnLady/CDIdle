@@ -18,9 +18,13 @@ import {
   type DungeonCombatSceneEffectView,
   type DungeonCombatSceneView,
 } from "../../domain/dungeonCombatScene";
+import type { SpellCastView } from "../../domain/spellEffect";
 import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
+import { SpellCast } from "./SpellCast";
+import { TeamSong } from "./TeamSong";
+import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import styles from "./DungeonCombatScene.module.css";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -96,8 +100,8 @@ function VisualAsset({ className, testId, visualKey, cast }: {
   className: string;
   testId?: string;
   visualKey: string;
-  /** Status cast drawn on the sprite itself: light in the silhouette and a projected ghost, replayed per action. */
-  cast?: { category: StatusEffectCategory; actionKey: string };
+  /** Cast drawn on the sprite itself, replayed per action: status category or CDI-124 spell. */
+  cast?: { category?: StatusEffectCategory; spell?: SpellCastView; actionKey: string };
 }) {
   const visual = useEncounterVisualAsset(visualKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -150,7 +154,12 @@ function VisualAsset({ className, testId, visualKey, cast }: {
       {castReady && shield && (
         <ManaShield key={castReady.actionKey} motion={shield} spriteLoaded={ratio !== null} />
       )}
-      {url && castReady && !shield && (
+      {castReady?.spell && (
+        <Fragment key={castReady.actionKey}>
+          <SpellCast cast={castReady.spell} spriteLoaded={ratio !== null} spriteUrl={url ?? ""} />
+        </Fragment>
+      )}
+      {url && castReady?.category && !shield && (
         <Fragment key={castReady.actionKey}>
           {heatLayer}
           <div aria-hidden="true" className={styles.castProjection} data-testid="dungeon-combat-cast-projection">
@@ -246,6 +255,7 @@ function CombatActor(props: {
       data-actor-id={actor.id}
       data-state={displayedState}
       data-status-cast={actor.statusCast?.category}
+      data-spell-cast={actor.spellCast?.effect}
       data-team={actor.team}
       data-visual-pose={actor.visualPose ?? undefined}
       data-testid="dungeon-combat-actor"
@@ -271,7 +281,8 @@ function CombatActor(props: {
               className={styles.visualShell}
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
-              cast={actor.statusCast ? { category: actor.statusCast.category, actionKey: props.actionKey } : undefined}
+              cast={actor.statusCast || actor.spellCast
+                ? { category: actor.statusCast?.category, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
             />)}
           </div>
         </div>
@@ -377,55 +388,15 @@ function CastSparks({ timingScale }: { timingScale: number }) {
   );
 }
 
-interface BodyBox { left: number; top: number; width: number; height: number }
-
-/** Visible part of the sprite, in % of the actor box: small creatures fill only part of it. */
-function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
-  const shell = image?.parentElement;
-  if (!image?.naturalHeight || !shell?.offsetHeight || typeof CanvasRenderingContext2D === "undefined") return null;
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
-  context.drawImage(image, 0, 0, size, size);
-  const pixels = context.getImageData(0, 0, size, size).data;
-  let [minX, minY, maxX, maxY] = [size, size, -1, -1];
-  for (let index = 0; index < size * size; index += 1) {
-    if (pixels[index * 4 + 3] < 60) continue;
-    minX = Math.min(minX, index % size);
-    maxX = Math.max(maxX, (index % size) + 1);
-    minY = Math.min(minY, Math.floor(index / size));
-    maxY = Math.max(maxY, Math.floor(index / size) + 1);
-  }
-  if (maxX < 0) return null;
-  // The sprite is drawn bottom-centred in its box, "contain" or height-fitted.
-  const ratio = image.naturalWidth / image.naturalHeight;
-  const drawnHeight = Math.min(image.offsetHeight, image.offsetWidth / ratio);
-  const drawnWidth = drawnHeight * ratio;
-  const shift = new DOMMatrix(getComputedStyle(image).transform);
-  const x = image.offsetLeft + shift.e + (image.offsetWidth - drawnWidth) / 2;
-  const y = image.offsetTop + shift.f + image.offsetHeight - drawnHeight;
-  return {
-    left: ((x + (minX / size) * drawnWidth) / shell.offsetWidth) * 100,
-    top: ((y + (minY / size) * drawnHeight) / shell.offsetHeight) * 100,
-    width: (((maxX - minX) / size) * drawnWidth / shell.offsetWidth) * 100,
-    height: (((maxY - minY) / size) * drawnHeight / shell.offsetHeight) * 100,
-  };
-}
-
-/** Actor box ratio used by the shield geometry (width 100 units, height 130). */
-const SHIELD_UNITS = { width: 100, height: 130 } as const;
 /** Reference cell radius; large bodies get larger cells, not more of them. */
 const SHIELD_CELL = 8;
 
 /** Honeycomb shell around the body: one cell per hexagon whose centre lies in the ellipse, and its cracks. */
 function manaShieldGeometry(body: BodyBox) {
   const cx = body.left + body.width / 2;
-  const cy = ((body.top + body.height / 2) / 100) * SHIELD_UNITS.height;
+  const cy = ((body.top + body.height / 2) / 100) * BODY_UNITS.height;
   const rx = body.width / 2 + 5;
-  const ry = ((body.height / 2) / 100) * SHIELD_UNITS.height + 7;
+  const ry = ((body.height / 2) / 100) * BODY_UNITS.height + 7;
   const scale = Math.max(0.9, Math.sqrt(rx * ry) / 42);
   const stepX = SHIELD_CELL * scale * Math.sqrt(3);
   const stepY = SHIELD_CELL * scale * 1.5;
@@ -482,16 +453,12 @@ const SLIVERS = [[0, 1, 2], [2, 3, 4], [4, 5, 0]].map((corners) => (
  */
 function ManaShield({ motion, spriteLoaded }: { motion: "form" | "break"; spriteLoaded: boolean; key?: string }) {
   const anchor = useRef<SVGSVGElement>(null);
-  const [body, setBody] = useState<BodyBox>({ left: 12, top: 4, width: 76, height: 94 });
-  useLayoutEffect(() => {
-    const measured = measureVisibleBody(anchor.current?.parentElement?.querySelector("img"));
-    if (measured) setBody(measured);
-  }, [spriteLoaded]);
+  const body = useVisibleBody(anchor, spriteLoaded);
   const { cells, cracks, scale } = manaShieldGeometry(body);
   return (
     <svg ref={anchor} aria-hidden="true" className={styles.manaShield} data-motion={motion}
       data-testid="dungeon-combat-mana-shield" preserveAspectRatio="none"
-      viewBox={`0 0 ${SHIELD_UNITS.width} ${SHIELD_UNITS.height}`}>
+      viewBox={`0 0 ${BODY_UNITS.width} ${BODY_UNITS.height}`}>
       {cells.map((cell, index) => (
         <g key={index} transform={`translate(${cell.x.toFixed(2)} ${cell.y.toFixed(2)}) scale(${scale.toFixed(2)})`} style={{
           "--cell-rim": (0.06 + 0.4 * cell.rim ** 3).toFixed(2),
@@ -830,6 +797,9 @@ export default function DungeonCombatScene({
             effects={labelEffects.filter((effect) => effect.targetActorId === actor.id)}
           />)}
         </ol>
+        {view.actors.some((actor) => actor.spellCast?.effect === "heal-song") && (
+          <TeamSong key={`${view.actionKey}:song`} />
+        )}
         {actionEffects.length > 0 && (
           <svg
             aria-hidden="true"

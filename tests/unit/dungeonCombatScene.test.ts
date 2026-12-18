@@ -708,11 +708,10 @@ describe("dungeon combat scene presentation", () => {
     }));
 
     expect(healing.actionMode).toBe("healing");
-    expect(healing.actionEffects[0]).toMatchObject({
-      kind: "healing",
-      sourceActorId: "hero-3",
-      targetActorId: "hero-1",
-    });
+    // CDI-124: the spell appears on its target, nothing travels.
+    expect(healing.actionEffects).toEqual([]);
+    expect(healing.actors.filter((actor) => actor.spellCast).map((actor) => [actor.id, actor.spellCast?.effect]))
+      .toEqual([["hero-1", "heal"]]);
     expect(healing.effects).toEqual([
       expect.objectContaining({ targetActorId: "hero-3", kind: "skill", delayMs: 0 }),
       expect.objectContaining({ targetActorId: "hero-1", kind: "recovery-health", label: "PV +6 \u00b7 16/20" }),
@@ -724,7 +723,9 @@ describe("dungeon combat scene presentation", () => {
     expect(healing.actors.find((actor) => actor.id === "hero-3")?.manaDelayMs).toBe(0);
     expect(support.actionMode).toBe("support");
     expect(support.actors.find((actor) => actor.id === "enemy-2")?.motion).toBe("cast");
-    expect(support.actionEffects[0]).toMatchObject({ kind: "support", targetActorId: "enemy-1" });
+    expect(support.actionEffects).toEqual([]);
+    expect(support.actors.filter((actor) => actor.spellCast).map((actor) => [actor.id, actor.spellCast?.effect]))
+      .toEqual([["enemy-1", "heal"]]);
   });
 
   it("preserves five ordered impacts, criticals and the lethal target", () => {
