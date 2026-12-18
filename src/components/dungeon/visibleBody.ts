@@ -1,11 +1,15 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
 interface Box { left: number; top: number; width: number; height: number }
-/** `sprite` is the whole drawn image around the visible part. */
-export interface BodyBox extends Box { sprite: Box }
+interface Point { x: number; y: number }
+/**
+ * `sprite` is the whole drawn image around the visible part. `tips` are the
+ * highest visible points of its left and right edges: a raised staff or hand.
+ */
+export interface BodyBox extends Box { sprite: Box; tips?: { left: Point; right: Point } }
 
 /** Visible part of the sprite, in % of the actor box: small creatures fill only part of it. */
-function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
+export function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
   const shell = image?.parentElement;
   if (!image?.naturalHeight || !shell?.offsetHeight || typeof CanvasRenderingContext2D === "undefined") return null;
   const size = 64;
@@ -25,6 +29,14 @@ function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox
     maxY = Math.max(maxY, Math.floor(index / size) + 1);
   }
   if (maxX < 0) return null;
+  const tip = (from: number, to: number) => {
+    for (let index = minY * size; index < maxY * size; index += 1) {
+      const column = index % size;
+      if (column >= from && column < to && pixels[index * 4 + 3] >= 60) return { x: column + 0.5, y: Math.floor(index / size) + 0.5 };
+    }
+    return { x: (from + to) / 2, y: (minY + maxY) / 2 };
+  };
+  const edge = Math.max(2, Math.round((maxX - minX) * 0.16));
   // The sprite is drawn bottom-centred in its box, "contain" or height-fitted.
   const ratio = image.naturalWidth / image.naturalHeight;
   const drawnHeight = Math.min(image.offsetHeight, image.offsetWidth / ratio);
@@ -32,7 +44,12 @@ function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox
   const shift = new DOMMatrix(getComputedStyle(image).transform);
   const x = image.offsetLeft + shift.e + (image.offsetWidth - drawnWidth) / 2;
   const y = image.offsetTop + shift.f + image.offsetHeight - drawnHeight;
+  const place = (point: Point) => ({
+    x: ((x + (point.x / size) * drawnWidth) / shell.offsetWidth) * 100,
+    y: ((y + (point.y / size) * drawnHeight) / shell.offsetHeight) * 100,
+  });
   return {
+    tips: { left: place(tip(minX, minX + edge)), right: place(tip(maxX - edge, maxX)) },
     left: ((x + (minX / size) * drawnWidth) / shell.offsetWidth) * 100,
     top: ((y + (minY / size) * drawnHeight) / shell.offsetHeight) * 100,
     width: (((maxX - minX) / size) * drawnWidth / shell.offsetWidth) * 100,

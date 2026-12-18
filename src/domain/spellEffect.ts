@@ -5,7 +5,8 @@ import type { EncounterSceneImpact, EncounterSceneStep } from "./encounterSceneP
  * origin the colour and matter, its strength the size. Every heal brings light
  * into the body; heroes and enemies share the basic one.
  */
-export type SpellEffect = "heal" | "heal-nature" | "heal-song" | "smite";
+export type ElementalEffect = "fire" | "ice" | "lightning";
+export type SpellEffect = "heal" | "heal-nature" | "heal-song" | "smite" | ElementalEffect;
 
 /** Cast on one recorded target; heals carry the real health share before and after. */
 export interface SpellCastView {
@@ -20,13 +21,26 @@ const HEAL_MATTERS: Readonly<Record<string, SpellEffect>> = {
   soothing_song: "heal-song",
 };
 
+const ATTACK_SPELLS: Readonly<Record<string, SpellEffect>> = {
+  holy_smite: "smite",
+  fire_bolt: "fire",
+  ice_shard: "ice",
+  lightning_bolt: "lightning",
+};
+
+/** Attack spells that leave the caster's hand; holy smite comes from above. */
+export function isElementalEffect(effect: SpellEffect | undefined): effect is ElementalEffect {
+  return effect === "fire" || effect === "ice" || effect === "lightning";
+}
+
 export function getSpellEffect(step: Pick<EncounterSceneStep, "type" | "skillId"> | null): SpellEffect | null {
   if (!step) return null;
   if (step.type === "enemy.support") return "heal";
   if (step.type === "hero.skill.heal") {
     return step.skillId && Object.hasOwn(HEAL_MATTERS, step.skillId) ? HEAL_MATTERS[step.skillId] : "heal";
   }
-  return step.type === "hero.skill.damage" && step.skillId === "holy_smite" ? "smite" : null;
+  return step.type === "hero.skill.damage" && step.skillId && Object.hasOwn(ATTACK_SPELLS, step.skillId)
+    ? ATTACK_SPELLS[step.skillId] : null;
 }
 
 export function createSpellCastView(

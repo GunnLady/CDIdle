@@ -21,6 +21,10 @@
 .layer[data-spell-layer="heal-nature"] { --life-light: #f2ffcf; --life: #a4dd62; --life-deep: #3f9448; }
 .layer[data-spell-layer="heal-song"] { --life-light: #e2fffa; --life: #7fe3d4; --life-deep: #2f97a3; }
 
+.layer[data-spell-layer="fire"] { --life-light: #ffd27a; --life: #ff8a2e; --life-deep: #d8401a; }
+.layer[data-spell-layer="ice"] { --life-light: #d8f5ff; --life: #8ed8f7; --life-deep: #3f94cf; }
+.layer[data-spell-layer="lightning"] { --life-light: #efeaff; --life: #b9a6ff; --life-deep: #6b4be0; }
+
 /* Aura: each outline lights up as the previous one goes out, so that the light
    travels from the outside to the inside. */
 .flood { flood-color: var(--life); }
@@ -60,7 +64,7 @@
 }
 .strand { animation-duration: calc(var(--spell-time) * 0.36); }
 
-.flash { fill: #fff0b8; opacity: 0; animation: flash-out calc(var(--spell-time) * 0.42) ease-out var(--impact); }
+.flash { fill: var(--life-light); opacity: 0; animation: flash-out calc(var(--spell-time) * 0.42) ease-out var(--impact); }
 
 .ring {
   fill: none;

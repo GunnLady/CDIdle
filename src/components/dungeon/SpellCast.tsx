@@ -1,5 +1,5 @@
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
-import type { SpellCastView } from "../../domain/spellEffect";
+import { isElementalEffect, type SpellCastView } from "../../domain/spellEffect";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import styles from "./SpellCast.module.css";
 
@@ -136,6 +136,12 @@ function smite(body: Body, id: string, spriteUrl: string, glow: boolean): ReactN
   );
 }
 
+/** Body struck by an elemental spell: lit in the colour of the element; SpellBolt draws the rest. */
+function struck(body: Body, id: string, spriteUrl: string, glow: boolean): ReactNode {
+  if (glow) return <>{bodyMask(body, id, spriteUrl)}{bodyLight(body, id, styles.flash)}</>;
+  return <OutlineLight id={id} body={body} spriteUrl={spriteUrl} reach={1} start={0.4} span={0.36} strength={0.8} />;
+}
+
 /** Drawing over the target's sprite, fitted to its visible body. */
 export function SpellCast({ cast, spriteLoaded, spriteUrl }: {
   cast: SpellCastView; spriteLoaded: boolean; spriteUrl: string; key?: string;
@@ -146,6 +152,7 @@ export function SpellCast({ cast, spriteLoaded, spriteUrl }: {
   const viewBox = `0 0 ${BODY_UNITS.width} ${BODY_UNITS.height}`;
   const draw = (layerId: string, glow: boolean) => (
     cast.effect === "smite" ? smite(body, layerId, spriteUrl, glow)
+      : isElementalEffect(cast.effect) ? struck(body, layerId, spriteUrl, glow)
       : cast.effect === "heal-nature" ? regrowth(body, cast, layerId, spriteUrl, glow)
         : aura(body, layerId, spriteUrl, glow)
   );

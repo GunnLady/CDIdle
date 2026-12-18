@@ -33,6 +33,7 @@ import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
+import { elementalRecord } from "./elementalRecord";
 import { sacredNatureRecord } from "./sacredNatureRecord";
 import { supportRecipesRecord } from "./supportRecipesRecord";
 
@@ -88,6 +89,8 @@ const serverStatusEffects = harnessParams.get("status-effects") === "server";
 const supportRecipesReview = harnessParams.get("status-effects") === "support";
 // CDI-124 review of the sacred, natural and medical actions, played by the game reader.
 const sacredNatureReview = harnessParams.get("status-effects") === "sacred";
+/** CDI-122: fire, ice and lightning. */
+const elementalReview = harnessParams.get("status-effects") === "elements";
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -480,14 +483,14 @@ const advancedCombatRecord = {
       heroName: "Milo",
       monsterId: "rat-b",
       monsterName: "Rat galeux",
-      skillId: "fire_bolt",
-      skillName: "Trait de feu",
-      damageType: "fire",
+      skillId: "water_lance",
+      skillName: "Lance d’eau",
+      damageType: "water",
       damage: 10,
       enemyHp: 40,
       enemyMaxHp: 50,
       sourceMana: [12, 6, 12],
-      message: "Milo projette un trait de feu.",
+      message: "Milo projette une lance d’eau.",
     },
     {
       sequence: 3,
@@ -627,7 +630,8 @@ const statusEffectsScenarioLabels = [
 const serverStatusEffectsReview = serverStatusEffects
   ? createServerStatusEffectsReview()
   : supportRecipesReview ? createReaderReview(supportRecipesRecord)
-  : sacredNatureReview ? createReaderReview(sacredNatureRecord) : null;
+  : sacredNatureReview ? createReaderReview(sacredNatureRecord)
+  : elementalReview ? createReaderReview(elementalRecord) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -854,8 +858,9 @@ const SOLO_EFFECTS = [
   ["weakening_shout", "Affaiblissement"], ["holy_mark", "Vulnérabilité"],
   ["minor_heal", "Soin mineur"], ["wild_regrowth", "Repousse sauvage"], ["holy_smite", "Châtiment sacré"],
   ["enemy.support", "Soin ennemi"], ["soothing_song", "Chant apaisant"],
+  ["fire_bolt", "Trait de feu"], ["ice_shard", "Éclat de glace"], ["lightning_bolt", "Trait de foudre"],
 ] as const;
-const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord]
+const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord, elementalRecord]
   .map((record) => createEncounterSceneTimeline(record, historicalHeroNames));
 
 function SoloEffectReview() {
@@ -883,8 +888,8 @@ function SoloEffectReview() {
       ...view,
       actionKey: `${view.actionKey}:solo-${loop}`,
       effects: [],
-      // A group song is one effect over the whole team; the others are judged on one target.
-      actors: skillId === "soothing_song" ? view.actors
+      // A group song covers the team and a bolt needs its caster; the others are judged on one target.
+      actors: skillId === "soothing_song" || view.actionMode === "magic" ? view.actors
         : view.actors.filter((actor) => actor.statusCast || actor.spellCast).slice(0, 1),
     }} />
   </main>;
@@ -1018,7 +1023,7 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
           <div className="flex gap-2">
             <button

@@ -131,6 +131,33 @@ rendu de leur catégorie (CDI-125). Rien ne voyage.
 
 Revue : `status-effects=sacred` (combat) et `status-effects=solo` (un effet en boucle).
 
+## Feu, glace et foudre — CDI-122
+
+`SpellBolt` dessine le trajet et l'impact dans la scène ; `SpellCast` éclaire le corps touché
+dans la couleur de l'élément. Les trois sorts partagent le rythme rassembler, frapper, dissiper
+et l'impact à 430 ms. Ils se distinguent par la forme et la vitesse, pas seulement la couleur.
+
+| Sort | Trajet | Impact |
+|---|---|---|
+| `fire_bolt` | tête incandescente et filaments de feu déchirés, vitesse moyenne, flammèches | la boule éclabousse brièvement, puis quelques braises montent ; aucune flamme posée sur le corps |
+| `ice_shard` | une fine aiguille de glace, rapide et droite, brume froide | petite bouffée de givre, cinq éclats minces qui s'écartent et retombent |
+| `lightning_bolt` | boule crépitante, courtes décharges derrière elle | la boule éclate et projette quelques étincelles ; aucun arc ne reste sur le corps |
+
+Le sort part du point le plus haut du sprite du côté de la cible (bâton ou main levée), ou à
+hauteur de poitrine si rien n'y est levé. Rythme étudié dans le Gigapack, aucun pixel intégré.
+
+Premier verdict utilisateur : feu et glace trop simples face aux personnages, foudre trop
+présente. Retenir que le niveau de détail d'un effet doit suivre celui des sprites (dégradés,
+plusieurs couches, bords irréguliers) et que les trois éléments doivent peser autant.
+
+Deuxième verdict : flammes posées sur le corps étranges, trop d'éclats de glace, essayer la
+foudre en boule. L'éclair reliant les deux acteurs est donc abandonné.
+Troisième verdict : feu validé ; glace trop massive, arcs de foudre sur la cible étranges.
+Rendus finaux validés. À retenir pour CDI-123 : un impact éclate et se dissipe vite, sans motif
+posé sur le corps ; seule une lueur courte y reste.
+
+Revue : `status-effects=elements` (trois mages, coups létaux) et `status-effects=solo`.
+
 ## Provenance et poids
 
 Les quatre nouveaux profils utilisent uniquement SVG et CSS du composant

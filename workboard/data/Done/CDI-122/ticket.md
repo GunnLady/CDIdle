@@ -1,7 +1,7 @@
 ---
 id: CDI-122
 title: Distinguer les projectiles de feu, glace et foudre
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -25,7 +25,7 @@ Identifier trois sorts offensifs sobres avec un geste de lancement partagé quan
 
 ## Contexte
 
-Lot M1 du plan amélioré. Le socle et les images déjà livrés sont réutilisés. Taille M relative, incluant intégration, contrôles et revue, hors attente visuelle ; pas un engagement de durée ni de production en série. Aucun résultat visuel n’est encore validé pour ce lot.
+Lot M1 du plan amélioré. Le socle et les images déjà livrés sont réutilisés. Taille M relative, incluant intégration, contrôles et revue, hors attente visuelle ; pas un engagement de durée ni de production en série. Les trois rendus ont été validés par l’utilisateur le 18 décembre 2026.
 
 ## Perimetre autorise
 
@@ -53,10 +53,10 @@ fire_bolt, ice_shard, lightning_bolt ; préparation, émission, trajet et impact
 
 ## Criteres d'acceptation
 
-- [ ] Feu, glace et foudre se distinguent autrement que par un orbe recoloré, sans excès de particules.
-- [ ] Source, ancrage, cible et instant d’impact restent fidèles ; la pose existante est conservée si le geste se comprend.
-- [ ] Retour à l’attente, coût PM au lancement et conséquences PV sont cohérents en lecture continue.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Feu, glace et foudre se distinguent autrement que par un orbe recoloré, sans excès de particules.
+- [x] Source, ancrage, cible et instant d’impact restent fidèles ; la pose existante est conservée si le geste se comprend.
+- [x] Retour à l’attente, coût PM au lancement et conséquences PV sont cohérents en lecture continue.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -87,3 +87,25 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Avancement au 18 décembre 2026
+
+- Références et idée en une ligne présentées avant de dessiner ; direction acceptée par
+  l'utilisateur, dont une foudre instantanée, remplacée ensuite par une boule à la demande de l'utilisateur.
+- Rendus livrés : voir « Feu, glace et foudre » dans
+  `docs/development/dungeon-2d-combat-effects.md`. Poses existantes conservées.
+- Premier verdict : feu et glace trop simples, foudre trop présente. Feu et glace redessinés
+  en détail, foudre affinée ; puis, au deuxième verdict, brûlure simplifiée,
+  éclats de glace réduits et foudre en boule ; au troisième, feu validé,
+  glace affinée et arcs de foudre retirés du corps ; au dernier, glace et foudre validées (« far better »).
+- Revue : `status-effects=elements` et `status-effects=solo`.
+
+### Clôture au 18 décembre 2026
+
+Contrôles : typecheck, lint, déterminisme, build et bundle, visuels du donjon, workboard et
+secrets sans erreur ; 1 226 tests unitaires ; 33 tests navigateur de combat, dont un qui
+vérifie que chaque sort va au bout avant l'action suivante, coups létaux compris. Aucun
+déploiement ni ticket artistique : les poses existantes suffisent.
+
+Limite : le masquage en mouvement réduit repose sur la feuille de style, sans test propre à ces
+trois sorts.

@@ -1,0 +1,87 @@
+/* CDI-122 elemental attack spells. Same clock as SpellCast: the hit lands with
+   the damage at 430 ms. --start is the launch, as a share of that time. */
+.bolt {
+  --spell-time: calc(1075ms * var(--timing-scale, 1));
+  --impact: calc(430ms * var(--timing-scale, 1));
+  --flicker: calc(45ms * var(--timing-scale, 1));
+  position: absolute;
+  z-index: 35;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.bolt[data-spell-layer="fire"] { --deep: #d8401a; --mid: #ff9a2e; --light: #fff0b0; }
+.bolt[data-spell-layer="ice"] { --deep: #3f94cf; --mid: #9bdcf5; --light: #f4fdff; }
+.bolt[data-spell-layer="lightning"] { --deep: #6b4be0; --mid: #b9a6ff; --light: #ffffff; }
+
+.haloStop { stop-color: var(--mid); }
+
+/* Waits in the hand, then leaves. */
+.travel { opacity: 0; animation: bolt-travel calc(var(--impact) * (1 - var(--start))) cubic-bezier(0.45, 0.1, 0.8, 0.75) calc(var(--impact) * var(--start)) backwards,
+  bolt-show var(--impact) linear; }
+.grow { animation: bolt-grow calc(var(--impact) * 0.36) cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.bolt[data-spell-layer="ice"] .grow { animation-duration: calc(var(--impact) * 0.56); }
+
+/* Three drawings shown in turn. */
+.frame { opacity: 0; animation: bolt-frame calc(var(--flicker) * 3) step-end calc(var(--flicker) * (var(--frame) - 3)) 4; }
+
+.lick {
+  opacity: 0;
+  animation: lick-out calc(var(--spell-time) * 0.2) ease-out calc(var(--impact) * var(--at));
+}
+
+.wake { animation: wake-open calc(var(--impact) * 0.22) calc(var(--impact) * 0.64) both; transform-origin: -14px 0; }
+.vein { fill: none; stroke: #f2fcff; stroke-width: 0.45; opacity: 0.75; }
+.ridge { fill: none; stroke: #ffffff; stroke-width: 0.8; stroke-linejoin: round; }
+
+/* Fire: the ball splashes, then embers drift up. */
+.halo { opacity: 0; animation: halo-fade calc(var(--spell-time) * 0.5) ease-out var(--impact); }
+.core { opacity: 0; animation: core-pop calc(var(--spell-time) * 0.16) ease-out var(--impact); }
+.splash { opacity: 0; animation: splash-out calc(var(--spell-time) * 0.24) calc(var(--impact) + var(--order) * 14ms); }
+.ember { opacity: 0; animation: ember-rise calc(var(--spell-time) * 0.34) ease-out calc(var(--impact) + var(--spell-time) * (0.08 + var(--order) * 0.018)); }
+
+/* Ice: a puff of frost and a few large pieces. */
+.frost { opacity: 0; animation: halo-fade calc(var(--spell-time) * 0.34) ease-out var(--impact); }
+.blade { opacity: 0; animation: blade-fall calc(var(--spell-time) * 0.42) var(--impact); }
+
+.arcDeep, .arcMid, .arcLight { fill: none; stroke-linejoin: miter; stroke-linecap: round; }
+.arcDeep { stroke: var(--deep); stroke-width: 3.4; opacity: 0.45; }
+.arcMid { stroke: var(--mid); stroke-width: 1.8; }
+.arcLight { stroke: var(--light); stroke-width: 0.9; }
+.small .arcDeep { stroke-width: 2.2; }
+.small .arcMid { stroke-width: 1.2; }
+.small .arcLight { stroke-width: 0.6; }
+
+/* Lightning: sparks shot out of the burst ball. */
+.spark { opacity: 0; animation: spark-out calc(var(--spell-time) * 0.16) cubic-bezier(0.1, 0.8, 0.4, 1) calc(var(--impact) + var(--spell-time) * (0.02 + var(--order) * 0.025)); }
+
+@keyframes bolt-travel { to { transform: translateX(var(--distance)); } }
+@keyframes bolt-show { 0%, 100% { opacity: 1; } }
+@keyframes bolt-grow { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: none; } }
+@keyframes bolt-frame { 0% { opacity: 1; } 33.4%, 100% { opacity: 0; } }
+@keyframes lick-out { 0% { opacity: 1; transform: scale(var(--size)); } 100% { opacity: 0.6; transform: translate(-5px, 4px) scale(0); } }
+@keyframes wake-open { from { transform: scaleX(0); } }
+@keyframes halo-fade { 0% { opacity: 1; transform: scale(0.5); } 30% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes core-pop { 0% { opacity: 1; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.3); } }
+
+@keyframes splash-out {
+  0% { opacity: 1; transform: scale(0.3); animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+  40% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.25, 0.7); }
+}
+@keyframes ember-rise { 0% { opacity: 1; transform: scale(var(--size)); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), -32px) scale(0.2); } }
+
+@keyframes blade-fall {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  42% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--spin) * 0.5)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.2), calc(var(--y) + var(--fall))) rotate(var(--spin)) scale(0.5); }
+}
+
+@keyframes spark-out { 0% { opacity: 1; transform: translateX(8px) scale(0.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(36px) scale(0.8, 0.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bolt { display: none; }
+}

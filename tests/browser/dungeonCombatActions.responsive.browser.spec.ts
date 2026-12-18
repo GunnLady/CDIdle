@@ -318,7 +318,11 @@ test("plays every CDI-125 status category on its real targets", async ({ page })
   expect(seen).toEqual(["power:4", "weakness:1", "weakness:1", "protection:1", "taunt:1", "vulnerability:1", "weakness:2"]);
 });
 
-test("lets every CDI-124 spell and status cast finish before the next action", async ({ page }) => {
+for (const [review, expected] of [
+  ["sacred", ["heal", "heal-nature", "smite", "heal", "form", "break", "form", "heal-nature", "smite"]],
+  // Each elemental spell has two layers: the struck body, then the bolt.
+  ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "fire", "fire", "ice", "ice", "lightning", "lightning"]],
+] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   // Each cast layer reports whether its own one-shot animations ended before it was removed.
@@ -327,9 +331,10 @@ test("lets every CDI-124 spell and status cast finish before the next action", a
     Object.assign(window, { casts });
     const seen = new WeakSet<Element>();
     const watch = () => {
-      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield']")
+      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield'], [data-testid='dungeon-combat-spell-bolt']")
         .forEach((node) => {
-          if (seen.has(node)) return;
+          // The bolt draws once both sprites are measured.
+          if (seen.has(node) || node.childElementCount === 0) return;
           seen.add(node);
           const animations = node.getAnimations({ subtree: true });
           const cast = { name: node.dataset.spellLayer ?? node.dataset.motion ?? "", animations, finished: false };
@@ -341,12 +346,10 @@ test("lets every CDI-124 spell and status cast finish before the next action", a
     };
     requestAnimationFrame(watch);
   });
-  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=sacred");
+  await page.goto(`/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=${review}`);
   const read = () => page.evaluate(() => (window as unknown as { casts: Array<{ name: string; finished: boolean }> }).casts
     .map((cast) => `${cast.name}:${cast.finished}`));
-  await expect.poll(read, { timeout: 45_000 }).toEqual([
-    "heal:true", "heal-nature:true", "smite:true", "heal:true", "form:true", "break:true", "form:true", "heal-nature:true", "smite:true",
-  ]);
+  await expect.poll(read, { timeout: 45_000 }).toEqual(expected.map((name) => `${name}:true`));
 });
 
 test("sings the CDI-124 group heal as one staff over the whole team", async ({ page }) => {

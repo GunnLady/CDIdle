@@ -642,8 +642,8 @@ describe("dungeon combat scene presentation", () => {
     const magic = createDungeonCombatSceneView(scene({
       activeStep: step({
         type: "hero.skill.damage",
-        skillId: "fire_bolt",
-        damageType: "fire",
+        skillId: "water_lance",
+        damageType: "water",
       }),
     }));
 
@@ -813,8 +813,8 @@ describe("dungeon combat scene presentation", () => {
     const view = createDungeonCombatSceneView(scene({
       activeStep: step({
         type: "hero.skill.damage",
-        skillId: "fire_bolt",
-        damageType: "fire",
+        skillId: "water_lance",
+        damageType: "water",
         impacts,
       }),
     }));

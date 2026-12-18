@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { createDungeonCombatSceneView } from "../../src/domain/dungeonCombatScene";
 import { createEncounterSceneTimeline, projectEncounterScene } from "../../src/domain/encounterSceneProjection";
 import { getSpellEffect } from "../../src/domain/spellEffect";
+import { elementalRecord } from "../browser/fixtures/elementalRecord";
 import { sacredNatureRecord } from "../browser/fixtures/sacredNatureRecord";
 
-describe("CDI-124 spell effects", () => {
+describe("spell effects (CDI-122, CDI-124)", () => {
   it("reads structured identifiers only", () => {
     expect(getSpellEffect(null)).toBeNull();
     expect(getSpellEffect({ type: "hero.skill.heal", skillId: "soothing_song" })).toBe("heal-song");
-    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "fire_bolt" })).toBeNull();
+    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "water_lance" })).toBeNull();
+    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "fire_bolt" })).toBe("fire");
+    // The identifier alone is not enough: the recorded action must be an attack.
+    expect(getSpellEffect({ type: "hero.skill.buff", skillId: "fire_bolt" })).toBeNull();
     // Allies and enemies share the basic heal, and so does any heal without its own matter.
     expect(getSpellEffect({ type: "hero.skill.heal", skillId: "minor_heal" })).toBe("heal");
     expect(getSpellEffect({ type: "enemy.support", skillId: null })).toBe("heal");
@@ -48,5 +52,25 @@ describe("CDI-124 spell effects", () => {
     })).actors.find((actor) => actor.spellCast)?.spellCast;
     expect(castAt(1)).toEqual({ effect: "heal", from: 0.5, to: 0.7 });
     expect(castAt(10)?.to).toBe(1);
+  });
+
+  it("replaces the generic bolt of the three elemental spells, lethal or not", () => {
+    const timeline = createEncounterSceneTimeline(elementalRecord);
+    const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
+    const casts = timeline.steps.flatMap((_step, index) => {
+      const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
+      expect(view.actionEffects).toEqual([]);
+      const caster = view.actors.find((actor) => actor.active);
+      return view.actors.flatMap((actor) => actor.spellCast
+        ? [[view.actionMode, sources.get(caster!.id), actor.spellCast.effect, sources.get(actor.id), actor.healthDelayMs, actor.state === "ko"]] : []);
+    });
+    expect(casts).toEqual([
+      ["magic", "mage-a", "fire", "guard", 430, false],
+      ["magic", "mage-b", "ice", "crossbow", 430, false],
+      ["magic", "mage-c", "lightning", "medic", 430, false],
+      ["magic", "mage-b", "fire", "guard", 430, true],
+      ["magic", "mage-c", "ice", "crossbow", 430, true],
+      ["magic", "mage-a", "lightning", "medic", 430, true],
+    ]);
   });
 });

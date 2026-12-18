@@ -18,10 +18,11 @@ import {
   type DungeonCombatSceneEffectView,
   type DungeonCombatSceneView,
 } from "../../domain/dungeonCombatScene";
-import type { SpellCastView } from "../../domain/spellEffect";
+import { isElementalEffect, type SpellCastView } from "../../domain/spellEffect";
 import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
+import { SpellBolt } from "./SpellBolt";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
@@ -758,6 +759,7 @@ export default function DungeonCombatScene({
     limit: DUNGEON_COMBAT_EFFECT_LIMIT,
     clearPrevious: view.actionMode === "entry" || view.actionMode === "result",
   });
+  const boltEffect = view.actors.map((actor) => actor.spellCast?.effect).find(isElementalEffect);
   const labelEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneEffectView> => "label" in effect);
   const actionEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneActionEffectView> => !("label" in effect));
 
@@ -800,6 +802,7 @@ export default function DungeonCombatScene({
         {view.actors.some((actor) => actor.spellCast?.effect === "heal-song") && (
           <TeamSong key={`${view.actionKey}:song`} />
         )}
+        {boltEffect && <SpellBolt key={`${view.actionKey}:bolt`} effect={boltEffect} />}
         {actionEffects.length > 0 && (
           <svg
             aria-hidden="true"

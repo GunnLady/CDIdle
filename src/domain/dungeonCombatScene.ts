@@ -658,7 +658,7 @@ export function createDungeonCombatSceneView(
     delayMs: 0,
   }] : [];
   const actionEffects: DungeonCombatSceneActionEffectView[] = [];
-  // Spells with their own rendering appear on the target: nothing travels.
+  // Spells with their own rendering replace the generic travelling effect.
   const travelKind = spell ? null : actionEffectKind(mode);
   let visualEffectCount = effects.length;
   for (const impact of visibleImpacts) {
