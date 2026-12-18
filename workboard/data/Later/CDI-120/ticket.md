@@ -38,6 +38,7 @@ Pilotes nommés : rat-pack, crabe des vannes (water-parasites/valve-sentinel), p
 
 ## Contrat d'implementation
 
+- Avant de dessiner un effet : suivre « Concevoir un effet : règle et méthode » dans `docs/development/dungeon-2d-combat-effects.md`, et montrer références et idée à l’utilisateur.
 - Domaine partagé pour les règles ; projection/chronologie et modèles hors React ; rendu limité à la présentation.
 - Utiliser identifiants structurés et clés visuelles historiques, pas les messages traduits, l’arme actuellement équipée ou le seul damageType/rôle ennemi.
 - Réutiliser lecteur, composants et effets existants ; aucune abstraction ou dépendance nouvelle sans bénéfice direct.

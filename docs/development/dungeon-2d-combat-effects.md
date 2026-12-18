@@ -13,6 +13,43 @@ CDI-126, Roi à CDI-127. Les gestes avancés appartiennent à CDI-118–125,
 les réactions à CDI-128 et la couverture continue à CDI-135. La recette actuelle
 vise le mode PC ; le cadrage mobile est différé conformément au plan produit.
 
+## Concevoir un effet : règle et méthode
+
+À lire avant tout ticket qui crée ou modifie un effet. Issu des retours de l'utilisateur sur
+CDI-124 et CDI-125.
+
+**Règle : la fonction donne le mouvement, l'origine la couleur et la matière, la puissance la
+taille.**
+
+- Partir de ce que fait l'action, jamais de son nom : ailes, lianes, épée et bande de lin ont
+  été rejetées.
+- Même fonction, même rendu : le soin de base est identique pour alliés et ennemis.
+- Les compétences actuelles sont de bas niveau : rester modeste pour laisser de la place aux
+  suivantes.
+- Une idée claire par effet. Les détails littéraux (racines, fissures, braises) ont tous été
+  retirés.
+- Une compétence de groupe est un seul effet sur toute l'équipe, discret, derrière les
+  personnages.
+- Une lueur est fine, en mouvement, et laisse voir les ombres du sprite. Pas de halo épais ni
+  de teinte opaque.
+- Vocabulaire médiéval-fantasy en HD net : ni gros pixels, ni forme de HUD ou de viseur.
+
+**Méthode**
+
+1. Lister les actions de même fonction dans tout le jeu, leur puissance et les tickets voisins.
+2. Regarder les références : d'abord les packs déjà présents dans `tmp/` (hors Git, voir
+   [CDI-119](cdi119-contact-impacts.md) pour la licence du Gigapack), puis le web.
+3. Montrer à l'utilisateur les références et une idée en une ligne par effet **avant** de
+   dessiner.
+4. Dessiner, puis vérifier ses propres captures si l'utilisateur les a autorisées.
+5. Contrôler en combat complet et pas seulement effet par effet : c'est ainsi qu'est apparue la
+   coupure des effets de CDI-125 à mi-course.
+6. Laisser le verdict visuel à l'utilisateur.
+
+**À réutiliser :** le rythme de `holy_smite` (rassembler, frapper, dissiper) pour les sorts
+d'attaque ; l'aura de `SpellCast` pour tout nouveau soin ; la page `status-effects=solo`, avec
+un bouton par effet ; le test navigateur qui vérifie que chaque effet va au bout.
+
 ## Entrées structurées
 
 `encounterSceneProjection.ts` conserve sur chaque pas `type`, `skillId` et
@@ -69,9 +106,7 @@ Revue : `dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support
 
 ## Soins et Châtiment sacré — CDI-124
 
-Règle commune à tout le combat : **la fonction donne le mouvement, l'origine la couleur et
-la matière, la puissance la taille.** Les compétences actuelles sont de bas niveau : leurs
-effets restent modestes pour laisser de la place aux suivantes.
+Application de la [règle de conception](#concevoir-un-effet--règle-et-méthode).
 
 Les soins (`src/domain/spellEffect.ts`, `SpellCast`, `TeamSong`) amènent la lumière dans le
 corps. Un nouveau soin prend le rendu de base.
