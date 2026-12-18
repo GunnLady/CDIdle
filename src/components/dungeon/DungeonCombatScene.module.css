@@ -186,6 +186,13 @@
   animation: active-actor-outline calc(400ms * var(--timing-scale, 1)) ease-out both;
 }
 
+/* A status cast carries its own category outline: it replaces the generic
+   active outline instead of stacking a second halo on the caster. */
+.actor[data-active="true"][data-status-cast] .sprite,
+.actor[data-active="true"][data-status-cast] .visualShell > span {
+  animation: none;
+}
+
 .visualShell > span {
   display: grid;
   width: 72%;
@@ -255,6 +262,21 @@
   font-weight: 800;
   line-height: 0.55rem;
   text-align: center;
+}
+
+/* A newly applied effect shows its marker when the recipe reaches the target. */
+.statusMarker[data-fresh="true"] {
+  animation: status-marker-arrival calc(240ms * var(--timing-scale, 1)) ease-out var(--marker-delay, 0ms) both;
+}
+
+.scene[data-animations="disabled"] .statusMarker[data-fresh="true"] {
+  animation: none;
+}
+
+@keyframes status-marker-arrival {
+  0% { opacity: 0; transform: scale(0.4); }
+  70% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 .statusMarker:focus-visible {
@@ -813,6 +835,395 @@
   stroke: #b6df8f;
 }
 
+/* CDI-125 status casts by category: nothing travels. Every recorded target
+   reacts at once, the caster keeps its cast gesture, then the marker takes
+   over. Power (damage, speed, critical up): pixel rings rising along the body.
+   HD pixel art cues: sub-pixel square-grid outlines (two core rows framed by
+   softer rows), stepped motion, one colour per ring along a warm fire ramp
+   (validated "Feu" palette). */
+.statusCastFx {
+  /* One colour per ring (first, second, third), shared by the sparks and the ground. */
+  --ring-1: #fff3b0;
+  --ring-2: #ffc24a;
+  --ring-3: #ff8a2a;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--actor-visual-height);
+  pointer-events: none;
+}
+
+.statusCastRing,
+.statusCastGround {
+  position: absolute;
+  z-index: 30;
+  bottom: 0.1rem;
+  left: 50%;
+  width: 78%;
+  height: auto;
+  aspect-ratio: 116 / 20;
+  overflow: visible;
+  fill: currentColor;
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.statusCastRing {
+  --ring-time: calc(var(--status-cast-delay, 0ms) + var(--ring-delay, 0ms));
+  color: var(--ring-2);
+  animation: status-cast-ring calc(640ms * var(--timing-scale, 1)) steps(32, end) var(--ring-time) both;
+}
+
+.statusCastRing:nth-of-type(2) { color: var(--ring-1); }
+.statusCastRing:nth-of-type(3) { color: var(--ring-2); }
+.statusCastRing:nth-of-type(4) { color: var(--ring-3); }
+
+.statusCastGround {
+  --ring-time: var(--status-cast-delay, 0ms);
+  color: var(--ring-3);
+  animation: status-cast-ground calc(420ms * var(--timing-scale, 1)) steps(18, end) var(--ring-time) both;
+}
+
+.pixelRingFull {
+  animation: pixel-ring-full calc(640ms * var(--timing-scale, 1)) step-end var(--ring-time, 0ms) both;
+}
+
+.pixelRingEdge {
+  opacity: 0.55;
+}
+
+/* Fine embers on fixed lanes, alternating the ring colours. */
+.statusCastSpark {
+  position: absolute;
+  z-index: 30;
+  bottom: 8%;
+  left: calc(50% + var(--spark-x));
+  width: 0.11rem;
+  height: 0.11rem;
+  background: var(--ring-1);
+  opacity: 0;
+  animation: status-cast-spark calc(760ms * var(--timing-scale, 1)) steps(24, end)
+    calc(var(--status-cast-delay, 0ms) + 100ms * var(--timing-scale, 1) + var(--spark-delay, 0ms)) forwards;
+}
+
+.statusCastSpark:nth-of-type(3n + 2) { background: var(--ring-2); }
+.statusCastSpark:nth-of-type(3n) { background: var(--ring-3); }
+
+.statusMarker[data-category="power"] { color: #ff9d57; }
+.statusMarker[data-category="power"] .statusTooltip strong { color: #ff9d57; }
+
+@keyframes status-cast-ring {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.15); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(calc(var(--actor-visual-height) * -0.85)) scale(0.7); }
+}
+
+@keyframes status-cast-ground {
+  0% { opacity: 1; transform: translateX(-50%) scale(0.4); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1.45); }
+}
+
+@keyframes pixel-ring-full {
+  0% { opacity: 1; }
+  88%, 100% { opacity: 0; }
+}
+
+@keyframes status-cast-spark {
+  0% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--actor-visual-height) * var(--spark-rise) * -0.85)); }
+}
+
+/* Shared refinement of power, weakness and taunt, from the validated taunt: coloured
+   light travels inside the target's own silhouette (overlay blend, so the
+   sprite keeps its shading) and a translucent ghost of the target is projected
+   behind it. Colour and ghost movement carry the meaning:
+   power lifts up, weakness sinks and spreads, taunt looms. Protection and
+   vulnerability only show their mana shield (below). */
+.actor[data-status-cast] {
+  --cast-time: calc(1000ms * var(--timing-scale, 1));
+  --cast-start: calc(150ms * var(--timing-scale, 1));
+}
+
+.actor[data-status-cast="power"] { --heat-deep: #c8501a; --heat-mid: #ff9a34; --heat-light: #ffe08a; }
+.actor[data-status-cast="weakness"] { --heat-deep: #4a2390; --heat-mid: #9a5cf0; --heat-light: #dcc0ff; }
+.actor[data-status-cast="taunt"] {
+  --heat-deep: #c81e1e; --heat-mid: #ff5a2c; --heat-light: #ffab4a;
+  --cast-time: calc(1100ms * var(--timing-scale, 1));
+  --cast-start: 0ms;
+}
+
+.actor[data-status-cast] .visualShell { isolation: isolate; }
+
+.spriteOverlay::before {
+  position: absolute;
+  inset: 0 0 -100%;
+  background: repeating-linear-gradient(var(--heat-deep) 0%, var(--heat-mid) 10%, var(--heat-light) 14%,
+    var(--heat-mid) 18%, var(--heat-deep) 28%);
+  opacity: 0;
+  content: "";
+  animation: cast-heat var(--cast-time) ease-in-out var(--cast-start) both;
+}
+
+/* Weakness drains: the light runs down instead of up. */
+.actor[data-status-cast="weakness"] .spriteOverlay::before {
+  animation-direction: reverse;
+}
+
+.castProjection {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: taunt-projection var(--cast-time) var(--cast-start) both;
+}
+
+.actor[data-status-cast="power"] .castProjection { animation-name: power-projection; }
+.actor[data-status-cast="weakness"] .castProjection { animation-name: weakness-projection; }
+
+
+
+
+@keyframes cast-heat {
+  0% { opacity: 0; transform: translateY(0); }
+  36%, 66% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(-50%); }
+}
+
+/* Peak sizes stay under the headroom of the back row (about 1.49). */
+@keyframes taunt-projection {
+  0%, 8% { opacity: 0; transform: scale(1); animation-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1); }
+  22% { opacity: 0.7; }
+  52% { opacity: 0.65; transform: scale(1.38); animation-timing-function: ease-in-out; }
+  72% { opacity: 0.55; transform: scale(1.4); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: scale(1.46); }
+}
+
+@keyframes power-projection {
+  0% { opacity: 0; transform: none; animation-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1); }
+  18% { opacity: 0.65; }
+  60% { opacity: 0.5; transform: translateY(-14%) scale(1.12); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(-24%) scale(1.16); }
+}
+
+@keyframes weakness-projection {
+  0% { opacity: 0; transform: none; animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+  20% { opacity: 0.7; }
+  62% { opacity: 0.55; transform: translateY(3%) scale(1.26, 0.86); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateY(5%) scale(1.42, 0.62); }
+}
+
+
+/* Colour layer masked on the sprite silhouette (mask = the sprite itself). */
+.spriteOverlay {
+  position: absolute;
+  left: var(--visual-anchor-x);
+  bottom: calc(100% - var(--visual-anchor-y));
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
+  mask-mode: alpha;
+  mask-position: center bottom;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center bottom;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  overflow: hidden;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  transform: translate(calc(-1 * var(--visual-pivot-x)), calc(100% - var(--visual-anchor-y)));
+  transform-origin: var(--visual-pivot-x) var(--visual-anchor-y);
+}
+
+
+/* Height-fitted sprites keep their natural ratio: the overlay copies it and fills its own box. */
+.spriteOverlay[data-visual-fit="height"] {
+  width: auto;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+}
+
+.statusMarker[data-category="protection"] { color: #8cc8ff; }
+.statusMarker[data-category="protection"] .statusTooltip strong { color: #8cc8ff; }
+
+/* Weakness (damage down): power reversed. Violet rings sink from head to feet
+   and widen, chevrons fall, the ground ring closes as they land. Forwards fill
+   only: nothing waits visibly at the head before its own start. */
+.statusCastFx[data-category="weakness"] {
+  --ring-1: #ecdcff;
+  --ring-2: #b07cf0;
+  --ring-3: #7440c0;
+}
+
+.statusCastFx[data-category="weakness"] .statusCastRing {
+  animation-name: weakness-ring;
+  animation-fill-mode: forwards;
+}
+
+.statusCastFx[data-category="weakness"] .statusCastGround {
+  --ring-time: calc(var(--status-cast-delay, 0ms) + 480ms * var(--timing-scale, 1));
+  animation-name: weakness-ground;
+  animation-fill-mode: forwards;
+}
+
+.statusCastFx[data-category="weakness"] .statusCastSpark {
+  width: 0.24rem;
+  height: 0.2rem;
+  clip-path: polygon(0 0, 50% 50%, 100% 0, 100% 50%, 50% 100%, 0 50%);
+  animation-name: weakness-chevron;
+  animation-fill-mode: forwards;
+}
+
+.statusMarker[data-category="weakness"] { color: #bd93f5; }
+.statusMarker[data-category="weakness"] .statusTooltip strong { color: #bd93f5; }
+
+@keyframes weakness-ring {
+  0% { opacity: 1; transform: translateX(-50%) translateY(calc(var(--actor-visual-height) * -0.85)) scale(0.7); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.15); }
+}
+
+@keyframes weakness-ground {
+  0% { opacity: 1; transform: translateX(-50%) scale(1.35); }
+  100% { opacity: 1; transform: translateX(-50%) scale(0.5); }
+}
+
+@keyframes weakness-chevron {
+  0% { opacity: 1; transform: translateY(calc(var(--actor-visual-height) * var(--spark-rise) * -0.8)); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(0); }
+}
+
+/* Taunt (forced targeting): no prop. The caster heats up at its own size while
+   a larger ghost of itself rises behind it. */
+.actor[data-status-cast="taunt"] { z-index: 40; }
+
+
+.statusCastFx[data-category="taunt"] {
+  --ring-1: #ffd08a;
+  --ring-2: #ff7a3c;
+  --ring-3: #d8322a;
+}
+
+.statusMarker[data-category="taunt"] { color: #ff6f5e; }
+.statusMarker[data-category="taunt"] .statusTooltip strong { color: #ff6f5e; }
+
+/* Protection and vulnerability: one thing only, the same honeycomb mana shield
+   around the visible body. It assembles and shines, or cracks and drops. */
+.manaShield {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Nearly clear in front of the body, denser towards the rim. */
+.manaCell {
+  fill: rgb(96 170 255 / var(--cell-rim));
+  stroke: rgb(170 215 255 / calc(0.3 + var(--cell-rim)));
+  stroke-width: 0.6;
+  opacity: 0;
+  animation: mana-show calc(var(--cast-time) * 0.2) var(--cast-start) forwards,
+    mana-give calc(var(--cast-time) * 0.07) calc(var(--cast-start) + var(--cast-time) * (var(--cell-at) - 0.06)) forwards;
+}
+
+.manaSliver {
+  fill: rgb(140 200 255 / 22%);
+  stroke: rgb(225 243 255 / 90%);
+  stroke-width: 0.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mana-drop calc(var(--cast-time) * 0.42) calc(var(--cast-start) + var(--cast-time) * var(--cell-at)) forwards;
+}
+
+/* Protection: slivers rise and snap into place (30 % of the cast), the cell takes over, a
+   light crosses the finished shield, then it fades. */
+.manaShield[data-motion="form"] .manaSliver {
+  animation: mana-rise calc(var(--cast-time) * 0.3) calc(var(--cast-start) + var(--cast-time) * var(--cell-at));
+}
+
+.manaShield[data-motion="form"] .manaCell {
+  animation: mana-lock calc(var(--cast-time) * 0.1) calc(var(--cast-start) + var(--cast-time) * (var(--cell-at) + 0.27)) forwards,
+    mana-sweep calc(var(--cast-time) * 0.12) calc(var(--cast-start) + var(--cast-time) * (0.68 + 0.12 * var(--cell-sweep))),
+    mana-fade calc(var(--cast-time) * 0.12) calc(var(--cast-start) + var(--cast-time) * 0.93) forwards;
+}
+
+.manaCrack {
+  fill: none;
+  stroke: #f4fbff;
+  stroke-width: 1;
+  stroke-linejoin: miter;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: mana-crack calc(var(--cast-time) * 0.28) calc(var(--cast-start) + var(--cast-time) * 0.2) forwards;
+}
+
+.statusMarker[data-category="vulnerability"] { color: #ff85b4; }
+.statusMarker[data-category="vulnerability"] .statusTooltip strong { color: #ff85b4; }
+
+@keyframes mana-show {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* A cell lights up just before giving way to its slivers. */
+@keyframes mana-give {
+  0% { opacity: 1; }
+  85% { opacity: 1; fill: rgb(190 225 255 / 30%); stroke: #ffffff; }
+  100% { opacity: 0; fill: rgb(190 225 255 / 30%); stroke: #ffffff; }
+}
+
+@keyframes mana-crack {
+  0% { opacity: 1; stroke-dashoffset: 1; animation-timing-function: ease-out; }
+  55%, 75% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+
+@keyframes mana-rise {
+  0% { opacity: 0; transform: translate(calc(var(--cell-x) * 0.6), calc(var(--cell-fall) * 1.3)) rotate(var(--cell-spin)) scale(calc(var(--cell-size) * 0.6)); animation-timing-function: cubic-bezier(0.35, 0.1, 0.8, 0.75); }
+  30% { opacity: 0.9; }
+  85% { opacity: 0.75; }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes mana-lock {
+  0% { opacity: 1; fill: rgb(190 225 255 / 45%); stroke: #ffffff; }
+  100% { opacity: 1; }
+}
+
+@keyframes mana-sweep {
+  50% { fill: rgb(205 235 255 / 55%); stroke: #ffffff; }
+}
+
+@keyframes mana-fade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes mana-drop {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  12% { transform: scale(calc(0.35 + var(--cell-size) * 0.6)); animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7); }
+  75% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(calc(var(--cell-x) * 0.3), calc(var(--cell-fall) * 1.3)) rotate(calc(var(--cell-spin) * 0.7)) scale(calc(var(--cell-size) * 0.7)); }
+}
+
+.scene[data-animations="disabled"] .statusCastFx,
+.scene[data-animations="disabled"] .spriteOverlay { display: none; }
+
+.scene[data-animations="disabled"] .castProjection { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .statusCastFx,
+  .spriteOverlay { display: none; }
+  .castProjection { display: none; }
+}
+
 .accessory {
   position: absolute;
   z-index: 13;
@@ -1367,5 +1778,18 @@
 
   .vitalBar > span {
     transition: none;
+  }
+}
+
+/* Static rendering: the category outline alone marks a status cast. */
+.scene[data-animations="disabled"] .actor[data-active="true"][data-status-cast] .sprite,
+.scene[data-animations="disabled"] .actor[data-active="true"][data-status-cast] .visualShell > span {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actor[data-active="true"][data-status-cast] .sprite,
+  .actor[data-active="true"][data-status-cast] .visualShell > span {
+    filter: none;
   }
 }

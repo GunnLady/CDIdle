@@ -154,6 +154,44 @@ describe("DungeonCombatScene", () => {
     expect(tooltip).toHaveTextContent("Encore 2 tours");
   });
 
+  it("renders each status category on its target: rings, heat, ghost and mana shield", () => {
+    const cast = (skillId: string) => action({
+      type: "hero.skill.buff", skillId, impacts: [], targetActorIds: [hero.id],
+      effectApplications: [{ skillId, targetActorId: hero.id, durationRounds: 2, polarity: "buff" }],
+    } as Partial<EncounterSceneStep>);
+    const { rerender } = render(<DungeonCombatScene view={createDungeonCombatSceneView(state({ activeStep: cast("benediction") }))} />);
+    const power = screen.getByTestId("dungeon-combat-status-cast");
+    expect(power).toHaveAttribute("data-category", "power");
+    expect(power.querySelectorAll("svg")).toHaveLength(4);
+    // The combat-idle sprite is height-fitted: the light waits for its natural ratio.
+    expect(screen.queryByTestId("dungeon-combat-sprite-heat")).toBeNull();
+    const sprite = within(screen.getAllByTestId("dungeon-combat-visual")[0]).getByRole("presentation", { hidden: true });
+    Object.defineProperty(sprite, "naturalWidth", { value: 300 });
+    Object.defineProperty(sprite, "naturalHeight", { value: 400 });
+    fireEvent.load(sprite);
+    const [heat] = screen.getAllByTestId("dungeon-combat-sprite-heat");
+    expect(heat).toHaveAttribute("data-visual-fit", "height");
+    expect(heat.style.aspectRatio).toMatch(/^0.75/);
+    expect(heat.style.maskImage).toContain(sprite.getAttribute("src"));
+
+    for (const [skillId, category, shapes] of [
+      ["weakening_shout", "weakness", 4], ["provocation", "taunt", 0], ["holy_mark", "vulnerability", 0],
+      ["sacred_barrier", "protection", 0],
+    ] as const) {
+      rerender(<DungeonCombatScene view={createDungeonCombatSceneView(state({ activeStep: cast(skillId) }))} />);
+      const rendered = screen.getByTestId("dungeon-combat-status-cast");
+      expect(rendered).toHaveAttribute("data-category", category);
+      expect(rendered.querySelectorAll("svg")).toHaveLength(shapes);
+      // Light on the target and on its ghost; protection and vulnerability only show the mana shield.
+      const motion = category === "vulnerability" ? "break" : category === "protection" ? "form" : null;
+      const ghosts = motion ? 0 : 1;
+      expect(screen.queryAllByTestId("dungeon-combat-cast-projection")).toHaveLength(ghosts);
+      expect(screen.queryAllByTestId("dungeon-combat-sprite-heat")).toHaveLength(ghosts * 2);
+      expect(screen.queryAllByTestId("dungeon-combat-mana-shield").map((node) => node.getAttribute("data-motion")))
+        .toEqual(motion ? [motion] : []);
+    }
+  });
+
   it("renders the authoritative source, target, health and bounded effects", () => {
     const impacts = Array.from({ length: DUNGEON_COMBAT_EFFECT_LIMIT + 2 }, (_, index) => damageImpact(index));
     render(<DungeonCombatScene view={createDungeonCombatSceneView(state({

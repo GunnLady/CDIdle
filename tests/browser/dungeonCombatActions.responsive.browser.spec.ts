@@ -277,3 +277,43 @@ test("plays the CDI-114 server-resolved combat automatically, then step by step"
   await controls.getByRole("button", { name: "Lecture auto" }).click();
   await expect(autoControls).toBeVisible();
 });
+
+test("plays every CDI-125 status category on its real targets", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support");
+  const scene = page.getByTestId("dungeon-combat-scene");
+  const autoControls = page.getByTestId("server-status-effects-controls");
+  await expect(autoControls).toContainText("Buffs et debuffs par catégorie");
+  await autoControls.getByRole("button", { name: "Pas à pas" }).click();
+  const controls = page.getByTestId("advanced-combat-scenario-controls");
+  const previous = controls.getByRole("button", { name: "Précédente" });
+  while (await previous.isEnabled()) await previous.click();
+  await expect(page.getByTestId("advanced-combat-scenario-step")).toHaveText(/^Étape 1\//);
+
+  // Nothing travels: each recorded target reacts in place, in cast order.
+  const next = controls.getByRole("button", { name: "Suivante" });
+  const casts = scene.getByTestId("dungeon-combat-status-cast");
+  const seen: string[] = [];
+  while (await next.isEnabled()) {
+    await next.click();
+    const categories = await casts.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-category")));
+    if (categories.length === 0) continue;
+    seen.push(`${categories[0]}:${categories.length}`);
+    await expect(scene).toHaveAttribute("data-action-mode", "status");
+    await expect(scene.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
+    await expect(scene.getByTestId("dungeon-combat-neutral-action")).toHaveCount(0);
+    await expect(scene.locator("[data-testid='dungeon-combat-effect'][data-kind='damage']")).toHaveCount(0);
+    // The shapes really animate: a lost keyframe name would leave them invisible.
+    const layer = scene.locator("[data-testid='dungeon-combat-cast-projection'], [data-testid='dungeon-combat-mana-shield']").first();
+    expect(await layer.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBeGreaterThan(0);
+    // The layer fills the sprite shell: it must not inherit the fallback glyph disc.
+    expect(await layer.evaluate((node) => {
+      const shell = node.parentElement as HTMLElement;
+      const style = getComputedStyle(node);
+      return Math.abs(parseFloat(style.width) - shell.offsetWidth) < 2
+        && Math.abs(parseFloat(style.height) - shell.offsetHeight) < 2
+        && style.backgroundColor === "rgba(0, 0, 0, 0)";
+    })).toBe(true);
+  }
+  expect(seen).toEqual(["power:4", "weakness:1", "weakness:1", "protection:1", "taunt:1", "vulnerability:1", "weakness:2"]);
+});

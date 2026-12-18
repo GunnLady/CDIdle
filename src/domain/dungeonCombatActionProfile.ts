@@ -1,4 +1,5 @@
 import type { EncounterSceneStep } from "./encounterSceneProjection";
+import { skillStatusEffectCategory } from "./statusEffectCategory";
 
 export type DungeonCombatActionProfile =
   | "melee"
@@ -6,6 +7,7 @@ export type DungeonCombatActionProfile =
   | "magic"
   | "healing"
   | "support"
+  | "status"
   | "neutral";
 
 const DIRECT_MELEE_EVENT_TYPES: readonly string[] = [
@@ -45,11 +47,15 @@ const MAGIC_SKILL_IDS: readonly string[] = [
   "holy_smite",
 ];
 
+const STATUS_EFFECT_EVENT_TYPES: readonly string[] = ["hero.skill.buff", "hero.skill.debuff"];
+
 export function getDungeonCombatActionProfile(
   step: EncounterSceneStep | null,
 ): DungeonCombatActionProfile {
   if (!step) return "neutral";
   if (DIRECT_MELEE_EVENT_TYPES.includes(step.type)) return "melee";
+  // Buffs and debuffs render by effect category, read from the skill modifiers.
+  if (STATUS_EFFECT_EVENT_TYPES.includes(step.type) && skillStatusEffectCategory(step.skillId)) return "status";
   if (step.type === "hero.skill.heal") return "healing";
   if (step.type === "enemy.support") return "support";
   if (step.type !== "hero.skill.damage") return "neutral";

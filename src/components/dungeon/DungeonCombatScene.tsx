@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ENCOUNTER_VISUAL_KEYS } from "../../assets/encounterVisuals";
 import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualManifest";
@@ -18,6 +18,7 @@ import {
   type DungeonCombatSceneEffectView,
   type DungeonCombatSceneView,
 } from "../../domain/dungeonCombatScene";
+import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
 import styles from "./DungeonCombatScene.module.css";
@@ -91,20 +92,38 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   return displayedValue;
 }
 
-function VisualAsset({ className, testId, visualKey }: {
+function VisualAsset({ className, testId, visualKey, cast }: {
   className: string;
   testId?: string;
   visualKey: string;
+  /** Status cast drawn on the sprite itself: light in the silhouette and a projected ghost, replayed per action. */
+  cast?: { category: StatusEffectCategory; actionKey: string };
 }) {
   const visual = useEncounterVisualAsset(visualKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  // Natural aspect ratio, needed to size the light layer like a height-fitted sprite (width: auto).
+  const [loaded, setLoaded] = useState<{ url: string; ratio: number } | null>(null);
   const url = visual.url === failedUrl ? null : visual.url;
+  const fit = visual.descriptor.fit ?? "contain";
+  const ratio = loaded && loaded.url === url ? loaded.ratio : null;
   const style = {
     "--visual-scale": visual.descriptor.scale,
     "--visual-anchor-x": `${visual.descriptor.anchor.x * 100}%`,
     "--visual-anchor-y": `${visual.descriptor.anchor.y * 100}%`,
     "--visual-pivot-x": `${(visual.descriptor.pivotX ?? visual.descriptor.anchor.x) * 100}%`,
   } as SceneStyle;
+  const castReady = url && cast && (fit === "contain" || ratio) ? cast : null;
+  const shield = castReady?.category === "protection" ? "form" : castReady?.category === "vulnerability" ? "break" : null;
+  const heatLayer = (
+    <i aria-hidden="true" className={styles.spriteOverlay} data-testid="dungeon-combat-sprite-heat"
+      data-visual-fit={fit}
+      style={{
+        ...style,
+        ...(fit === "height" && ratio ? { aspectRatio: String(ratio) } : {}),
+        maskImage: `url("${url}")`,
+        WebkitMaskImage: `url("${url}")`,
+      }} />
+  );
 
   return (
     <div
@@ -117,13 +136,29 @@ function VisualAsset({ className, testId, visualKey }: {
         ? <img
             alt=""
             className={styles.sprite}
-            data-visual-fit={visual.descriptor.fit ?? "contain"}
+            data-visual-fit={fit}
             draggable={false}
             onError={() => setFailedUrl(url)}
+            onLoad={(event) => {
+              const image = event.currentTarget;
+              if (image.naturalHeight) setLoaded({ url, ratio: image.naturalWidth / image.naturalHeight });
+            }}
             src={url}
             style={style}
           />
         : <span aria-hidden="true">{visual.descriptor.fallbackGlyph || "?"}</span>}
+      {castReady && shield && (
+        <ManaShield key={castReady.actionKey} motion={shield} spriteLoaded={ratio !== null} />
+      )}
+      {url && castReady && !shield && (
+        <Fragment key={castReady.actionKey}>
+          {heatLayer}
+          <div aria-hidden="true" className={styles.castProjection} data-testid="dungeon-combat-cast-projection">
+            <img alt="" className={styles.sprite} data-visual-fit={fit} draggable={false} src={url} style={style} />
+            {heatLayer}
+          </div>
+        </Fragment>
+      )}
     </div>
   );
 }
@@ -210,6 +245,7 @@ function CombatActor(props: {
       data-active={actor.active}
       data-actor-id={actor.id}
       data-state={displayedState}
+      data-status-cast={actor.statusCast?.category}
       data-team={actor.team}
       data-visual-pose={actor.visualPose ?? undefined}
       data-testid="dungeon-combat-actor"
@@ -235,13 +271,18 @@ function CombatActor(props: {
               className={styles.visualShell}
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
+              cast={actor.statusCast ? { category: actor.statusCast.category, actionKey: props.actionKey } : undefined}
             />)}
           </div>
         </div>
       </div>
+      {actor.statusCast && (
+        <StatusCastSparks key={`${actor.id}:${props.actionKey}:cast`} cast={actor.statusCast}
+          timingScale={props.timingScale} />
+      )}
       <div className={styles.actorMeta}>
         <span className={styles.actorName}>{actor.name}</span>
-        <StatusMarkers actorName={actor.name} markers={actor.statusMarkers} />
+        <StatusMarkers actorName={actor.name} markers={actor.statusMarkers} timingScale={props.timingScale} />
         <ResourceBar
           actorName={actor.name}
           current={actor.healthChanges ? displayedCurrentHp : actor.currentHp}
@@ -273,10 +314,254 @@ function CombatActor(props: {
   );
 }
 
+/**
+ * HD pixel ellipse on a fine square grid (under 1 px cells in game), drawn
+ * once: two bright core rows framed by softer outer and inner rows, crisp at
+ * any size.
+ */
+const PIXEL_RING_GRID = { columns: 116, rows: 20 } as const;
+/** Bright core rows and the softer rows framing them. */
+const PIXEL_RING_PATHS = (() => {
+  const { columns, rows } = PIXEL_RING_GRID;
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < columns && y < rows
+    && (((x + 0.5 - columns / 2) / (columns / 2)) ** 2) + (((y + 0.5 - rows / 2) / (rows / 2)) ** 2) <= 1;
+  // Depth of each inside cell from the outline: 0 on the border, then 1, 2, 3 inward.
+  const depth = new Map<string, number>();
+  for (let layer = 0; layer < 4; layer += 1) {
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < columns; x += 1) {
+        if (!inside(x, y) || depth.has(`${x},${y}`)) continue;
+        const touches = layer === 0
+          ? !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)
+          : [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([nx, ny]) => depth.get(`${nx},${ny}`) === layer - 1);
+        if (touches) depth.set(`${x},${y}`, layer);
+      }
+    }
+  }
+  const soft: string[] = [];
+  const core: string[] = [];
+  for (const [key, layer] of depth) {
+    const [x, y] = key.split(",").map(Number);
+    const cell = `M${x} ${y}h1v1h-1z`;
+    (layer === 0 || layer === 3 ? soft : core).push(cell);
+  }
+  return { edge: soft.join(""), core: core.join("") };
+})();
+
+function PixelRing({ className, delayMs }: { className: string; delayMs?: number; key?: number }) {
+  return (
+    <svg className={className} viewBox={`0 0 ${PIXEL_RING_GRID.columns} ${PIXEL_RING_GRID.rows}`}
+      preserveAspectRatio="none" shapeRendering="crispEdges"
+      style={delayMs === undefined ? undefined : { "--ring-delay": `${delayMs}ms` } as SceneStyle}>
+      <g className={styles.pixelRingFull}>
+        <path className={styles.pixelRingEdge} d={PIXEL_RING_PATHS.edge} />
+        <path d={PIXEL_RING_PATHS.core} />
+      </g>
+    </svg>
+  );
+}
+
+/** Fixed spark lanes: x offset (% of the actor width), start delay and height share, no randomness. */
+const STATUS_CAST_SPARKS: ReadonlyArray<readonly [number, number, number]> = [
+  [-30, 0, 0.8], [18, 60, 1], [-8, 120, 0.9], [32, 170, 0.7], [-20, 230, 1], [6, 290, 0.85],
+];
+
+function CastSparks({ timingScale }: { timingScale: number }) {
+  return (
+    <>
+      {STATUS_CAST_SPARKS.map(([x, delay, rise], index) => (
+        <span key={index} className={styles.statusCastSpark}
+          style={{ "--spark-x": `${x}%`, "--spark-delay": `${delay * timingScale}ms`, "--spark-rise": rise } as SceneStyle} />
+      ))}
+    </>
+  );
+}
+
+interface BodyBox { left: number; top: number; width: number; height: number }
+
+/** Visible part of the sprite, in % of the actor box: small creatures fill only part of it. */
+function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
+  const shell = image?.parentElement;
+  if (!image?.naturalHeight || !shell?.offsetHeight || typeof CanvasRenderingContext2D === "undefined") return null;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(image, 0, 0, size, size);
+  const pixels = context.getImageData(0, 0, size, size).data;
+  let [minX, minY, maxX, maxY] = [size, size, -1, -1];
+  for (let index = 0; index < size * size; index += 1) {
+    if (pixels[index * 4 + 3] < 60) continue;
+    minX = Math.min(minX, index % size);
+    maxX = Math.max(maxX, (index % size) + 1);
+    minY = Math.min(minY, Math.floor(index / size));
+    maxY = Math.max(maxY, Math.floor(index / size) + 1);
+  }
+  if (maxX < 0) return null;
+  // The sprite is drawn bottom-centred in its box, "contain" or height-fitted.
+  const ratio = image.naturalWidth / image.naturalHeight;
+  const drawnHeight = Math.min(image.offsetHeight, image.offsetWidth / ratio);
+  const drawnWidth = drawnHeight * ratio;
+  const shift = new DOMMatrix(getComputedStyle(image).transform);
+  const x = image.offsetLeft + shift.e + (image.offsetWidth - drawnWidth) / 2;
+  const y = image.offsetTop + shift.f + image.offsetHeight - drawnHeight;
+  return {
+    left: ((x + (minX / size) * drawnWidth) / shell.offsetWidth) * 100,
+    top: ((y + (minY / size) * drawnHeight) / shell.offsetHeight) * 100,
+    width: (((maxX - minX) / size) * drawnWidth / shell.offsetWidth) * 100,
+    height: (((maxY - minY) / size) * drawnHeight / shell.offsetHeight) * 100,
+  };
+}
+
+/** Actor box ratio used by the shield geometry (width 100 units, height 130). */
+const SHIELD_UNITS = { width: 100, height: 130 } as const;
+/** Reference cell radius; large bodies get larger cells, not more of them. */
+const SHIELD_CELL = 8;
+
+/** Honeycomb shell around the body: one cell per hexagon whose centre lies in the ellipse, and its cracks. */
+function manaShieldGeometry(body: BodyBox) {
+  const cx = body.left + body.width / 2;
+  const cy = ((body.top + body.height / 2) / 100) * SHIELD_UNITS.height;
+  const rx = body.width / 2 + 5;
+  const ry = ((body.height / 2) / 100) * SHIELD_UNITS.height + 7;
+  const scale = Math.max(0.9, Math.sqrt(rx * ry) / 42);
+  const stepX = SHIELD_CELL * scale * Math.sqrt(3);
+  const stepY = SHIELD_CELL * scale * 1.5;
+  const columns = Math.ceil(rx / stepX) + 1;
+  const rows = Math.ceil(ry / stepY) + 1;
+  const impact = { x: cx - rx * 0.3, y: cy - ry * 0.25 };
+  const cells = [];
+  for (let row = -rows; row <= rows; row += 1) {
+    for (let column = -columns; column <= columns; column += 1) {
+      const x = cx + (column + (Math.abs(row) % 2) / 2) * stepX;
+      const y = cy + row * stepY;
+      const rim = Math.hypot((x - cx) / rx, (y - cy) / ry);
+      if (rim > 1) continue;
+      cells.push({
+        x, y, rim,
+        // Deterministic variety, no randomness.
+        noise: Math.abs(Math.sin(row * 12.9 + column * 78.2)),
+        away: Math.atan2(y - impact.y, x - impact.x),
+        // 0 to 1 from the lower left to the upper right.
+        sweep: Math.min(1, Math.max(0, 0.5 + ((x - cx) / rx - (y - cy) / ry) / 2.8)),
+        height: Math.min(1, Math.max(0, (cy + ry - y) / (2 * ry))),
+      });
+    }
+  }
+  // Seven jagged cracks run from the impact to the rim of the ellipse.
+  const cracks = Array.from({ length: 7 }, (_, branch) => {
+    const angle = 0.4 + branch * 0.9;
+    const end = { x: cx + Math.cos(angle) * rx * 0.94, y: cy + Math.sin(angle) * ry * 0.94 };
+    const points = [0, 0.3, 0.55, 0.8, 1].map((share, index) => {
+      const side = index === 0 || index === 4 ? 0 : (index % 2 ? 3.4 : -3.4) * (branch % 2 ? 1 : -1);
+      return `${(impact.x + (end.x - impact.x) * share - Math.sin(angle) * side).toFixed(1)} ${
+        (impact.y + (end.y - impact.y) * share + Math.cos(angle) * side).toFixed(1)}`;
+    });
+    return `M${points.join("L")}`;
+  });
+  return { cells, cracks, scale };
+}
+
+const HEXAGON = Array.from({ length: 6 }, (_, corner) => {
+  const angle = (Math.PI / 3) * corner - Math.PI / 2;
+  return `${(Math.cos(angle) * SHIELD_CELL).toFixed(2)} ${(Math.sin(angle) * SHIELD_CELL).toFixed(2)}`;
+});
+const HEXAGON_PATH = `M${HEXAGON.join("L")}Z`;
+/** Three uneven slivers of a cell. */
+const SLIVERS = [[0, 1, 2], [2, 3, 4], [4, 5, 0]].map((corners) => (
+  `M1.8 -1.2L${corners.map((corner) => HEXAGON[corner]).join("L")}Z`
+));
+
+/**
+ * One honeycomb mana shield around the visible body, both ways. Protection
+ * ("form"): slivers rise, lock into cells from the ground up and light crosses
+ * the finished shield. Vulnerability ("break"): the shield cracks, then its
+ * slivers drop.
+ */
+function ManaShield({ motion, spriteLoaded }: { motion: "form" | "break"; spriteLoaded: boolean; key?: string }) {
+  const anchor = useRef<SVGSVGElement>(null);
+  const [body, setBody] = useState<BodyBox>({ left: 12, top: 4, width: 76, height: 94 });
+  useLayoutEffect(() => {
+    const measured = measureVisibleBody(anchor.current?.parentElement?.querySelector("img"));
+    if (measured) setBody(measured);
+  }, [spriteLoaded]);
+  const { cells, cracks, scale } = manaShieldGeometry(body);
+  return (
+    <svg ref={anchor} aria-hidden="true" className={styles.manaShield} data-motion={motion}
+      data-testid="dungeon-combat-mana-shield" preserveAspectRatio="none"
+      viewBox={`0 0 ${SHIELD_UNITS.width} ${SHIELD_UNITS.height}`}>
+      {cells.map((cell, index) => (
+        <g key={index} transform={`translate(${cell.x.toFixed(2)} ${cell.y.toFixed(2)}) scale(${scale.toFixed(2)})`} style={{
+          "--cell-rim": (0.06 + 0.4 * cell.rim ** 3).toFixed(2),
+          "--cell-at": (motion === "form"
+            ? 0.02 + 0.26 * cell.height + 0.08 * cell.noise
+            : 0.36 + 0.14 * cell.height + 0.1 * cell.noise).toFixed(3),
+          "--cell-sweep": cell.sweep.toFixed(2),
+        } as SceneStyle}>
+          <path className={styles.manaCell} d={HEXAGON_PATH} />
+          {SLIVERS.map((d, sliver) => {
+            const push = 7 + ((cell.noise * 7 + sliver * 0.37) % 1) * 17;
+            const angle = cell.away + (sliver - 1) * 0.5;
+            return <path key={d} className={styles.manaSliver} d={d} style={{
+              "--cell-x": `${(Math.cos(angle) * push).toFixed(1)}px`,
+              "--cell-y": `${(Math.sin(angle) * push).toFixed(1)}px`,
+              "--cell-fall": `${(22 + ((cell.noise * 5 + sliver * 0.41) % 1) * 26).toFixed(1)}px`,
+              "--cell-size": (0.45 + ((cell.noise * 11 + sliver * 0.53) % 1) * 0.65).toFixed(2),
+              "--cell-spin": `${Math.round((((cell.noise * 3 + sliver * 0.29) % 1) - 0.5) * 300)}deg`,
+            } as SceneStyle} />;
+          })}
+        </g>
+      ))}
+      {motion === "break" && cracks.map((d) => <path key={d} className={styles.manaCrack} d={d} pathLength={1} />)}
+    </svg>
+  );
+}
+
+/** Rings and sparks, rising for power; the stylesheet turns them downward for weakness. */
+function RingCast({ timingScale }: { timingScale: number }) {
+  return (
+    <>
+      <PixelRing className={styles.statusCastGround} />
+      {[0, 140, 280].map((delay) => (
+        <PixelRing key={delay} className={styles.statusCastRing} delayMs={delay * timingScale} />
+      ))}
+      <CastSparks timingScale={timingScale} />
+    </>
+  );
+}
+
+function StatusCastRendering({ category, timingScale }: { category: StatusEffectCategory; timingScale: number }) {
+  switch (category) {
+    case "protection":
+    case "vulnerability": return null; // The mana shield wraps the sprite (VisualAsset cast).
+    case "taunt": return <CastSparks timingScale={timingScale} />; // Embers; the rest plays on the sprite (VisualAsset cast).
+    case "power":
+    case "weakness": return <RingCast timingScale={timingScale} />;
+  }
+}
+
+/** Category rendering on each target of the cast. */
+function StatusCastSparks({ cast, timingScale }: {
+  cast: NonNullable<DungeonCombatSceneActorView["statusCast"]>;
+  timingScale: number;
+  key?: string;
+}) {
+  return (
+    <span aria-hidden="true" className={styles.statusCastFx} data-category={cast.category}
+      data-testid="dungeon-combat-status-cast"
+      style={{ "--status-cast-delay": `${cast.delayMs * timingScale}ms` } as SceneStyle}>
+      <StatusCastRendering category={cast.category} timingScale={timingScale} />
+    </span>
+  );
+}
+
 /** Discreet buff/debuff markers with remaining rounds; hover or focus shows name, effect and duration. */
-function StatusMarkers({ actorName, markers }: {
+function StatusMarkers({ actorName, markers, timingScale }: {
   actorName: string;
   markers: DungeonCombatSceneActorView["statusMarkers"];
+  timingScale: number;
 }) {
   const tooltipIdPrefix = useId();
   if (markers.length === 0) return null;
@@ -290,6 +575,11 @@ function StatusMarkers({ actorName, markers }: {
         const tooltipId = `${tooltipIdPrefix}-${index}`;
         return (
           <span key={marker.id} className={styles.statusMarker} role="listitem" data-polarity={marker.polarity}
+            data-category={marker.category ?? undefined}
+            data-fresh={marker.appearDelayMs !== undefined ? "true" : undefined}
+            style={marker.appearDelayMs !== undefined
+              ? { "--marker-delay": `${marker.appearDelayMs * timingScale}ms` } as SceneStyle
+              : undefined}
             aria-label={marker.label} aria-describedby={tooltipId} tabIndex={0}>
             <span aria-hidden="true">{marker.polarity === "buff" ? "▲" : "▼"}</span>
             <span className={styles.statusRounds} aria-hidden="true">{marker.remainingRounds}</span>

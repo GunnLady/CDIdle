@@ -65,7 +65,7 @@ export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline)
 export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
   return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
     const profile = getDungeonCombatActionProfile(step);
-    return profile === "melee" ? 1200
+    return profile === "melee" || profile === "status" ? 1200
       : profile === "projectile" || profile === "magic" || profile === "healing" ? 1800
       : ENCOUNTER_PLAYBACK_STEP_MS;
   })];

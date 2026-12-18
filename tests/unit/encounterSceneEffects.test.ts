@@ -162,13 +162,23 @@ describe("temporary effect cycle in the encounter scene", () => {
     expect(heroB?.statusMarkers).toEqual([]);
   });
 
-  it("lets buff and debuff casts rely on their markers instead of the neutral notice", () => {
+  it("gives buff and debuff casts their category rendering instead of the neutral notice", () => {
     for (const sequence of [1, 2]) {
       const view = createDungeonCombatSceneView(
         projectEncounterScene(timeline, { visibleCount: stepIndex(timeline, sequence) + 1, complete: false }),
       );
-      expect(view).toMatchObject({ actionMode: "neutral", neutralNotice: false });
+      expect(view).toMatchObject({ actionMode: "status", neutralNotice: false });
     }
+  });
+
+  it("keeps the neutral notice hidden for a buff without a recipe", () => {
+    const unknownSkill = createEncounterSceneTimeline(encounter(transcript.map((event) => (
+      event.sequence === 1 ? { ...event, skillId: "future_buff" } : event
+    ))));
+    const view = createDungeonCombatSceneView(
+      projectEncounterScene(unknownSkill, { visibleCount: stepIndex(unknownSkill, 1) + 1, complete: false }),
+    );
+    expect(view).toMatchObject({ actionMode: "neutral", neutralNotice: false });
   });
 
   it("labels debuffs on enemies", () => {

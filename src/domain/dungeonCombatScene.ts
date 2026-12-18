@@ -1,6 +1,10 @@
 import { UNDERCITY_ZONES, type UndercityZoneId } from "../../shared/domain/undercity";
 import { getSkillById } from "../../shared/data/skills";
 import { modifiersSummary } from "./heroSkillPresentation";
+import {
+  skillStatusEffectCategory,
+  type StatusEffectCategory,
+} from "./statusEffectCategory";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import {
   DUNGEON_SCENE_ENEMY_LIMIT,
@@ -40,6 +44,10 @@ export function getDungeonCombatEffectDurationMs(kind: DungeonCombatEffectKind):
 export const DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS = 720;
 export const DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS = 430;
 export const DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS = 430;
+/** Status cast by category (CDI-125): every recorded target reacts at once, after the cast gesture starts. */
+export const DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS = 150;
+/** The marker takes over while the cast fades on its target. */
+export const DUNGEON_COMBAT_STATUS_CAST_MARKER_DELAY_MS = 700;
 export const DUNGEON_COMBAT_CONTACT_TIMELINE = {
   prepareMs: 0,
   releaseMs: 72,
@@ -75,10 +83,17 @@ export function getDungeonCombatEffectPresentation(effect: Pick<DungeonCombatSce
 }
 export type DungeonCombatActionEffectKind = "projectile" | "magic" | "healing" | "support";
 
+/** Action modes whose effect travels from the caster before reaching its targets. */
+const TRAVEL_ACTION_MODES: readonly DungeonCombatActionMode[] = [
+  "projectile", "magic", "healing", "support",
+];
+
 /** Discreet marker for a buff or debuff active on an actor at the projected instant. */
 export interface DungeonCombatStatusMarkerView {
   id: string;
   polarity: EncounterSceneEffectPolarity;
+  /** Effect category read from the skill modifiers; null when the skill is unknown. */
+  category: StatusEffectCategory | null;
   /** Accessible one-line summary: "Compétence (bonus, N tours)". */
   label: string;
   name: string;
@@ -87,10 +102,18 @@ export interface DungeonCombatStatusMarkerView {
   effectSummary: string | null;
   remainingRounds: number;
   roundsLabel: string;
+  /** Set when the active step applies this effect: the marker waits for the effect to land. */
+  appearDelayMs?: number;
 }
 
 /** Buff/debuff casts without a family gesture yet (CDI-121/123/124/125). */
 const STATUS_EFFECT_EVENT_TYPES: readonly string[] = ["hero.skill.buff", "hero.skill.debuff"];
+
+/** A buff or debuff landing on a recorded target during the active step. */
+export interface DungeonCombatStatusCastView {
+  category: StatusEffectCategory;
+  delayMs: number;
+}
 
 /** Markers shown per actor; the accessible summary still names every effect. */
 export const DUNGEON_COMBAT_STATUS_MARKER_LIMIT = 4;
@@ -122,6 +145,7 @@ export interface DungeonCombatSceneActorView {
   idleDelayMs: number;
   metaOffsetYPercent: number;
   statusMarkers: DungeonCombatStatusMarkerView[];
+  statusCast?: DungeonCombatStatusCastView;
   standard: DungeonSceneSlot;
   zoomed: DungeonSceneSlot;
 }
@@ -325,7 +349,10 @@ function applyEnvironmentStandardSlotOffset(
 function statusMarkers(
   actor: EncounterSceneActor,
   effects: readonly EncounterSceneActiveEffect[],
+  step: EncounterSceneStep | null,
+  mode: DungeonCombatActionMode,
 ): DungeonCombatStatusMarkerView[] {
+  const landingDelayMs = mode === "status" ? DUNGEON_COMBAT_STATUS_CAST_MARKER_DELAY_MS : 0;
   // A knocked-out actor shows no marker, even while the resolver still counts its effect down.
   if (actorState(actor) === "ko") return [];
   return effects
@@ -338,6 +365,7 @@ function statusMarkers(
       return {
         id: `${actor.id}:${effect.sourceSkillId}`,
         polarity: effect.polarity,
+        category: skillStatusEffectCategory(effect.sourceSkillId),
         label: `${name} (${kindLabel.toLowerCase()}, ${rounds})`,
         name,
         kindLabel,
@@ -346,6 +374,9 @@ function statusMarkers(
           || skill?.description || null,
         remainingRounds: effect.remainingRounds,
         roundsLabel: `Encore ${rounds}`,
+        ...(step?.effectApplications.some((application) => (
+          application.targetActorId === actor.id && application.skillId === effect.sourceSkillId
+        )) ? { appearDelayMs: landingDelayMs } : {}),
       };
     });
 }
@@ -445,18 +476,32 @@ function selectVisibleActors(scene: EncounterSceneState): Array<{ actor: Encount
   });
 }
 
+/** Every recorded target reacts at once; the caster keeps its usual cast gesture. */
+function statusCastFor(
+  actor: EncounterSceneActor,
+  step: EncounterSceneStep | null,
+): { statusCast?: DungeonCombatStatusCastView } {
+  if (!step || actorState(actor) === "ko") return {};
+  const category = skillStatusEffectCategory(step.skillId);
+  if (!category) return {};
+  if (step.effectApplications.some((application) => application.targetActorId === actor.id)) {
+    return { statusCast: { category, delayMs: DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS } };
+  }
+  return {};
+}
+
 function actorMotion(mode: DungeonCombatActionMode, active: boolean): DungeonCombatActorMotion {
   if (mode === "entry") return "enter";
   if (!active) return "idle";
   if (mode === "melee") return "melee";
   if (mode === "projectile") return "ranged";
-  if (mode === "magic" || mode === "healing" || mode === "support") return "cast";
+  if (mode === "magic" || mode === "healing" || mode === "support" || mode === "status") return "cast";
   return "focus";
 }
 
 function actionEffectKind(mode: DungeonCombatActionMode): DungeonCombatActionEffectKind | null {
-  return mode === "projectile" || mode === "magic" || mode === "healing" || mode === "support"
-    ? mode
+  return TRAVEL_ACTION_MODES.includes(mode)
+    ? mode as DungeonCombatActionEffectKind
     : null;
 }
 
@@ -465,7 +510,7 @@ function effectDelayMs(
   kind: DungeonCombatEffectKind,
 ): number {
   if (kind === "mana-spent" || kind === "recovery-mana") return 0;
-  if (mode === "projectile" || mode === "magic" || mode === "healing" || mode === "support") {
+  if (TRAVEL_ACTION_MODES.includes(mode)) {
     return DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS;
   }
   if (mode === "melee" && (kind === "damage" || kind === "critical" || kind === "defeat")) {
@@ -485,7 +530,7 @@ function actorResourceDelayMs(
   });
   if (changes.length === 0) return 0;
   if (resource === "mana") return 0;
-  const baseDelay = mode === "projectile" || mode === "magic" || mode === "healing" || mode === "support"
+  const baseDelay = TRAVEL_ACTION_MODES.includes(mode)
     ? DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS
     : mode === "melee" ? DUNGEON_COMBAT_MELEE_IMPACT_DELAY_MS : 0;
   return baseDelay + ((changes.length - 1) * DUNGEON_COMBAT_EFFECT_STAGGER_MS);
@@ -591,7 +636,8 @@ export function createDungeonCombatSceneView(
       idleDurationMs: idleRhythm[0],
       idleDelayMs: idleRhythm[1],
       metaOffsetYPercent: actor.contentKey ? actorMetaOffsetsYPercent[actor.contentKey] ?? 0 : 0,
-      statusMarkers: statusMarkers(actor, scene.activeEffects),
+      statusMarkers: statusMarkers(actor, scene.activeEffects, step, mode),
+      ...statusCastFor(actor, step),
       standard,
       zoomed,
     }];

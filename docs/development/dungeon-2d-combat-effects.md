@@ -27,6 +27,7 @@ choisi par `dungeonCombatActionProfile.ts` :
 | Magie offensive | identifiant stable de sort de dégâts (`fire_bolt`, `ice_shard`, `water_lance`, `stone_spike`, `wind_blade`, `lightning_bolt`, `holy_smite`) | concentration, preuve de trajet source → cible, impact et nombre |
 | Soin allié | `hero.skill.heal` | concentration, flux or/vert vers la cible, gain de PV rouge et coût de PM bleu |
 | Soutien ennemi | `enemy.support` | aura rouge de l'auteur, flux vert sombre vers la cible et gain de PV |
+| État (buff/debuff) | `hero.skill.buff` ou `hero.skill.debuff` dont la compétence a une catégorie d'effet | geste d'incantation, réaction sur place de toutes les cibles enregistrées, puis marqueur persistant |
 | Neutre | données anciennes ou insuffisantes | résumé fidèle et impacts prouvés, sans trajectoire inventée |
 
 Les noms traduits, messages, classes supposées et le seul `damageType` ne
@@ -35,6 +36,36 @@ d'inventer un geste ; les tickets de famille complètent ce manifeste.
 Une action multicible reste répartie selon les événements reçus ; seul l'acteur
 portant un impact réel réagit. Les impacts multiples d'un même événement gardent
 l'ordre fourni par `hitResults`.
+
+## Buffs et debuffs par catégorie — CDI-125
+
+Le rendu dépend de la catégorie d'effet, calculée depuis les modificateurs dans
+`src/domain/statusEffectCategory.ts`, et non de la compétence. Une nouvelle
+compétence trouve donc son rendu sans table de correspondance. Rien ne voyage du
+lanceur vers la cible ; seules les cibles de `effectApplications` réagissent.
+
+| Catégorie | Règle | Rendu sur la cible |
+|---|---|---|
+| Puissance | dégâts, vitesse ou critique en hausse | anneaux « Feu » qui montent, fines braises |
+| Protection | défense ou esquive en hausse | bouclier de mana en nid d'abeille : les éclats montent du sol, s'assemblent, une lumière le traverse |
+| Provocation | `forcedTarget` | bandes chaudes dans la silhouette du lanceur, projection agrandie de lui-même derrière lui, braises |
+| Affaiblissement | dégâts, vitesse ou critique en baisse | anneaux violets qui descendent, chevrons vers le bas |
+| Vulnérabilité | défense ou esquive en baisse | bouclier de mana en nid d'abeille autour du corps visible, qui se fissure puis s'effondre en éclats |
+
+Puissance, Affaiblissement et Provocation partagent deux couches posées sur le sprite de la cible :
+une lumière colorée qui parcourt sa silhouette (fusion `overlay`, ombres du sprite
+conservées) et une projection translucide de la cible derrière elle. Le mouvement
+de la projection porte le sens : elle s'élève (Puissance), s'affaisse et s'étale (Affaiblissement) ou
+grandit (Provocation). Protection et Vulnérabilité ne
+montrent que leur bouclier de mana commun, qui s'assemble ou s'effondre.
+
+Un effet mixte prend la catégorie de son modificateur le plus fort. Les cibles
+réagissent 150 ms après le début du pas, le marqueur apparaît à 700 ms et le pas
+dure 1 200 ms en lecture. Le chant apaisant est un soin : ses réceptions sont
+regroupées en une action et utilisent l'effet de soin commun. Sans animation, ou
+avec `prefers-reduced-motion`, seul le marqueur reste.
+
+Revue : `dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support`.
 
 ## Provenance et poids
 

@@ -104,7 +104,11 @@ export interface ServerStatusEffectsReview {
 export function createServerStatusEffectsReview(
   options: ServerStatusEffectsOptions = SERVER_STATUS_EFFECTS_OPTIONS,
 ): ServerStatusEffectsReview {
-  const record = createServerStatusEffectsRecord(options);
+  return createReaderReview(createServerStatusEffectsRecord(options));
+}
+
+/** Reader review of any encounter record (labels and effect-change steps). */
+export function createReaderReview(record: CanonicalDungeonEncounterRecord): ServerStatusEffectsReview {
   const timeline = createEncounterSceneTimeline(record);
   const signature = (visibleCount: number) => projectEncounterScene(timeline, { visibleCount, complete: false })
     .activeEffects

@@ -739,14 +739,19 @@ function buildSteps(
       result: resultForEvent(event),
     };
     const previous = steps.at(-1);
-    // The resolver emits one cleave event per living target. Only combine
-    // consecutive receptions of the same cast, declared by its first event.
+    // The resolver emits one cleave or soothing-song event per reached target.
+    // Only combine consecutive receptions of the same cast: cleave declares its
+    // targets on the first event; a soothing song reaches each healed ally once.
     const damageTargets = impacts.filter((impact) => impact.hp).map((impact) => impact.targetActorId);
-    if (previous?.skillId === "cleaving_strike" && step.skillId === "cleaving_strike"
+    const declaredTargets = (target: string) => previous?.skillId === "soothing_song"
+      || previous?.targetActorIds.includes(target) === true;
+    if (previous?.skillId && COLLECTIVE_RECEPTION_SKILL_IDS.includes(previous.skillId)
+      && step.skillId === previous.skillId
       && previous.actionId === step.actionId && explicitTargetActorIds.length === 0
       && !impacts.some((impact) => impact.kind === "resource") && damageTargets.length > 0
-      && damageTargets.every((target) => previous.targetActorIds.includes(target)
+      && damageTargets.every((target) => declaredTargets(target)
         && !previous.impacts.some((impact) => impact.targetActorId === target))) {
+      previous.targetActorIds.push(...damageTargets.filter((target) => !previous.targetActorIds.includes(target)));
       previous.impacts.push(...impacts);
       previous.visualVariantChanges.push(...visualVariantChanges);
       previous.rewards.push(...rewards);
@@ -758,6 +763,9 @@ function buildSteps(
   }
   return steps;
 }
+
+/** Skills logged once per reached target but played as a single action. */
+const COLLECTIVE_RECEPTION_SKILL_IDS: readonly string[] = ["cleaving_strike", "soothing_song"];
 
 export function createEncounterSceneTimeline(
   encounter: CanonicalDungeonEncounterRecord,

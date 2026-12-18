@@ -32,7 +32,8 @@ import { createUndercityProgress } from "../../../shared/domain/undercity-progre
 import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
-import { createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
+import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
+import { supportRecipesRecord } from "./supportRecipesRecord";
 
 const harnessParams = new URLSearchParams(window.location.search);
 const requestedWarriorCinemaPage = Number(harnessParams.get("warrior-cinema"));
@@ -82,6 +83,10 @@ const visualScenario = harnessParams.get("scenario") === "1";
 const statusEffectsReview = harnessParams.get("status-effects") === "1";
 // CDI-114 review on a trace produced by the real authoritative resolver.
 const serverStatusEffects = harnessParams.get("status-effects") === "server";
+// CDI-125 review of the status categories, played by the game reader.
+const supportRecipesReview = harnessParams.get("status-effects") === "support";
+// CDI-125 review of one status effect at a time, looped on a single target.
+const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
 const pugilistPilot = harnessParams.get("pugilist-pilot") === "1";
 const continuousContactPilot = harnessParams.get("contact-pilot") === "1" || contactFamilies || pugilistPilot;
@@ -299,6 +304,10 @@ const historicalHeroNames = new Map([
   ["server-warrior", "Borin"],
   ["server-aede", "Lyra"],
   ["server-acolyte", "Abel"],
+  ["support-aede", "Lyra"],
+  ["support-warrior", "Borin"],
+  ["support-rogue", "Silas"],
+  ["support-acolyte", "Abel"],
 ]);
 
 const requestedBlueprint = UNDERCITY_ZONES.flatMap((zone) => (
@@ -612,7 +621,9 @@ const statusEffectsScenarioLabels = [
   "Résultat du combat",
 ] as const;
 
-const serverStatusEffectsReview = serverStatusEffects ? createServerStatusEffectsReview() : null;
+const serverStatusEffectsReview = serverStatusEffects
+  ? createServerStatusEffectsReview()
+  : supportRecipesReview ? createReaderReview(supportRecipesRecord) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -834,6 +845,40 @@ function createChallengeRecord(
   };
 }
 
+const SOLO_EFFECTS = [
+  ["inspiring_song", "Puissance"], ["sacred_barrier", "Protection"], ["provocation", "Provocation"],
+  ["weakening_shout", "Affaiblissement"], ["holy_mark", "Vulnérabilité"],
+] as const;
+
+function SoloEffectReview() {
+  const [skillId, setSkillId] = useState<string>(SOLO_EFFECTS[0][0]);
+  const [loop, setLoop] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLoop((value) => value + 1), 3200);
+    return () => window.clearInterval(timer);
+  }, [skillId]);
+  const timeline = createEncounterSceneTimeline(supportRecipesRecord, historicalHeroNames);
+  const step = timeline.steps.findIndex((candidate) => candidate.skillId === skillId);
+  const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: step + 1, complete: false }));
+  return <main className="mx-auto w-full max-w-[1200px] p-6">
+    <nav aria-label="Effet à revoir" className="mb-3 flex gap-2 text-amber-100">
+      {SOLO_EFFECTS.map(([id, label]) => <button
+        key={id}
+        aria-pressed={id === skillId}
+        className="rounded border border-amber-700 px-3 py-2 aria-pressed:bg-amber-800"
+        onClick={() => { setSkillId(id); setLoop(0); }}
+        type="button"
+      >{label}</button>)}
+    </nav>
+    <DungeonCombatScene view={{
+      ...view,
+      actionKey: `${view.actionKey}:solo-${loop}`,
+      effects: [],
+      actors: view.actors.filter((actor) => actor.statusCast).slice(0, 1),
+    }} />
+  </main>;
+}
+
 function Harness() {
   const [mutationCount, setMutationCount] = useState(0);
   const [scenarioStep, setScenarioStep] = useState(1);
@@ -962,7 +1007,7 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            Combat produit par le résolveur serveur · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
           <div className="flex gap-2">
             <button
@@ -975,7 +1020,8 @@ function Harness() {
             <button
               className="rounded border border-amber-700 px-3 py-2"
               onClick={() => {
-                setScenarioStep(Math.max(1, contactPilotPlayback?.visibleCount ?? 1));
+                // A finished fight restarts from the first step: opening on the last one would disable every "next" button.
+                setScenarioStep(contactPilotPlayback?.complete ? 1 : Math.max(1, contactPilotPlayback?.visibleCount ?? 1));
                 setServerAutoPlayback(false);
               }}
               type="button"
@@ -1037,7 +1083,7 @@ function Harness() {
             >
               Lecture auto
             </button>}
-            {serverStatusEffectsReview && <button
+            {serverStatusEffects && <button
               className="rounded border border-amber-700 px-3 py-2 disabled:opacity-40"
               disabled={nextEffectChange === undefined}
               onClick={() => nextEffectChange && setScenarioStep(nextEffectChange)}
@@ -1133,4 +1179,4 @@ function Harness() {
   </main>;
 }
 
-createRoot(document.getElementById("root")!).render(<Harness />);
+createRoot(document.getElementById("root")!).render(soloEffectReview ? <SoloEffectReview /> : <Harness />);
