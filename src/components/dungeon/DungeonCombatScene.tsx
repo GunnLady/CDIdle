@@ -21,6 +21,7 @@ import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
 import { CreatureStrike } from "./CreatureStrike";
+import { AssaultOutline, GroupShield } from "./EnemyIntent";
 import { SpellBolt } from "./SpellBolt";
 import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
@@ -97,12 +98,13 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   return displayedValue;
 }
 
-function VisualAsset({ className, testId, visualKey, cast }: {
+function VisualAsset({ className, testId, visualKey, cast, assault }: {
   className: string;
   testId?: string;
   visualKey: string;
   /** Cast drawn on the sprite itself, replayed per action: status category or CDI-124 spell. */
   cast?: { category?: StatusEffectCategory; device?: boolean; spell?: SpellCastView; actionKey: string };
+  assault?: DungeonCombatSceneActorView["assault"];
 }) {
   const visual = useEncounterVisualAsset(visualKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -152,6 +154,7 @@ function VisualAsset({ className, testId, visualKey, cast }: {
             style={style}
           />
         : <span aria-hidden="true">{visual.descriptor.fallbackGlyph || "?"}</span>}
+      {url && assault && <AssaultOutline motion={assault} fit={fit} spriteStyle={style} url={url} />}
       {castReady?.device && castReady.category === "vulnerability" && (
         <StaticTrap key={castReady.actionKey} spriteLoaded={ratio !== null} />
       )}
@@ -253,7 +256,7 @@ function CombatActor(props: {
 
   return (
     <li
-      aria-label={`${actor.name}, ${actor.role}, ${health}, ${stateLabel}${statusSummary}`}
+      aria-label={`${actor.name}, ${actor.role}, ${health}, ${stateLabel}${actor.intentLabel ? `, ${actor.intentLabel}` : ""}${statusSummary}`}
       className={styles.actor}
       data-active={actor.active}
       data-actor-id={actor.id}
@@ -274,7 +277,7 @@ function CombatActor(props: {
         data-contact-pace={actor.contact?.pace}
         data-contact-count={actor.contact?.contacts.length}
       >
-        <div className={styles.idleLayer} data-idle-motion="true">
+        <div className={styles.idleLayer} data-idle-motion="true" data-empowered={actor.empowered || undefined}>
           <div className={styles.reactionLayer} data-reaction={actor.reaction}
             data-contact-reaction={actor.reactionContact ? actor.reactionContact.count > 1 ? "double" : "single" : undefined}>
             {(actor.hitFlashes ?? []).reduceRight<ReactNode>((sprite, flash, index) => (
@@ -286,6 +289,7 @@ function CombatActor(props: {
               className={styles.visualShell}
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
+              assault={actor.assault}
               cast={actor.statusCast || actor.spellCast
                 ? { category: actor.statusCast?.category, device: actor.statusCast?.device, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
             />)}
@@ -679,6 +683,7 @@ function CombatEffect({ actorName, effect }: {
     {effect.contact?.creature ? <CreatureStrike
       attack={effect.contact.creature}
       delayMs={effect.contact.delayMs}
+      empowered={effect.contact.empowered}
       targetActorId={effect.targetActorId}
       timingScale={effect.timingScale}
     /> : effect.contact && <span
@@ -775,6 +780,7 @@ export default function DungeonCombatScene({
             effects={labelEffects.filter((effect) => effect.targetActorId === actor.id)}
           />)}
         </ol>
+        {view.groupShield && <GroupShield motion={view.groupShield} />}
         {view.actors.some((actor) => actor.spellCast?.effect === "heal-song") && (
           <TeamSong key={`${view.actionKey}:song`} />
         )}

@@ -1,14 +1,14 @@
 ---
 id: CDI-126
 title: Tracer et montrer les intentions et protections ennemies
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
 risk: high
 source: Demande utilisateur du 13 septembre 2026 - appliquer le plan amélioré, sobre et lisible
 depends_on: ["CDI-106","CDI-113","CDI-147"]
-blocks: ["CDI-127","CDI-135"]
+blocks: ["CDI-127","CDI-135","CDI-159"]
 github_issue: null
 related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-encounter-plan.md","AGENTS.md","shared/data/skills.ts","src/domain/dungeonCombatScene.ts","docs/development/dungeon-2d-combat-effects.md"]
 ---
@@ -54,10 +54,10 @@ Chaîne producteur → trace compatible → projection pure → scène pour cove
 
 ## Criteres d'acceptation
 
-- [ ] Début/changement/fin des intentions et protections sont prouvés au point métier connu et rendus sur les bons acteurs.
-- [ ] La mort d’un protecteur fait évoluer la protection à sa vraie condition ; aucune absorption chiffrée ou attaque future inventée.
-- [ ] Anciennes traces, persistance/replay, RNG et calendrier de lecture restent compatibles ; octets ajoutés mesurés.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Début/changement/fin des intentions et protections sont prouvés au point métier connu et rendus sur les bons acteurs.
+- [x] La mort d’un protecteur fait évoluer la protection à sa vraie condition ; aucune absorption chiffrée ou attaque future inventée.
+- [x] Anciennes traces, persistance/replay, RNG et calendrier de lecture restent compatibles ; octets ajoutés mesurés (aucun).
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -88,3 +88,22 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture au 19 décembre 2026
+
+- Rendu de l'annonce du résolveur, valable tout le round : contour rouge pendant l'assaut, attaques du round plus
+  grandes ; bouclier de groupe tant que la protection tient, qui se défait au round suivant la mort du protecteur.
+  Un round de préparation n'a pas de dessin : l'ennemi attaque normalement, rien ne s'accumule.
+- La trace contenait déjà `enemy.intent` : aucun octet, événement, tirage ni pas de lecture ajouté.
+  `test:integration` et `test:egress-budget` n'étaient donc pas requis.
+- Les quatre ennemis armés à assaut (Champion de la Cour, Brise-siège des barricades, Gardien des eaux mortes, Veilleur
+  noyé) ont le contour et l'élan, sans marque sur la cible, comme pour leurs attaques de base : couverture CDI-135.
+- Revue sur de vrais combats du résolveur : `status-effects=intents`. Les autres revues encore écrites à la main
+  relèvent de CDI-159.
+- Rendus acceptés par l'utilisateur le 19 décembre 2026. Aucune image, aucun ticket artistique, aucun déploiement.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard, build et bundle
+sans erreur ; 1 240 tests unitaires et seuils de couverture atteints ; 149 tests navigateur de mise en page réussis.
+Quatre échouent sans lien avec ce lot : « loads all available UnderCity packs » (1024, 1280, 1440 px), déjà connus, et
+« keeps Heroes usable » à 1280 px, qui échoue aussi sur le commit précédent quand les polices arrivent pendant la mesure.
+Le test navigateur avec Supabase local (`npm run test:browser`) réussit.

@@ -433,6 +433,15 @@
 .motionLayer[data-contact-style="suction"] { animation-name: creature-suction; }
 .motionLayer[data-contact-style="slime"] { transform-origin: 50% 100%; animation-name: creature-slime; }
 
+/* An attack of a round of assault (CDI-126) goes further, on top of the usual movement. */
+.idleLayer[data-empowered] { animation: assault-lunge var(--contact-duration) linear both; }
+@keyframes assault-lunge {
+  0%, 100% { transform: none; animation-timing-function: ease-out; }
+  22% { transform: translateX(calc(var(--team-direction) * -0.8rem)); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+  40% { transform: translateX(calc(var(--team-direction) * 1.7rem)); animation-timing-function: ease-out; }
+  62% { transform: translateX(calc(var(--team-direction) * 1.2rem)); animation-timing-function: ease-in-out; }
+}
+
 .motionLayer[data-contact-pace="heavy"] { animation-name: contact-heavy; }
 .motionLayer[data-contact-pace="quick"] { animation-name: contact-quick; }
 .motionLayer[data-contact-pace="double"] { animation-name: contact-first; }

@@ -13,7 +13,7 @@
   transform: translate(-50%, -50%) scale(calc(var(--size, 1) * var(--team-direction, 1)), var(--size, 1));
 }
 
-.strike :is(.jaw, .puncture, .spark, .finger, .crack, .bubble, .shred, .drop, .rake, .ring, .welt) {
+.strike :is(.jaw, .puncture, .spark, .finger, .crack, .bubble, .shred, .drop, .rake, .ring, .welt, .echo) {
   transform-box: view-box;
   transform-origin: 0 0;
   animation-duration: calc(var(--ms) * 1ms * var(--timing-scale, 1));
@@ -33,7 +33,13 @@
 .strike .rake { --ms: 250; --from: -25; animation-name: claw-rake; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
 .strike .ring { --ms: 220; --from: -122; animation-name: ring-close; }
 .strike .welt { --ms: 210; --from: 80; animation-name: round-mark; }
+.strike .echo { --ms: 190; --from: 25; animation-name: strike-echo; }
 
+@keyframes strike-echo {
+  0% { opacity: 0; transform: none; }
+  15% { opacity: 0.8; transform: scale(1.04); animation-timing-function: cubic-bezier(0.2, 0.5, 0.6, 1); }
+  100% { opacity: 0; transform: scale(1.36); }
+}
 @keyframes claw-rake {
   0% { opacity: 0; transform: scale(0.05, 0.5); }
   24% { opacity: 1; transform: scale(1, 1.15); animation-timing-function: ease-out; }

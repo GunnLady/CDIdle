@@ -51,6 +51,11 @@ export function chooseUndercityEnemyTarget(
   return target;
 }
 
+/** Intentions written in the combat trace, read back by the scene. */
+export const UNDERCITY_INTENTS = {
+  guarded: "Sous protection", exposed: "Exposé", prepare: "Préparation", assault: "Assaut",
+} as const;
+
 export function prepareUndercityEnemyRound(group: UndercityCombatGroup, round: number): UndercityEnemy[] {
   const living = livingUndercityEnemies(group);
   const guardAlive = living.some((member) => member.role === "guard");
@@ -65,10 +70,10 @@ export function prepareUndercityEnemyRound(group: UndercityCombatGroup, round: n
       member.intent = guardAlive ? "Commandement protégé" : UNDERCITY_KING_MONSTROUS_INTENT;
     } else if (group.behavior === "cover") {
       defenseFactor = protectorAlive || (group.members.length === 1 && round <= 2) ? 1.15 : 0.85;
-      member.intent = defenseFactor > 1 ? "Sous protection" : "Exposé";
+      member.intent = defenseFactor > 1 ? UNDERCITY_INTENTS.guarded : UNDERCITY_INTENTS.exposed;
     } else if (group.behavior === "surge") {
       attackFactor = round % 3 === 0 ? 1.15 : 0.65;
-      member.intent = round % 3 === 0 ? "Assaut" : "Préparation";
+      member.intent = round % 3 === 0 ? UNDERCITY_INTENTS.assault : UNDERCITY_INTENTS.prepare;
     } else {
       member.intent = "Attaque";
     }

@@ -116,6 +116,18 @@ export interface DungeonCombatStatusCastView {
   device?: boolean;
 }
 
+/**
+ * Red outline of an enemy during its round of assault (CDI-126): it closes in
+ * when the round is announced, stays lit for the whole round, then goes out.
+ */
+export type DungeonCombatAssault = "start" | "hold" | "end";
+
+/** Shield of a protected enemy group: standing, coming apart, or gone with its last member. */
+export type DungeonCombatGroupShield = "form" | "break" | "off";
+
+/** Extra size of the usual attack during a round of assault. */
+const ASSAULT_SCALE = 1.25;
+
 /** Markers shown per actor; the accessible summary still names every effect. */
 export const DUNGEON_COMBAT_STATUS_MARKER_LIMIT = 4;
 
@@ -149,6 +161,11 @@ export interface DungeonCombatSceneActorView {
   statusCast?: DungeonCombatStatusCastView;
   /** CDI-124 spell drawn on this recorded target. */
   spellCast?: SpellCastView;
+  assault?: DungeonCombatAssault;
+  /** The enemy attacks during its round of assault. */
+  empowered?: boolean;
+  /** Intention of the round, for the accessible summary. */
+  intentLabel?: string;
   standard: DungeonSceneSlot;
   zoomed: DungeonSceneSlot;
 }
@@ -161,7 +178,7 @@ export interface DungeonCombatSceneEffectView {
   offset: number;
   delayMs: number;
   lane?: number;
-  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"]; creature?: DungeonContactProfile["creature"] };
+  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"]; creature?: DungeonContactProfile["creature"]; empowered?: boolean };
 }
 
 export interface DungeonCombatSceneView {
@@ -175,6 +192,7 @@ export interface DungeonCombatSceneView {
   actors: DungeonCombatSceneActorView[];
   effects: DungeonCombatSceneEffectView[];
   result: EncounterSceneResult | null;
+  groupShield?: DungeonCombatGroupShield;
   nonCombat?: "treasure" | "rest" | DungeonChallengeKind;
   nonCombatOutcome?: EncounterSceneResult | null;
   nonCombatDetails?: string[];
@@ -485,6 +503,29 @@ function statusCastFor(
   return {};
 }
 
+const INTENT_LABELS = { prepare: "en préparation", assault: "à l'assaut", guarded: "sous protection", exposed: "exposé" } as const;
+
+/** Intention of the current round; a normal round of preparation has no drawing of its own. */
+function intentFor(
+  actor: EncounterSceneActor,
+  step: EncounterSceneStep | null,
+): Pick<DungeonCombatSceneActorView, "assault" | "intentLabel"> {
+  const { intent } = actor;
+  if (!intent || actorState(actor) === "ko") return {};
+  const announced = step?.intentChanges?.some((change) => change.actorId === actor.id);
+  const assault = intent.kind === "assault" ? announced ? "start" : "hold"
+    : announced && intent.previous === "assault" ? "end" : undefined;
+  return { intentLabel: INTENT_LABELS[intent.kind], ...(assault ? { assault } : {}) };
+}
+
+function groupShieldFor(scene: EncounterSceneState): { groupShield?: DungeonCombatGroupShield } {
+  const enemies = scene.actors.filter((actor) => actor.team === "enemies");
+  if (enemies.some((actor) => actor.intent?.protectionLost)) return { groupShield: "break" };
+  const guarded = enemies.filter((actor) => actor.intent?.kind === "guarded");
+  if (guarded.length === 0) return {};
+  return { groupShield: guarded.some((actor) => actorState(actor) !== "ko") ? "form" : "off" };
+}
+
 function actorMotion(mode: DungeonCombatActionMode, active: boolean, shot: boolean): DungeonCombatActorMotion {
   if (mode === "entry") return "enter";
   if (!active) return "idle";
@@ -541,6 +582,7 @@ export function createDungeonCombatSceneView(
     : [];
   const spell = getSpellEffect(step, scene.actors.find((actor) => actor.id === step?.sourceActorId));
   const contact = mode === "melee" ? getDungeonContactProfile(step, activeActor) : null;
+  const empowered = activeActor?.intent?.kind === "assault";
   const contactImpacts = visibleImpacts.filter((impact) => impact.kind === "damage"
     || impact.kind === "defeat" || impact.kind === "dodge");
   const contactTime = (impact: EncounterSceneImpact) => contact?.contacts[
@@ -623,6 +665,8 @@ export function createDungeonCombatSceneView(
       metaOffsetYPercent: actor.contentKey ? actorMetaOffsetsYPercent[actor.contentKey] ?? 0 : 0,
       statusMarkers: statusMarkers(actor, scene.activeEffects, step, mode),
       ...statusCastFor(actor, step),
+      ...intentFor(actor, step),
+      ...(active && empowered ? { empowered } : {}),
       spellCast: spell === "shot-crippling"
         ? crippled ? { effect: spell, from: 0.5, to: 0.5 } : undefined
         : createSpellCastView(spell, impactsByActorId.get(actor.id) ?? []),
@@ -661,7 +705,9 @@ export function createDungeonCombatSceneView(
         contact: contact && (kind === "damage" || kind === "critical" || kind === "defeat") ? {
           style: contact.style,
           pace: contact.pace,
-          creature: contact.creature,
+          creature: contact.creature && empowered
+            ? { ...contact.creature, size: contact.creature.size * ASSAULT_SCALE } : contact.creature,
+          ...(empowered ? { empowered } : {}),
           delayMs: contactTime(impact),
           reverse: contactImpacts.indexOf(impact) % 2 === 1,
         } : undefined,
@@ -688,5 +734,6 @@ export function createDungeonCombatSceneView(
     actors,
     effects,
     result: scene.result,
+    ...groupShieldFor(scene),
   };
 }

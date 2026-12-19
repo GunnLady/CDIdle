@@ -327,6 +327,8 @@ for (const [review, expected] of [
   ["creatures", ["suction", "pinch", "bite", "bite", "suction"]],
   ["creatures&pack=vermin-mother", ["claw", "claw", "claw"]],
   ["creatures&pack=pipe-slime", ["slime", "slime", "slime"]],
+  // Real fight: the third round is the assault, the same attack larger, with a bonus strike.
+  ["intents&pack=pipe-slime", ["shot", "slime", "shot", "slime", "shot", "slime", "slime", "shot", "slime"]],
 ] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 1000 });

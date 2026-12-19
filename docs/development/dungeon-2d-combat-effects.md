@@ -236,6 +236,30 @@ La liste est dans `CREATURE_ATTACKS` (`dungeonContactProfile.ts`), par `contentK
 
 Revue : `status-effects=creatures`, avec un lien par groupe de créatures (`pack=`).
 
+## Intentions et protections ennemies — CDI-126
+
+Le résolveur annonce l'intention de chaque ennemi au début du round, avant les héros
+(`enemy.intent`), et elle vaut pour tout le round. La scène suit cette annonce, sans pas de
+lecture en plus et sans rien déduire. Règles dans `shared/domain/undercity-combat.ts`.
+
+| Intention | Règle du domaine | Rendu |
+| --- | --- | --- |
+| Préparation (`surge`, rounds 1 et 2) | attaque ×0,65 ; l'ennemi frappe quand même | aucun : ses attaques normales. Ce n'est pas une charge, rien ne s'accumule |
+| Assaut (`surge`, round 3, puis tous les trois rounds) | attaque ×1,15 pendant tout le round | trois contours rouges se referment sur l'ennemi avant le premier coup du round, un reste allumé, puis s'éteint à l'annonce suivante ; chaque attaque du round, frappe bonus comprise, est l'attaque habituelle ×1,25 avec deux contours qui s'ouvrent |
+| Sous protection (`cover`) | défense ×1,15 tant que le protecteur vit, ou deux rounds pour un ennemi seul | bouclier de groupe en nid d'abeille, formé une fois puis réduit à un liseré |
+| Exposé (`cover`) | défense ×0,85 à partir du round suivant | le bouclier se défait, cellule par cellule. Rien si l'ennemi n'a jamais été protégé |
+
+- `EncounterSceneIntent` (projection) garde l'intention et la précédente ; `assault` et `groupShield`
+  (modèle de scène) disent quoi jouer ; `EnemyIntent.tsx` dessine. L'intention est aussi dans le libellé
+  accessible de l'ennemi. Aucun chiffre d'absorption n'est affiché.
+- Une trace sans `enemy.intent` ne montre rien. Les intentions du Roi reviennent à CDI-127.
+- Les ennemis armés sans profil de contact ont le contour et l'élan, sans marque sur la cible, comme pour
+  leurs attaques de base.
+
+Revue : `status-effects=intents&pack=<id>`, sur de vrais combats du résolveur autoritaire
+(`intentRecord.ts`). Une revue écrite à la main avait fait croire à une charge qui n'existe pas :
+une revue de combat doit venir du résolveur (CDI-159).
+
 ## Provenance et poids
 
 Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`).

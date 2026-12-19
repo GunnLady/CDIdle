@@ -1,0 +1,118 @@
+/* Enemy intentions and protections (CDI-126). Times are base milliseconds,
+   multiplied by the playback scale. */
+.assault,
+.assault > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.assault > div { transform-origin: 50% 55%; }
+.assault svg { position: absolute; }
+
+/* Same placement as the sprite of the actor, without its active-turn aura. */
+.sprite {
+  position: absolute;
+  left: var(--visual-anchor-x);
+  bottom: calc(100% - var(--visual-anchor-y));
+  max-width: none;
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translate(calc(-1 * var(--visual-pivot-x)), calc(100% - var(--visual-anchor-y)));
+  transform-origin: var(--visual-pivot-x) var(--visual-anchor-y);
+  user-select: none;
+}
+
+.sprite[data-visual-fit="height"] {
+  width: auto;
+  object-fit: fill;
+}
+
+.lit { opacity: 0.8; }
+.assault[data-motion="start"] .lit { animation: outline-lit calc(160ms * var(--timing-scale, 1)) linear both; }
+.assault[data-motion="end"] .lit { animation: outline-out calc(150ms * var(--timing-scale, 1)) ease-out forwards; }
+
+/* All closed before the earliest usual contact (160 ms). */
+.closing {
+  opacity: 0;
+  animation: outline-close calc(115ms * var(--timing-scale, 1)) linear calc(var(--wait) * 1ms * var(--timing-scale, 1)) both;
+}
+
+@keyframes outline-close {
+  0% { opacity: 0; transform: scale(1.26); }
+  30% { opacity: 0.8; transform: scale(1.18); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  90% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes outline-lit {
+  0%, 60% { opacity: 0; }
+  80% { opacity: 1; }
+  100% { opacity: 0.8; }
+}
+@keyframes outline-out {
+  to { opacity: 0; }
+}
+
+.shield {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cell {
+  --rest: calc(0.6 * var(--rim) * var(--rim));
+  fill: rgb(96 170 255 / calc(0.015 + 0.26 * var(--rim) * var(--rim) * var(--rim) * var(--rim)));
+  stroke: rgb(170 215 255 / calc(0.12 + 0.42 * var(--rim) * var(--rim) * var(--rim)));
+  stroke-width: 1;
+  opacity: var(--rest);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.shield[data-motion="form"] .cell {
+  animation: cell-lock calc(105ms * var(--timing-scale, 1)) ease-out calc(var(--up) * 1ms * var(--timing-scale, 1)) both,
+    cell-sweep calc(65ms * var(--timing-scale, 1)) linear calc(var(--sweep) * 1ms * var(--timing-scale, 1)),
+    cell-rest calc(240ms * var(--timing-scale, 1)) ease-in-out calc(500ms * var(--timing-scale, 1)) forwards;
+}
+.shield[data-motion="break"] .cell {
+  animation: cell-wake calc(60ms * var(--timing-scale, 1)) linear both,
+    cell-loose calc(215ms * var(--timing-scale, 1)) linear calc(var(--gone) * 1ms * var(--timing-scale, 1)) forwards;
+}
+.shield[data-motion="off"] { animation: outline-out calc(150ms * var(--timing-scale, 1)) linear forwards; }
+
+@keyframes cell-lock {
+  0% { opacity: 0; transform: scale(0.4); fill: rgb(150 205 255 / 16%); stroke: rgb(225 243 255 / 85%); }
+  60% { opacity: 1; transform: scale(1); fill: rgb(150 205 255 / 16%); stroke: rgb(225 243 255 / 85%); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes cell-sweep {
+  50% { fill: rgb(190 225 255 / 22%); stroke: rgb(235 247 255 / 90%); }
+}
+@keyframes cell-rest {
+  0% { opacity: 1; }
+  100% { opacity: var(--rest); }
+}
+@keyframes cell-wake {
+  0% { opacity: var(--rest); }
+  100% { opacity: 1; }
+}
+@keyframes cell-loose {
+  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7); }
+  65% { opacity: 0.9; transform: translate(calc(var(--drift) * 0.65), calc(var(--fall) * 0.42)) rotate(calc(var(--turn) * 0.65)) scale(0.84); }
+  100% { opacity: 0; transform: translate(var(--drift), var(--fall)) rotate(var(--turn)) scale(0.75); }
+}
+
+/* Without animation, the states stay readable: lit outline, faint rim. */
+:global([data-animations="disabled"]) :is(.lit, .cell, .shield) { animation: none !important; }
+:global([data-animations="disabled"]) :is(.closing, .assault[data-motion="end"], .shield:not([data-motion="form"])) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lit, .cell, .shield { animation: none !important; }
+  .closing, .assault[data-motion="end"], .shield:not([data-motion="form"]) { display: none; }
+}

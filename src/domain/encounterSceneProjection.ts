@@ -4,7 +4,7 @@ import type {
   CanonicalDungeonLoot,
   CanonicalDungeonTranscriptEvent,
 } from "../../shared/contracts/authoritative";
-import { UNDERCITY_KING_MONSTROUS_INTENT } from "../../shared/domain/undercity-combat";
+import { UNDERCITY_INTENTS, UNDERCITY_KING_MONSTROUS_INTENT } from "../../shared/domain/undercity-combat";
 import {
   advanceTemporaryCombatEffects,
   applyTemporaryCombatEffect,
@@ -22,6 +22,18 @@ export type EncounterSceneImpactKind =
   | "dodge"
   | "state";
 
+/**
+ * Intention the resolver announces for an enemy at the start of a round, before
+ * the heroes act, and that holds until the next announcement (CDI-126).
+ */
+export interface EncounterSceneIntent {
+  kind: keyof typeof UNDERCITY_INTENTS;
+  /** Intention of the previous round, when there was one. */
+  previous?: keyof typeof UNDERCITY_INTENTS;
+  /** exposed: the enemy was protected earlier in this fight. */
+  protectionLost?: boolean;
+}
+
 export interface EncounterSceneActor {
   id: string;
   sourceId: string | null;
@@ -31,6 +43,7 @@ export interface EncounterSceneActor {
   visualKey: string | null;
   contentKey: string | null;
   visualVariant: string | null;
+  intent?: EncounterSceneIntent;
   currentHp: number | null;
   maximumHp: number | null;
   currentMana: number | null;
@@ -106,6 +119,8 @@ export interface EncounterSceneStep {
   targetActorIds: string[];
   impacts: EncounterSceneImpact[];
   visualVariantChanges: Array<{ actorId: string; variant: string }>;
+  /** Intentions announced since the previous visible action; they add no step of their own. */
+  intentChanges?: Array<{ actorId: string; intent: EncounterSceneIntent }>;
   effectApplications: EncounterSceneEffectApplication[];
   rewards: EncounterSceneReward[];
   projection: "structured" | "summary";
@@ -504,6 +519,9 @@ function impactKind(input: {
   return "state";
 }
 
+const INTENT_KINDS = new Map(Object.entries(UNDERCITY_INTENTS)
+  .map(([kind, label]) => [label as string, kind as EncounterSceneIntent["kind"]]));
+
 function buildSteps(
   encounter: CanonicalDungeonEncounterRecord,
   actors: MutableActor[],
@@ -516,6 +534,8 @@ function buildSteps(
   let previousActionId: string | null = null;
   let visibleIndex = 0;
   const pendingVisualVariants = new Map<string, string>();
+  const intents = new Map<string, EncounterSceneIntent>();
+  const pendingIntents = new Map<string, EncounterSceneIntent>();
 
   for (const event of encounter.transcript) {
     if (event.type === "enemy.intent") {
@@ -527,6 +547,17 @@ function buildSteps(
         && stateByActorId.get(actor.id)?.visualVariant !== "monstrous"
       ) {
         pendingVisualVariants.set(actor.id, "monstrous");
+      }
+      const kind = INTENT_KINDS.get(nonEmptyString(event.intent) ?? "");
+      const previous = actor ? intents.get(actor.id) : undefined;
+      if (actor && kind && kind !== previous?.kind) {
+        const intent: EncounterSceneIntent = {
+          kind,
+          ...(previous ? { previous: previous.kind } : {}),
+          ...(kind === "exposed" && previous?.kind === "guarded" ? { protectionLost: true } : {}),
+        };
+        intents.set(actor.id, intent);
+        pendingIntents.set(actor.id, intent);
       }
       continue;
     }
@@ -545,10 +576,8 @@ function buildSteps(
     const changedActors = new Set<string>();
     const visualVariantChanges = [...pendingVisualVariants].map(([actorId, variant]) => ({ actorId, variant }));
     pendingVisualVariants.clear();
-    for (const change of visualVariantChanges) {
-      const actor = stateByActorId.get(change.actorId);
-      if (actor) actor.visualVariant = change.variant;
-    }
+    const intentChanges = [...pendingIntents].map(([actorId, intent]) => ({ actorId, intent }));
+    pendingIntents.clear();
 
     const appendImpact = (input: {
       actor: MutableActor | null;
@@ -731,6 +760,7 @@ function buildSteps(
       ])],
       impacts,
       visualVariantChanges,
+      ...(intentChanges.length ? { intentChanges } : {}),
       effectApplications,
       rewards,
       projection: impacts.length || rewards.length
@@ -843,6 +873,10 @@ export function applyEncounterSceneStep(
   for (const change of step.visualVariantChanges) {
     const actor = actorsById.get(change.actorId);
     if (actor) actorsById.set(actor.id, { ...actor, visualVariant: change.variant });
+  }
+  for (const change of step.intentChanges ?? []) {
+    const actor = actorsById.get(change.actorId);
+    if (actor) actorsById.set(actor.id, { ...actor, intent: change.intent });
   }
   for (const impact of step.impacts) {
     const actor = actorsById.get(impact.targetActorId);

@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from "react";
+import { EdgeFilter } from "./EnemyIntent";
 import type { DungeonCreatureAttack } from "../../domain/dungeonContactProfile";
 import styles from "./CreatureStrike.module.css";
 
@@ -213,13 +214,25 @@ function Bubble({ id, matter }: { id: string; matter: keyof typeof GOO }) {
   </>;
 }
 
+function Drawing({ attack, id }: { attack: DungeonCreatureAttack; id: string }) {
+  switch (attack.style) {
+    case "bite": return <Bite id={id} />;
+    case "pinch": return <Pinch id={id} />;
+    case "claw": return <Claws />;
+    case "suction": return <Suction id={id} />;
+    case "slime": return <Bubble id={id} matter={attack.matter ?? "green"} />;
+  }
+}
+
 /**
  * Attack of a creature (CDI-120), drawn on its target: the body part that hits
  * gives the movement, the creature gives the matter and the size. The anchor is
- * the one of the weapon marks; the target itself is never deformed.
+ * the one of the weapon marks; the target itself is never deformed. During
+ * a round of assault (CDI-126), outlines of the same drawing open outwards: the
+ * lines that closed on the enemy when the round was announced, in reverse.
  */
-export function CreatureStrike({ attack, delayMs, targetActorId, timingScale }: {
-  attack: DungeonCreatureAttack; delayMs: number; targetActorId: string; timingScale: number;
+export function CreatureStrike({ attack, delayMs, empowered, targetActorId, timingScale }: {
+  attack: DungeonCreatureAttack; delayMs: number; empowered?: boolean; targetActorId: string; timingScale: number;
 }) {
   const id = `strike-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
@@ -227,17 +240,20 @@ export function CreatureStrike({ attack, delayMs, targetActorId, timingScale }: 
       aria-hidden="true"
       className={styles.strike}
       data-contact-style={attack.style}
+      data-empowered={empowered || undefined}
       data-matter={attack.matter}
       data-target-actor-id={targetActorId}
       data-testid="dungeon-creature-strike"
       style={{ "--timing-scale": timingScale, "--contact": delayMs, "--size": attack.size } as StrikeStyle}
       viewBox="-50 -50 100 100"
     >
-      {attack.style === "bite" && <Bite id={id} />}
-      {attack.style === "pinch" && <Pinch id={id} />}
-      {attack.style === "claw" && <Claws />}
-      {attack.style === "suction" && <Suction id={id} />}
-      {attack.style === "slime" && <Bubble id={id} matter={attack.matter ?? "green"} />}
+      {empowered && <EdgeFilter id={`${id}-edge`} />}
+      {empowered && [0, 1].map((echo) => (
+        <g key={echo} className={styles.echo} style={{ "--wait": echo * 40 } as StrikeStyle}>
+          <g filter={`url(#${id}-edge)`}><Drawing attack={attack} id={`${id}-${echo}`} /></g>
+        </g>
+      ))}
+      <Drawing attack={attack} id={id} />
     </svg>
   );
 }

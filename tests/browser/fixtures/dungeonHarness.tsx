@@ -37,6 +37,7 @@ import { createCrewRecord, CREWS } from "./crewRecord";
 import { deviceRecord } from "./deviceRecord";
 import { shotRecord } from "./shotRecord";
 import { createCreatureRecord, CREATURE_PACKS } from "./creatureRecord";
+import { createIntentRecord, INTENT_FIGHTS } from "./intentRecord";
 import { elementalRecord } from "./elementalRecord";
 import { sacredNatureRecord } from "./sacredNatureRecord";
 import { supportRecipesRecord } from "./supportRecipesRecord";
@@ -100,6 +101,8 @@ const deviceReview = harnessParams.get("status-effects") === "devices";
 const shotReview = harnessParams.get("status-effects") === "shots";
 /** CDI-120: bites, pinches and slimes; `pack` chooses the creatures. */
 const creatureReview = harnessParams.get("status-effects") === "creatures";
+/** CDI-126: real fights with rounds of assault or a group protection; `pack` chooses the fight. */
+const intentReview = harnessParams.get("status-effects") === "intents";
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -643,7 +646,8 @@ const serverStatusEffectsReview = serverStatusEffects
   : elementalReview ? createReaderReview(elementalRecord)
   : deviceReview ? createReaderReview(deviceRecord)
   : shotReview ? createReaderReview(shotRecord)
-  : creatureReview ? createReaderReview(createCreatureRecord(harnessParams.get("pack"))) : null;
+  : creatureReview ? createReaderReview(createCreatureRecord(harnessParams.get("pack")))
+  : intentReview ? createReaderReview(createIntentRecord(harnessParams.get("pack"))) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -1055,8 +1059,11 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : shotReview ? "Tirs à l’arc et à l’arbalète" : creatureReview ? "Attaques de créatures" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : shotReview ? "Tirs à l’arc et à l’arbalète" : creatureReview ? "Attaques de créatures" : intentReview ? "Intentions et protections" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
+          {intentReview && <span className="flex flex-wrap gap-2">{INTENT_FIGHTS.map(({ id, label }) => (
+            <a key={id} className="underline" href={`?combat-scene=1&integrated=1&status-effects=intents&pack=${id}`}>{label}</a>
+          ))}</span>}
           {creatureReview && <span className="flex flex-wrap gap-2">{CREATURE_PACKS.map(({ id, label }) => (
             <a key={id} className="underline" href={`?combat-scene=1&integrated=1&status-effects=creatures&pack=${id}`}>{label}</a>
           ))}</span>}

@@ -564,7 +564,7 @@ Nouveaux tickets du plan amélioré :
 | [CDI-123](../../workboard/data/Done/CDI-123/ticket.md) | M2 — Décliner les jets élémentaires et les appareils | Done | L / medium | CDI-114, CDI-122, CDI-140, CDI-144, CDI-146, CDI-152, CDI-156 |
 | [CDI-124](../../workboard/data/Done/CDI-124/ticket.md) | S1 — Mettre en scène les soins et les effets sacrés ou naturels | Done | L / medium | CDI-113, CDI-114, CDI-141, CDI-143, CDI-146, CDI-153, CDI-155 |
 | [CDI-125](../../workboard/data/Done/CDI-125/ticket.md) | S2 — Animer chants, cris, poudre et renforcements | Done | M / medium | CDI-113, CDI-114, CDI-136, CDI-137, CDI-138, CDI-142, CDI-145, CDI-146, CDI-148, CDI-149, CDI-150, CDI-154, CDI-157 |
-| [CDI-126](../../workboard/data/Later/CDI-126/ticket.md) | E1 — Tracer et montrer les intentions et protections ennemies | Later | M / high | CDI-106, CDI-113, CDI-147 |
+| [CDI-126](../../workboard/data/Done/CDI-126/ticket.md) | E1 — Tracer et montrer les intentions et protections ennemies | Done | M / high | CDI-106, CDI-113, CDI-147 |
 | [CDI-127](../../workboard/data/Later/CDI-127/ticket.md) | E2 — Coordonner les gardes et les deux formes du Roi | Later | M / high | CDI-112, CDI-126 |
 | [CDI-128](../../workboard/data/Later/CDI-128/ticket.md) | R1 — Stabiliser réactions, KO et relèvement | Later | M / medium | CDI-102, CDI-113, CDI-148, CDI-149, CDI-150, CDI-151, CDI-152, CDI-153, CDI-154, CDI-155, CDI-156, CDI-157 |
 | [CDI-129](../../workboard/data/Later/CDI-129/ticket.md) | N1 — Mettre en scène l’énigme et son contrecoup | Later | M / medium | CDI-115, CDI-117 |
