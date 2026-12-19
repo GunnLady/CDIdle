@@ -1,16 +1,60 @@
 import { describe, expect, it } from "vitest";
+import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import { createEncounterSceneProjection, createEncounterSceneTimeline } from "../../src/domain/encounterSceneProjection";
 import { createDungeonCombatSceneView } from "../../src/domain/dungeonCombatScene";
-import { getDungeonContactProfile } from "../../src/domain/dungeonContactProfile";
+import { CREATURE_ATTACKS, getDungeonContactProfile } from "../../src/domain/dungeonContactProfile";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "../browser/fixtures/contactFamiliesRecord";
 import { resolveAuthoritativeDungeonEncounter } from "../../shared/domain/authoritative-dungeon";
 import { initialTownState } from "../../supabase/functions/game-api/town-authority";
+import { UNDERCITY_ZONES } from "../../shared/domain/undercity";
+import { createCreatureRecord } from "../browser/fixtures/creatureRecord";
 import { makeHero } from "../fixtures/game";
 
-function sceneAt(visibleCount: number, record = contactFamiliesRecord) {
+function sceneAt(visibleCount: number, record: CanonicalDungeonEncounterRecord = contactFamiliesRecord) {
   return createEncounterSceneProjection(record, new Map(), { visibleCount, complete: false });
 }
 function viewAt(count: number) { return createDungeonCombatSceneView(sceneAt(count)); }
+
+describe("CDI-120 creature attacks", () => {
+  const views = (pack: string) => {
+    const record = createCreatureRecord(pack);
+    return record.transcript.slice(1).map((event, index) => ({ event, view: createDungeonCombatSceneView(sceneAt(index + 2, record)) }));
+  };
+
+  it("hits with the body part and the size of each creature, on the recorded target only", () => {
+    for (const [pack, attacks] of [
+      ["rat-pack", ["bite", "bite", "bite"]], ["water-parasites", ["suction", "pinch", "bite"]],
+      ["cistern-leeches", ["suction", "suction"]], ["vermin-mother", ["claw"]], ["court-vermin", ["bite", "claw"]],
+      ["pipe-slime", ["slime"]], ["reservoir-slime", ["slime"]],
+    ] as const) {
+      attacks.forEach((style, index) => {
+        const { event, view } = views(pack)[index];
+        const marks = view.effects.filter((effect) => effect.contact);
+        expect(marks).toHaveLength(1);
+        expect(marks[0].contact).toMatchObject({ style, delayMs: 160, creature: { style } });
+        expect(view.actors.find((actor) => actor.id === marks[0].targetActorId)?.name).toBe(event.heroName);
+        expect(view.actors.find((actor) => actor.active)?.contact?.style).toBe(style);
+      });
+    }
+    const size = (pack: string) => views(pack)[0].view.effects.find((effect) => effect.contact)!.contact!.creature!;
+    expect(size("colossal-rat").size).toBeGreaterThan(size("rat-pack").size);
+    expect([size("pipe-slime").matter, size("reservoir-slime").matter]).toEqual(["green", "blue"]);
+  });
+
+  it("draws nothing on a dodge and still draws the lethal hit", () => {
+    const [, , , dodged, , lethal] = views("water-parasites").map(({ view }) => view);
+    expect(dodged.effects.filter((effect) => effect.contact)).toEqual([]);
+    expect(dodged.actors.filter((actor) => actor.reaction === "dodge")).toHaveLength(1);
+    expect(lethal.effects.filter((effect) => effect.contact)).toHaveLength(1);
+    expect(lethal.actors.filter((actor) => actor.reaction === "ko")).toHaveLength(1);
+  });
+
+  it("only names creatures that exist", () => {
+    const keys = new Set(UNDERCITY_ZONES.flatMap((zone) => [...zone.encounters, zone.elite, zone.boss])
+      .flatMap((blueprint) => blueprint.members.map((member) => `${blueprint.id}:${member.key}`)));
+    expect(Object.keys(CREATURE_ATTACKS).filter((key) => !keys.has(key))).toEqual([]);
+  });
+});
 
 describe("CDI-118 contact choreography", () => {
   it("uses the historical sprite weapon and preserves legacy identity aliases", () => {

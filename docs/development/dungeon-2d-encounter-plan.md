@@ -558,7 +558,7 @@ Nouveaux tickets du plan amélioré :
 | [CDI-117](../../workboard/data/Done/CDI-117/ticket.md) | A0 — Caler la DA et sélectionner les retouches utiles | Done | M / medium | CDI-099, CDI-108, CDI-109, CDI-110, CDI-111, CDI-112 |
 | [CDI-118](../../workboard/data/Done/CDI-118/ticket.md) | C1 — Différencier les frappes de contact simples et jumelles | Done | M / medium | CDI-113, CDI-136, CDI-137, CDI-138, CDI-146, CDI-147, CDI-148, CDI-149, CDI-150 |
 | [CDI-119](../../workboard/data/Done/CDI-119/ticket.md) | C2 — Animer le balayage et les combos de pugilat | Done | M / high | CDI-118, CDI-137, CDI-145, CDI-149, CDI-157 |
-| [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | C3 — Donner aux créatures des attaques adaptées à leur corps | Later | M / medium | CDI-113 |
+| [CDI-120](../../workboard/data/Done/CDI-120/ticket.md) | C3 — Donner aux créatures des attaques adaptées à leur corps | Done | M / medium | CDI-113 |
 | [CDI-121](../../workboard/data/Done/CDI-121/ticket.md) | D1 — Animer les tirs à l’arc et à l’arbalète | Done | M / medium | CDI-113, CDI-114, CDI-139, CDI-146, CDI-147, CDI-151 |
 | [CDI-122](../../workboard/data/Done/CDI-122/ticket.md) | M1 — Distinguer les projectiles de feu, glace et foudre | Done | M / medium | CDI-113, CDI-140, CDI-152 |
 | [CDI-123](../../workboard/data/Done/CDI-123/ticket.md) | M2 — Décliner les jets élémentaires et les appareils | Done | L / medium | CDI-114, CDI-122, CDI-140, CDI-144, CDI-146, CDI-152, CDI-156 |

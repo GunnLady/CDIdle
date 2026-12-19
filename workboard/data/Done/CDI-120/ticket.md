@@ -1,7 +1,7 @@
 ---
 id: CDI-120
 title: Donner aux créatures des attaques adaptées à leur corps
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,10 +53,10 @@ Pilotes nommés : rat-pack, crabe des vannes (water-parasites/valve-sentinel), p
 
 ## Criteres d'acceptation
 
-- [ ] Rat et crabe n’émettent pas un slash d’arme humaine ; geste et impact restent lisibles avec le sprite réutilisé.
-- [ ] Le slime conserve silhouette/visage validés, appui et ombre ; aucun redessin de skin imposé.
-- [ ] Les images partagées sont contrôlées sur leurs autres écrans ; chaque exception actuelle reçoit un ticket bloquant CDI-135.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Rat et crabe n’émettent pas un slash d’arme humaine ; geste et impact restent lisibles avec le sprite réutilisé.
+- [x] Le slime conserve silhouette/visage validés, appui et ombre ; aucun redessin de skin imposé.
+- [x] Les images partagées sont contrôlées sur leurs autres écrans (aucune image modifiée) ; chaque exception actuelle reçoit un ticket bloquant CDI-135.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -87,3 +87,23 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture au 19 décembre 2026
+
+- Trois versions par attaque présentées côte à côte. Choix de l'utilisateur : morsure à quatre crocs, pince articulée,
+  bulle de slime, trois entailles de griffes, anneaux de dents pour la succion.
+- Périmètre élargi à sa demande, au-delà des pilotes : griffes (`vermin-mother:a`, `court-vermin:b`) et succion
+  (`water-parasites:a`, `cistern-leeches:a/b`). Toutes les bêtes du bestiaire ont une attaque.
+- Rendus validés par l'utilisateur le 19 décembre 2026. Détail : « Attaques de créatures » dans
+  `docs/development/dungeon-2d-combat-effects.md`.
+- Exceptions : la forme monstrueuse du Roi reste à CDI-127. Les ennemis armés sans profil de contact (gobelins,
+  gardes, Veilleur noyé…) gardent le déplacement simple ; ils n'ont pas de ticket dédié et relèvent de la couverture CDI-135.
+- Aucune image ajoutée ni modifiée, aucun ticket artistique, aucun déploiement.
+- Revue : `status-effects=creatures`.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard, build et bundle
+sans erreur ; 1 232 tests unitaires et seuils de couverture atteints ; 149 tests navigateur de mise en page réussis.
+Trois échouent : « loads all available UnderCity packs » (1024, 1280, 1440 px) dépassent la limite de 20 s du test.
+Lancés seuls avec 70 s, ils se bloquent encore, pas toujours sur la même page : ce n’est donc pas une simple lenteur.
+Ils échouaient déjà avant CDI-121 ; cause à établir à part.
+Le test navigateur avec Supabase local (`npm run test:browser`) réussit.

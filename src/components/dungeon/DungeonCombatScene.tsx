@@ -20,6 +20,7 @@ import { isElementalEffect, type SpellCastView } from "../../domain/spellEffect"
 import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
+import { CreatureStrike } from "./CreatureStrike";
 import { SpellBolt } from "./SpellBolt";
 import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
@@ -675,7 +676,12 @@ function CombatEffect({ actorName, effect }: {
     ...(comboLane !== null ? { "--effect-origin-x": `calc(50% + ${(comboLane % 3 - 1) * 4.8}rem)` } : {}),
   } as SceneStyle;
   return (<>
-    {effect.contact && <span
+    {effect.contact?.creature ? <CreatureStrike
+      attack={effect.contact.creature}
+      delayMs={effect.contact.delayMs}
+      targetActorId={effect.targetActorId}
+      timingScale={effect.timingScale}
+    /> : effect.contact && <span
       aria-hidden="true"
       className={styles.contactMark}
       data-contact-style={effect.contact.style}

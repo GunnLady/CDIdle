@@ -213,9 +213,32 @@ devant l'acteur, quels que soient sa pose et son arme. Mêmes composants que CDI
 
 Revue : `status-effects=shots` (combat complet, esquive, critique, coup létal) et `status-effects=solo`.
 
+## Attaques de créatures — CDI-120
+
+La partie du corps qui frappe donne le mouvement, la créature donne la matière et la taille. L'effet est
+dessiné sur la cible (`CreatureStrike`), au même ancrage que les marques d'arme, avec le contact à 160 ms.
+La liste est dans `CREATURE_ATTACKS` (`dungeonContactProfile.ts`), par `contentKey`.
+
+| Attaque | Créatures | Effet | Geste de l'auteur |
+|---|---|---|---|
+| Morsure | rats, rat colossal, gardiens des conduits, cafards, molosse, anguille, rat de la Cour | quatre crocs claquent, quatre marques rouges | petit bond |
+| Pince | crabe des vannes (deux rencontres) | deux doigts articulés du côté de l'attaquant se ferment, tiennent, puis une étincelle | poussée tenue |
+| Bulle | slime des égouts (vert), slime des eaux mortes (bleu) | une bulle enveloppe la cible puis éclate en gouttes | s'écrase, s'étire, revient |
+| Griffes | Mère des nuisibles, Dévoreur des oubliettes | trois entailles irrégulières, l'une juste après l'autre | recul puis balancement |
+| Succion | lamproie, deux sangsues | trois anneaux de dents se ferment l'un après l'autre, marque ronde | élan, reste accroché |
+
+- **Nouvelle créature :** réutiliser une de ces cinq attaques ; seules changent la taille et, pour un slime, la matière.
+- Seul le corps du slime se déforme, jamais la cible. Une esquive ne dessine rien sur la cible.
+- **Choix de l'utilisateur**, parmi trois versions par attaque. Non retenus : mâchoire complète, croissants latéraux,
+  éclaboussure, large coup de patte, bouche charnue, petites ventouses.
+- La forme monstrueuse du Roi revient à CDI-127. Les ennemis armés sans profil gardent le déplacement simple.
+- Aucun pixel des packs étudiés n'est intégré.
+
+Revue : `status-effects=creatures`, avec un lien par groupe de créatures (`pack=`).
+
 ## Provenance et poids
 
-Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`).
+Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`).
 Ils ajoutent donc **0 octet d'image téléchargée**. Le fallback est le résumé
 HTML accessible et la bulle chiffrée ; aucune image distante ni dépendance n'est
 requise à l'exécution.

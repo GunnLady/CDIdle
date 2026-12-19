@@ -323,6 +323,10 @@ for (const [review, expected] of [
     "wind", "wind", "arc", "arc", "flame-jet", "flame-jet", "flame-jet"]],
   // A shot has one layer; the crippling one also drops the shadow of its target.
   ["shots", ["shot", "shot-precise", "shot", "shot-crippling", "shot-crippling", "shot-piercing", "shot", "shot", "shot-piercing"]],
+  // A creature hits with one drawing on its target, none on a dodge.
+  ["creatures", ["suction", "pinch", "bite", "bite", "suction"]],
+  ["creatures&pack=vermin-mother", ["claw", "claw", "claw"]],
+  ["creatures&pack=pipe-slime", ["slime", "slime", "slime"]],
 ] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
@@ -332,13 +336,13 @@ for (const [review, expected] of [
     Object.assign(window, { casts });
     const seen = new WeakSet<Element>();
     const watch = () => {
-      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield'], [data-testid='dungeon-combat-spell-bolt'], [data-testid='dungeon-combat-static-trap']")
+      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield'], [data-testid='dungeon-combat-spell-bolt'], [data-testid='dungeon-combat-static-trap'], [data-testid='dungeon-creature-strike']")
         .forEach((node) => {
           // The bolt draws once both sprites are measured.
           if (seen.has(node) || node.childElementCount === 0) return;
           seen.add(node);
           const animations = node.getAnimations({ subtree: true });
-          const cast = { name: node.dataset.spellLayer ?? node.dataset.motion ?? "", animations, finished: false };
+          const cast = { name: node.dataset.spellLayer ?? node.dataset.contactStyle ?? node.dataset.motion ?? "", animations, finished: false };
           casts.push(cast);
           void Promise.all(animations.map((animation) => animation.finished))
             .then(() => { cast.finished = animations.length > 0; }, () => undefined);

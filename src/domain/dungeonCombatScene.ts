@@ -161,7 +161,7 @@ export interface DungeonCombatSceneEffectView {
   offset: number;
   delayMs: number;
   lane?: number;
-  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"] };
+  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"]; creature?: DungeonContactProfile["creature"] };
 }
 
 export interface DungeonCombatSceneView {
@@ -661,6 +661,7 @@ export function createDungeonCombatSceneView(
         contact: contact && (kind === "damage" || kind === "critical" || kind === "defeat") ? {
           style: contact.style,
           pace: contact.pace,
+          creature: contact.creature,
           delayMs: contactTime(impact),
           reverse: contactImpacts.indexOf(impact) % 2 === 1,
         } : undefined,

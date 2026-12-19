@@ -426,6 +426,13 @@
   --contact-advance: 1.1rem;
 }
 
+/* Creatures (CDI-120): a hop, a sideways shove, a soft body that stretches from its base. */
+.motionLayer[data-contact-style="bite"] { animation-name: creature-bite; }
+.motionLayer[data-contact-style="pinch"] { animation-name: creature-pinch; }
+.motionLayer[data-contact-style="claw"] { animation-name: creature-claw; }
+.motionLayer[data-contact-style="suction"] { animation-name: creature-suction; }
+.motionLayer[data-contact-style="slime"] { transform-origin: 50% 100%; animation-name: creature-slime; }
+
 .motionLayer[data-contact-pace="heavy"] { animation-name: contact-heavy; }
 .motionLayer[data-contact-pace="quick"] { animation-name: contact-quick; }
 .motionLayer[data-contact-pace="double"] { animation-name: contact-first; }
@@ -1354,6 +1361,37 @@
   18% { transform: translateX(calc(var(--team-direction) * var(--contact-recoil))) rotate(calc(var(--team-direction) * -1 * var(--contact-angle))); }
   40% { transform: translateX(calc(var(--team-direction) * var(--contact-advance))) rotate(calc(var(--team-direction) * var(--contact-angle))); }
   62% { transform: translateX(calc(var(--team-direction) * 0.3rem)); }
+}
+@keyframes creature-bite {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(calc(var(--team-direction) * -0.5rem)) rotate(calc(var(--team-direction) * -3deg)); }
+  40% { transform: translate(calc(var(--team-direction) * 2.4rem), -0.7rem) rotate(calc(var(--team-direction) * 5deg)); }
+  58% { transform: translateX(calc(var(--team-direction) * 1.8rem)); }
+}
+@keyframes creature-pinch {
+  0%, 100% { transform: none; }
+  22% { transform: translateX(calc(var(--team-direction) * -0.6rem)) rotate(calc(var(--team-direction) * 3deg)); }
+  40% { transform: translateX(calc(var(--team-direction) * 2rem)) rotate(calc(var(--team-direction) * -2deg)); }
+  60% { transform: translateX(calc(var(--team-direction) * 1.9rem)); }
+}
+@keyframes creature-claw {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(calc(var(--team-direction) * -0.5rem)) rotate(calc(var(--team-direction) * -5deg)); }
+  40% { transform: translate(calc(var(--team-direction) * 2.4rem), -0.2rem) rotate(calc(var(--team-direction) * 7deg)); }
+  60% { transform: translateX(calc(var(--team-direction) * 1.5rem)) rotate(calc(var(--team-direction) * 3deg)); }
+}
+@keyframes creature-suction {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(calc(var(--team-direction) * -0.5rem)) scale(0.95, 1.04); }
+  40% { transform: translateX(calc(var(--team-direction) * 2.4rem)) scale(1.06, 0.96); }
+  70% { transform: translateX(calc(var(--team-direction) * 2.1rem)); }
+}
+@keyframes creature-slime {
+  0%, 100% { transform: none; }
+  20% { transform: scale(1.12, 0.84); }
+  40% { transform: translateX(calc(var(--team-direction) * 2rem)) skewX(calc(var(--team-direction) * -14deg)) scale(1.1, 0.98); }
+  62% { transform: translateX(calc(var(--team-direction) * 0.5rem)) scale(0.94, 1.08); }
+  82% { transform: scale(1.04, 0.97); }
 }
 @keyframes contact-heavy {
   0%, 100% { transform: none; }
