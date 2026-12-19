@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ENCOUNTER_VISUAL_KEYS } from "../../assets/encounterVisuals";
+import { ENCOUNTER_VISUAL_KEYS, loadEncounterVisualAsset } from "../../assets/encounterVisuals";
 import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualManifest";
 import {
   DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS,
@@ -22,6 +22,7 @@ import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
 import { CreatureStrike } from "./CreatureStrike";
 import { AssaultOutline, GroupShield } from "./EnemyIntent";
+import { FormChange, formChangeClass } from "./FormChange";
 import { SpellBolt } from "./SpellBolt";
 import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
@@ -98,16 +99,21 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   return displayedValue;
 }
 
-function VisualAsset({ className, testId, visualKey, cast, assault }: {
+function VisualAsset({ className, testId, visualKey, cast, assault, transformedFrom, nextVisualKey }: {
   className: string;
   testId?: string;
   visualKey: string;
   /** Cast drawn on the sprite itself, replayed per action: status category or CDI-124 spell. */
   cast?: { category?: StatusEffectCategory; device?: boolean; spell?: SpellCastView; actionKey: string };
   assault?: DungeonCombatSceneActorView["assault"];
+  transformedFrom?: string;
+  nextVisualKey?: string;
 }) {
   const visual = useEncounterVisualAsset(visualKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (nextVisualKey) void loadEncounterVisualAsset(nextVisualKey).then(({ url }) => { if (url) new Image().src = url; });
+  }, [nextVisualKey]);
   // Natural aspect ratio, needed to size the light layer like a height-fitted sprite (width: auto).
   const [loaded, setLoaded] = useState<{ url: string; ratio: number } | null>(null);
   const url = visual.url === failedUrl ? null : visual.url;
@@ -134,7 +140,7 @@ function VisualAsset({ className, testId, visualKey, cast, assault }: {
 
   return (
     <div
-      className={className}
+      className={transformedFrom ? `${className} ${formChangeClass}` : className}
       data-asset-status={visual.loading ? "loading" : url ? visual.status : "fallback"}
       data-testid={testId}
       data-visual-key={visualKey}
@@ -154,6 +160,7 @@ function VisualAsset({ className, testId, visualKey, cast, assault }: {
             style={style}
           />
         : <span aria-hidden="true">{visual.descriptor.fallbackGlyph || "?"}</span>}
+      {transformedFrom && <FormChange from={transformedFrom} placement={style} url={url} />}
       {url && assault && <AssaultOutline motion={assault} fit={fit} spriteStyle={style} url={url} />}
       {castReady?.device && castReady.category === "vulnerability" && (
         <StaticTrap key={castReady.actionKey} spriteLoaded={ratio !== null} />
@@ -290,6 +297,8 @@ function CombatActor(props: {
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
               assault={actor.assault}
+              transformedFrom={actor.transformedFrom}
+              nextVisualKey={actor.nextVisualKey}
               cast={actor.statusCast || actor.spellCast
                 ? { category: actor.statusCast?.category, device: actor.statusCast?.device, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
             />)}

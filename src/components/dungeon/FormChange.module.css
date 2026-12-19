@@ -1,0 +1,67 @@
+/* The King changes form (CDI-127). Times are base milliseconds, multiplied by the playback scale. */
+.host { --t: calc(1ms * var(--timing-scale, 1)); }
+.host > :is(img, span) { animation: form-appear calc(1 * var(--t)) linear calc(425 * var(--t)) both; }
+
+.change, .former, .beast { position: absolute; inset: 0; pointer-events: none; }
+.filters { position: absolute; }
+
+/* Same placement as the sprite of the actor. */
+.sprite {
+  position: absolute;
+  left: var(--visual-anchor-x);
+  bottom: calc(100% - var(--visual-anchor-y));
+  max-width: none;
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translate(calc(-1 * var(--visual-pivot-x)), calc(100% - var(--visual-anchor-y)));
+  transform-origin: var(--visual-pivot-x) var(--visual-anchor-y);
+}
+.shadow, .light {
+  mask-position: center bottom;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center bottom;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
+/* The shadow rises behind him and clears once the beast stands in it. */
+.beast { animation: beast-rise calc(370 * var(--t)) ease-out both; }
+.shadow { background: linear-gradient(#8f1026, #3d0614 80%); animation: form-fade calc(200 * var(--t)) linear calc(430 * var(--t)) forwards; }
+.edge { animation: beast-edge calc(740 * var(--t)) linear both; }
+
+/* He reddens, keeping his shading, and fades into it. */
+.former { animation: form-fade calc(140 * var(--t)) linear calc(330 * var(--t)) both; }
+.light { background: rgb(150 10 36 / 70%); mix-blend-mode: hard-light; animation: form-appear calc(160 * var(--t)) linear calc(200 * var(--t)) both; }
+
+/* One ring, like a roar, when the beast is there. */
+.roar {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  width: 420%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  fill: none;
+  stroke: #ff8a70;
+  stroke-width: 1.1;
+  opacity: 0;
+  animation: roar calc(340 * var(--t)) cubic-bezier(0.15, 0.6, 0.4, 1) calc(400 * var(--t)) both;
+}
+.roar circle + circle { stroke: #c4162e; stroke-width: 0.6; }
+
+@keyframes form-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes form-fade { to { opacity: 0; } }
+@keyframes beast-rise { 0% { opacity: 0; transform: translateY(16%); } 100% { opacity: 1; transform: none; } }
+@keyframes beast-edge { 0%, 70% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes roar { 0% { opacity: 0; transform: scale(0.25); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: scale(1); } }
+
+/* Without animation, only the new form is shown. */
+:global([data-animations="disabled"]) .change { display: none; }
+:global([data-animations="disabled"]) .host > :is(img, span) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .change { display: none; }
+  .host > :is(img, span) { animation: none; }
+}

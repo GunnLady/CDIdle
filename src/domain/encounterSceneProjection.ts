@@ -4,7 +4,7 @@ import type {
   CanonicalDungeonLoot,
   CanonicalDungeonTranscriptEvent,
 } from "../../shared/contracts/authoritative";
-import { UNDERCITY_INTENTS, UNDERCITY_KING_MONSTROUS_INTENT } from "../../shared/domain/undercity-combat";
+import { UNDERCITY_INTENTS, UNDERCITY_KING_GUARDED_INTENT, UNDERCITY_KING_MONSTROUS_INTENT } from "../../shared/domain/undercity-combat";
 import {
   advanceTemporaryCombatEffects,
   applyTemporaryCombatEffect,
@@ -119,7 +119,7 @@ export interface EncounterSceneStep {
   targetActorIds: string[];
   impacts: EncounterSceneImpact[];
   visualVariantChanges: Array<{ actorId: string; variant: string }>;
-  /** Intentions announced since the previous visible action; they add no step of their own. */
+  /** Intentions announced since the previous visible action; only a change of form has its own step. */
   intentChanges?: Array<{ actorId: string; intent: EncounterSceneIntent }>;
   effectApplications: EncounterSceneEffectApplication[];
   rewards: EncounterSceneReward[];
@@ -519,8 +519,12 @@ function impactKind(input: {
   return "state";
 }
 
-const INTENT_KINDS = new Map(Object.entries(UNDERCITY_INTENTS)
-  .map(([kind, label]) => [label as string, kind as EncounterSceneIntent["kind"]]));
+const INTENT_KINDS = new Map<string, EncounterSceneIntent["kind"]>([
+  ...Object.entries(UNDERCITY_INTENTS).map(([kind, label]) => [label, kind as EncounterSceneIntent["kind"]] as const),
+  // The King follows the same two rules: more defence with his guards, less without them.
+  [UNDERCITY_KING_GUARDED_INTENT, "guarded"],
+  [UNDERCITY_KING_MONSTROUS_INTENT, "exposed"],
+]);
 
 function buildSteps(
   encounter: CanonicalDungeonEncounterRecord,
@@ -533,7 +537,6 @@ function buildSteps(
   let previousSignature: string | null = null;
   let previousActionId: string | null = null;
   let visibleIndex = 0;
-  const pendingVisualVariants = new Map<string, string>();
   const intents = new Map<string, EncounterSceneIntent>();
   const pendingIntents = new Map<string, EncounterSceneIntent>();
 
@@ -541,13 +544,6 @@ function buildSteps(
     if (event.type === "enemy.intent") {
       const sourceId = nonEmptyString(event.monsterId);
       const actor = sourceId ? enemyActorsBySource.get(sourceId) : null;
-      if (
-        actor?.contentKey === "rat-king:c"
-        && nonEmptyString(event.intent) === UNDERCITY_KING_MONSTROUS_INTENT
-        && stateByActorId.get(actor.id)?.visualVariant !== "monstrous"
-      ) {
-        pendingVisualVariants.set(actor.id, "monstrous");
-      }
       const kind = INTENT_KINDS.get(nonEmptyString(event.intent) ?? "");
       const previous = actor ? intents.get(actor.id) : undefined;
       if (actor && kind && kind !== previous?.kind) {
@@ -558,6 +554,25 @@ function buildSteps(
         };
         intents.set(actor.id, intent);
         pendingIntents.set(actor.id, intent);
+      }
+      const state = actor && stateByActorId.get(actor.id);
+      if (state && state.contentKey === "rat-king:c" && state.visualVariant !== "monstrous"
+        && nonEmptyString(event.intent) === UNDERCITY_KING_MONSTROUS_INTENT) {
+        // The only announcement with a step of its own: the King changes form once, before anyone acts (CDI-127).
+        state.visualVariant = "monstrous";
+        const sequence = eventSequence(event, visibleIndex);
+        const id = `${encounter.encounterId}:event:${sequence}:${visibleIndex}:form`;
+        steps.push({
+          id, actionId: id, index: steps.length, transcriptEndIndex: visibleIndex, sequence,
+          round: finiteNumber(event.round), type: "enemy.intent", category: event.category ?? null,
+          summary: `${state.name} prend sa forme monstrueuse.`,
+          sourceActorId: null, skillId: null, skillName: null, damageType: null, targetActorIds: [], impacts: [],
+          visualVariantChanges: [{ actorId: state.id, variant: "monstrous" }],
+          intentChanges: [...pendingIntents].map(([actorId, intent]) => ({ actorId, intent })),
+          effectApplications: [], rewards: [], projection: "summary", result: null,
+        });
+        pendingIntents.clear();
+        previousSignature = null;
       }
       continue;
     }
@@ -574,8 +589,6 @@ function buildSteps(
     const sourceActorId = sourceActorForEvent(event, heroActorsBySource, enemyActorsBySource);
     const impacts: EncounterSceneImpact[] = [];
     const changedActors = new Set<string>();
-    const visualVariantChanges = [...pendingVisualVariants].map(([actorId, variant]) => ({ actorId, variant }));
-    pendingVisualVariants.clear();
     const intentChanges = [...pendingIntents].map(([actorId, intent]) => ({ actorId, intent }));
     pendingIntents.clear();
 
@@ -759,7 +772,7 @@ function buildSteps(
           .map((impact) => impact.targetActorId),
       ])],
       impacts,
-      visualVariantChanges,
+      visualVariantChanges: [],
       ...(intentChanges.length ? { intentChanges } : {}),
       effectApplications,
       rewards,
@@ -783,7 +796,6 @@ function buildSteps(
         && !previous.impacts.some((impact) => impact.targetActorId === target))) {
       previous.targetActorIds.push(...damageTargets.filter((target) => !previous.targetActorIds.includes(target)));
       previous.impacts.push(...impacts);
-      previous.visualVariantChanges.push(...visualVariantChanges);
       previous.rewards.push(...rewards);
       previous.summary += ` ${step.summary}`;
       previous.transcriptEndIndex = step.transcriptEndIndex;

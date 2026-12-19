@@ -7,6 +7,7 @@ import { contactFamiliesRecord, contactFamiliesLethalRecord } from "../browser/f
 import { resolveAuthoritativeDungeonEncounter } from "../../shared/domain/authoritative-dungeon";
 import { initialTownState } from "../../supabase/functions/game-api/town-authority";
 import { UNDERCITY_ZONES } from "../../shared/domain/undercity";
+import { UNDERCITY_COURT_ENEMY_VARIANT_VISUALS } from "../../src/assets/undercityCourtVisualManifest";
 import { createReviewRecord } from "../browser/fixtures/reviewFights";
 import { makeHero } from "../fixtures/game";
 
@@ -60,6 +61,7 @@ describe("CDI-120 creature attacks", () => {
   it("only names creatures that exist", () => {
     const keys = new Set(UNDERCITY_ZONES.flatMap((zone) => [...zone.encounters, zone.elite, zone.boss])
       .flatMap((blueprint) => blueprint.members.map((member) => `${blueprint.id}:${member.key}`)));
+    for (const { blueprintId, memberKey, variantKey } of UNDERCITY_COURT_ENEMY_VARIANT_VISUALS) keys.add(`${blueprintId}:${memberKey}:${variantKey}`);
     expect(Object.keys(CREATURE_ATTACKS).filter((key) => !keys.has(key))).toEqual([]);
   });
 });

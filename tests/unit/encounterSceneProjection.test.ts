@@ -148,7 +148,7 @@ describe("encounter scene projection", () => {
     expect(modernFight).toEqual(encounterBeforeProjection);
   });
 
-  it("switches the Rat King visual on the first visible action after his monstrous intent", () => {
+  it("gives the Rat King's change of form one step of its own, before anyone acts", () => {
     const encounter = {
       ...modernFight,
       encounterId: "rat-king-phase-two",
@@ -190,7 +190,9 @@ describe("encounter scene projection", () => {
     const timeline = createEncounterSceneTimeline(encounter);
     const king = actorBySource(timeline.actors, "king");
 
-    expect(timeline.steps).toHaveLength(2);
+    expect(timeline.steps).toHaveLength(3);
+    expect(timeline.steps[1]).toMatchObject({ type: "enemy.intent", sourceActorId: null, impacts: [], transcriptEndIndex: 1 });
+    expect(timeline.steps[2]).toMatchObject({ type: "enemy.hit", visualVariantChanges: [], transcriptEndIndex: 2 });
     expect(timeline.steps[0].visualVariantChanges).toEqual([]);
     expect(timeline.steps[1].visualVariantChanges).toEqual([
       { actorId: king.id, variant: "monstrous" },

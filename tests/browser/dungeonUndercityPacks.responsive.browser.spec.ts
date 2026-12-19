@@ -77,7 +77,7 @@ test("keeps four heroes and every available UnderCity boss readable at the 1024p
 
 test("loads the monstrous Rat King variant after the canonical phase-two intent", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&blueprint=rat-king&king-phase=2&step=2");
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&blueprint=rat-king&king-phase=2&step=3");
 
   const enemies = page.locator("[data-testid='dungeon-combat-actor'][data-team='enemies']");
   const kingVisual = enemies.nth(2).getByTestId("dungeon-combat-visual");

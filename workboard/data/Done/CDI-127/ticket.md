@@ -1,7 +1,7 @@
 ---
 id: CDI-127
 title: Coordonner les gardes et les deux formes du Roi
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -54,10 +54,10 @@ Roi P1 armé, gardes, transition vers P2 monstrueuse sans arme. Réutiliser la t
 
 ## Criteres d'acceptation
 
-- [ ] La vraie condition liée aux gardes déclenche une seule mutation, pas un seuil de PV inventé ni une transition répétée à chaque action.
-- [ ] P1 conserve sa hache ; P2 combat avec son corps ; proportions, ancrages, armure arrachée et éclairage restent cohérents.
-- [ ] Replay, reprise historique et KO gardes/Roi ne sautent ni ne dupliquent la phase ; commandes et progression restent indépendantes.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] La vraie condition liée aux gardes déclenche une seule mutation, pas un seuil de PV inventé ni une transition répétée à chaque action.
+- [x] P1 conserve sa hache ; P2 combat avec son corps ; proportions, ancrages, armure arrachée et éclairage restent cohérents.
+- [x] Replay, reprise historique et KO gardes/Roi ne sautent ni ne dupliquent la phase ; commandes et progression restent indépendantes.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -88,3 +88,19 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture au 19 décembre 2026
+
+- Transformation : l'ombre de la bête monte derrière le Roi, il s'y fond, elle devient la bête. Version choisie par
+  l'utilisateur parmi trois. Elle se joue une fois, seule, au round qui suit la mort du dernier garde.
+- Attaques : entaille lourde du Roi, légère des deux gardes, griffes en forme monstrueuse. Dessins déjà validés.
+- Protection par les gardes : aucun dessin. Le bouclier en nid d'abeille a été écarté par l'utilisateur (pas de magie
+  ici) ; un contour doré ne se voyait pas et a été retiré, l'utilisateur ayant laissé le choix à l'agent. L'état reste
+  dans le libellé accessible du Roi (« sous protection », puis « forme monstrueuse »).
+- La trace du résolveur contenait déjà l'annonce : aucune règle, aucun événement ni aucune image ajoutés. Un pas de
+  lecture de 1 800 ms est ajouté à la présentation.
+- Revue sur un vrai combat : `status-effects=king`. Aucun ticket artistique, aucun déploiement.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard, build et bundle
+sans erreur ; 1 276 tests unitaires et seuils de couverture atteints ; 156 tests navigateur de mise en page réussis ;
+test navigateur avec Supabase local réussi.

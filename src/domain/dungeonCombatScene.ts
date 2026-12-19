@@ -162,6 +162,10 @@ export interface DungeonCombatSceneActorView {
   /** CDI-124 spell drawn on this recorded target. */
   spellCast?: SpellCastView;
   assault?: DungeonCombatAssault;
+  /** Change of form played by this step, from this former sprite (CDI-127). */
+  transformedFrom?: string;
+  /** Sprite this enemy may still take, loaded ahead so that the change never waits. */
+  nextVisualKey?: string;
   /** The enemy attacks during its round of assault. */
   empowered?: boolean;
   /** Intention of the round, for the accessible summary. */
@@ -515,11 +519,13 @@ function intentFor(
   const announced = step?.intentChanges?.some((change) => change.actorId === actor.id);
   const assault = intent.kind === "assault" ? announced ? "start" : "hold"
     : announced && intent.previous === "assault" ? "end" : undefined;
-  return { intentLabel: INTENT_LABELS[intent.kind], ...(assault ? { assault } : {}) };
+  return { intentLabel: actor.visualVariant === "monstrous" ? "forme monstrueuse" : INTENT_LABELS[intent.kind], ...(assault ? { assault } : {}) };
 }
 
 function groupShieldFor(scene: EncounterSceneState): { groupShield?: DungeonCombatGroupShield } {
   const enemies = scene.actors.filter((actor) => actor.team === "enemies");
+  // The King is protected by his guards, not by a shield (CDI-127).
+  if (enemies.some((actor) => actor.contentKey === "rat-king:c")) return {};
   if (enemies.some((actor) => actor.intent?.protectionLost)) return { groupShield: "break" };
   const guarded = enemies.filter((actor) => actor.intent?.kind === "guarded");
   if (guarded.length === 0) return {};
@@ -666,6 +672,9 @@ export function createDungeonCombatSceneView(
       statusMarkers: statusMarkers(actor, scene.activeEffects, step, mode),
       ...statusCastFor(actor, step),
       ...intentFor(actor, step),
+      ...(step?.visualVariantChanges.some((change) => change.actorId === actor.id) && actor.contentKey
+        ? { transformedFrom: `undercity:${actor.contentKey}` } : {}),
+      ...(actor.contentKey === "rat-king:c" && !actor.visualVariant ? { nextVisualKey: "undercity:rat-king:c:monstrous" } : {}),
       ...(active && empowered ? { empowered } : {}),
       spellCast: spell === "shot-crippling"
         ? crippled ? { effect: spell, from: 0.5, to: 0.5 } : undefined
@@ -728,7 +737,7 @@ export function createDungeonCombatSceneView(
     encounterId: scene.encounterId,
     actionKey: step?.id ?? `${scene.encounterId}:${mode}`,
     actionMode: mode,
-    neutralNotice: mode === "neutral" && !(step && STATUS_EFFECT_EVENT_TYPES.includes(step.type)),
+    neutralNotice: mode === "neutral" && !step?.visualVariantChanges.length && !(step && STATUS_EFFECT_EVENT_TYPES.includes(step.type)),
     actionSummary,
     environment: environment ?? "fallback",
     actors,

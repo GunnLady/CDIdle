@@ -65,6 +65,8 @@ export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline)
 // their own longer window (720 ms animation at the Normal scale of two).
 export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
   return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
+    // A change of form plays alone, before the heroes act (CDI-127).
+    if (step.visualVariantChanges.length > 0) return 1800;
     const source = timeline.actors.find((actor) => actor.id === step.sourceActorId);
     const profile = getDungeonCombatActionProfile(step, source);
     // Status casts and CDI-124 spells last about 2 300 ms at the Normal scale.

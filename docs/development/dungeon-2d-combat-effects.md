@@ -55,7 +55,7 @@ un bouton par effet ; le test navigateur qui vérifie que chaque effet va au bou
 ## Revues : de vrais combats — CDI-159
 
 Les combats des revues (`status-effects=contact`, `pugilist`, `shots`, `elements`, `devices`, `sacred`,
-`support`, `creatures`, `intents`, `server`) sont joués par le résolveur autoritaire. Une revue choisit
+`support`, `creatures`, `intents`, `king`, `server`) sont joués par le résolveur autoritaire. Une revue choisit
 l'étage, la graine et l'équipe dans `tests/browser/fixtures/reviewFights.ts` ; la trace n'est jamais retouchée.
 
 - `tests/unit/reviewFights.test.ts` échoue si un combat ne montre plus l'effet annoncé (par exemple après un
@@ -243,7 +243,7 @@ La liste est dans `CREATURE_ATTACKS` (`dungeonContactProfile.ts`), par `contentK
 - Seul le corps du slime se déforme, jamais la cible. Une esquive ne dessine rien sur la cible.
 - **Choix de l'utilisateur**, parmi trois versions par attaque. Non retenus : mâchoire complète, croissants latéraux,
   éclaboussure, large coup de patte, bouche charnue, petites ventouses.
-- La forme monstrueuse du Roi revient à CDI-127. Les ennemis armés sans profil gardent le déplacement simple.
+- La forme monstrueuse du Roi utilise les griffes (CDI-127). Les ennemis armés sans profil gardent le déplacement simple.
 - Aucun pixel des packs étudiés n'est intégré.
 
 Revue : `status-effects=creatures`, avec un lien par groupe de créatures (`pack=`).
@@ -264,13 +264,28 @@ lecture en plus et sans rien déduire. Règles dans `shared/domain/undercity-com
 - `EncounterSceneIntent` (projection) garde l'intention et la précédente ; `assault` et `groupShield`
   (modèle de scène) disent quoi jouer ; `EnemyIntent.tsx` dessine. L'intention est aussi dans le libellé
   accessible de l'ennemi. Aucun chiffre d'absorption n'est affiché.
-- Une trace sans `enemy.intent` ne montre rien. Les intentions du Roi reviennent à CDI-127.
+- Une trace sans `enemy.intent` ne montre rien. Le Roi suit sa propre règle, ci-dessous.
 - Les ennemis armés sans profil de contact ont le contour et l'élan, sans marque sur la cible, comme pour
   leurs attaques de base.
 
 Revue : `status-effects=intents&pack=<id>`, sur de vrais combats du résolveur autoritaire
 (`reviewFights.ts`). Une revue écrite à la main avait fait croire à une charge qui n'existe pas :
 une revue de combat doit venir du résolveur (CDI-159).
+
+## Le Roi des Rats — CDI-127
+
+| Moment | Règle du domaine | Rendu |
+| --- | --- | --- |
+| Au moins un garde vivant | Roi : attaque ×0,75, défense ×1,15 | aucun dessin : les gardes sont devant lui. Entaille lourde du Roi, légère des gardes |
+| Round qui suit la mort du dernier garde | Roi : attaque ×1,10, défense ×0,85 | l'ombre rouge sombre de la bête monte derrière lui, il s'y fond, elle devient la bête, un anneau s'ouvre ; puis griffes (taille 1,45) |
+
+- L'annonce « Assaut monstrueux » est la seule intention qui ait son propre pas de lecture (1 800 ms), avant les héros :
+  le changement se joue une fois, seul. Une reprise avant ou après garde la bonne forme sans le rejouer.
+- `FormChange.tsx` dessine ; personne n'est étiré, rien ne tombe. La seconde image est chargée dès le début du combat.
+- **Choix de l'utilisateur**, parmi trois versions. Non retenus : lumière qui grimpe, griffes de lumière, bouclier en nid
+  d'abeille autour du Roi (il n'y a pas de magie ici), contour doré (différence invisible).
+
+Revue : `status-effects=king`.
 
 ## Provenance et poids
 

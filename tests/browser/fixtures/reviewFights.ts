@@ -142,6 +142,15 @@ export const COMBAT_REVIEWS = {
     creatures("pipe-slime", "Slime vert", 3, 1, 22, 8, 12),
     creatures("reservoir-slime", "Slime bleu", 23, 1, 234, 90, 12),
   ] },
+  /** CDI-127. */
+  king: { title: "Le Roi des Rats, ses gardes et ses deux formes", fights: [
+    { id: "king", label: "Combat complet", formation: "rat-king", shows: ["enemy.intent", "enemy.hit"],
+      floor: 50, room: "last", seed: 302, heroes: [
+        { id: "a", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
+        { id: "b", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
+        { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
+      ] },
+  ] },
   /** CDI-126. */
   intents: { title: "Intentions et protections", fights: [
     intents("vermin-mother", "Mère des nuisibles", 10, "last", 3, 25),

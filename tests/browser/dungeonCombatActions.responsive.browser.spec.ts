@@ -405,3 +405,34 @@ test("sings the CDI-124 group heal as one staff over the whole team", async ({ p
     return team.length > 2 && team.every((box) => box.left >= left && box.right <= right);
   })).toBe(true);
 });
+
+test("changes the King once in a real fight, then he strikes with his claws", async ({ page }) => {
+  test.setTimeout(70_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.addInitScript(() => {
+    const changes: string[][] = [];
+    Object.assign(window, { changes });
+    let current: Element | null = null;
+    const watch = () => {
+      const change = document.querySelector("[data-testid='dungeon-form-change']");
+      if (change && change !== current) {
+        changes.push(change.getAnimations({ subtree: true }).map((animation) => String(animation.effect?.getComputedTiming().endTime)));
+      }
+      current = change;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=king");
+  const king = page.locator("[data-testid='dungeon-combat-actor'][data-team='enemies']").nth(2);
+  await expect(king.getByTestId("dungeon-form-change")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId("dungeon-combat-group-shield")).toHaveCount(0);
+  await expect(page.getByTestId("dungeon-creature-strike").first()).toBeAttached({ timeout: 15_000 });
+  await expect(king.getByTestId("dungeon-form-change")).toHaveCount(0);
+  await expect(king.getByTestId("dungeon-combat-visual").locator("img")).toHaveAttribute("src", /rat-king-monster-form-v3\.png/);
+  const changes = await page.evaluate(() => (window as unknown as { changes: string[][] }).changes);
+  expect(changes).toHaveLength(1);
+  expect(changes[0].length).toBeGreaterThan(5);
+  // Everything ends inside the 1 800 ms of the step.
+  expect(Math.max(...changes[0].map(Number))).toBeLessThan(1800);
+});

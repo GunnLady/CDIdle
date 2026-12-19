@@ -21,6 +21,9 @@ const heroStyles: Record<string, Record<string, string>> = {
 const enemyStyles: Record<string, DungeonWeaponStyle> = {
   "banished-sentinel:a": "light",
   "exile-patrol:a": "thrust",
+  "rat-king:a": "light",
+  "rat-king:b": "light",
+  "rat-king:c": "heavy",
 };
 
 /** CDI-120: the body part that hits. The other enemies fight with a weapon. */
@@ -46,6 +49,8 @@ export const CREATURE_ATTACKS: Record<string, DungeonCreatureAttack> = {
   "valve-sentinel:b": { style: "pinch", size: 1 },
   "pipe-slime:a": { style: "slime", size: 1, matter: "green" },
   "reservoir-slime:a": { style: "slime", size: 1.1, matter: "blue" },
+  // CDI-127: without his axe, the King fights with his body.
+  "rat-king:c:monstrous": { style: "claw", size: 1.45 },
 };
 
 export interface DungeonContactProfile {
@@ -61,7 +66,8 @@ export function getDungeonContactProfile(
   source: EncounterSceneActor | undefined,
 ): DungeonContactProfile | null {
   if (!step || !source) return null;
-  const creature = source.contentKey ? CREATURE_ATTACKS[source.contentKey] : undefined;
+  const creature = source.contentKey
+    ? CREATURE_ATTACKS[source.visualVariant ? `${source.contentKey}:${source.visualVariant}` : source.contentKey] : undefined;
   const identity = source.visualKey ? parseHeroPortraitCacheKey(source.visualKey) : null;
   const skill = step.type === "hero.skill.damage" ? step.skillId : null;
   const code = identity
