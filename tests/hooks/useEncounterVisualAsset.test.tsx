@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const visualState = vi.hoisted(() => ({ scale: 1.4 }));
+const visualState = vi.hoisted(() => ({ scale: 1.4, loaded: new Set<string>() }));
 
 vi.mock("../../src/assets/encounterVisuals", () => {
   const descriptor = (key: string) => ({
@@ -17,6 +17,8 @@ vi.mock("../../src/assets/encounterVisuals", () => {
 
   return {
     resolveEncounterVisualDescriptor: descriptor,
+    peekEncounterVisualAsset: (key: string) => visualState.loaded.has(key)
+      ? { descriptor: descriptor(key), url: "/sworn-blade.png", status: "ready" } : null,
     loadEncounterVisualAsset: async (key: string) => ({
       descriptor: descriptor(key),
       url: "/sworn-blade.png",
@@ -39,5 +41,16 @@ describe("useEncounterVisualAsset", () => {
 
     expect(result.current.descriptor.scale).toBe(1.36);
     expect(result.current.url).toBe("/sworn-blade.png");
+  });
+
+  it("shows an image already loaded from the very first render, also when the key changes", () => {
+    visualState.loaded.add("undercity:rat-pack:a").add("undercity:rat-pack:b");
+    const seen: Array<string | null> = [];
+    const { rerender } = renderHook(({ key }) => {
+      const visual = useEncounterVisualAsset(key);
+      seen.push(visual.loading ? null : visual.url);
+    }, { initialProps: { key: "undercity:rat-pack:a" } });
+    rerender({ key: "undercity:rat-pack:b" });
+    expect(new Set(seen)).toEqual(new Set(["/sworn-blade.png"]));
   });
 });

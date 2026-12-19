@@ -660,13 +660,17 @@ describe("bounded async visual cache", () => {
     expect(first).toBe(duplicate);
     await Promise.resolve();
     expect(slowLoader).toHaveBeenCalledTimes(1);
+    expect(cache.peek("slow")).toBeUndefined();
     release("loaded");
     await expect(first).resolves.toBe("loaded");
+    expect(cache.peek("slow")).toBe("loaded");
 
     await cache.load("second", async () => "second");
     await cache.load("third", async () => "third");
     expect(cache.size).toBe(2);
+    expect(cache.peek("slow")).toBeUndefined();
     cache.clear();
+    expect(cache.peek("third")).toBeUndefined();
     expect(cache.size).toBe(0);
   });
 

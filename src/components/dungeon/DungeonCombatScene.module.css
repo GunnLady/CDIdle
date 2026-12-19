@@ -129,6 +129,9 @@
   transform-origin: 50% 100%;
 }
 
+/* A knocked-out actor no longer breathes. */
+.actor[data-state="ko"] .idleLayer { animation: none; }
+
 .reactionLayer {
   transform-origin: 50% 82%;
 }

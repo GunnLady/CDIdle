@@ -1,7 +1,7 @@
 ---
 id: CDI-128
 title: Stabiliser réactions, KO et relèvement
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -54,11 +54,11 @@ Réactions partagées, contour auteur or/rouge, retour à la garde de combat, KO
 
 ## Criteres d'acceptation
 
-- [ ] Le dernier acteur actif reprend son attente même sans événement suivant ; les autres ne se synchronisent pas.
-- [ ] Coup reçu, critique, esquive et impact létal sont distincts ; pas de réaction de dégâts sur une esquive.
-- [ ] KO coupe l’attente ; le relèvement suit uniquement le repos autorisé et les vraies ressources.
-- [ ] Pas de flottement ni de saut de taille/pivot ; résultat et commandes restent lisibles.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Le dernier acteur actif reprend son attente même sans événement suivant ; les autres ne se synchronisent pas.
+- [x] Coup reçu, critique, esquive et impact létal sont distincts ; pas de réaction de dégâts sur une esquive.
+- [x] KO coupe l’attente ; le relèvement suit uniquement le repos autorisé et les vraies ressources.
+- [x] Pas de flottement ni de saut de taille/pivot ; résultat et commandes restent lisibles.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -89,3 +89,19 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture au 19 décembre 2026
+
+- Audit sur de vrais combats du résolveur : coup, critique, esquive et retour à l'attente étaient déjà distincts et
+  sont inchangés.
+- Corrigé : un personnage perdait son image pendant une image d'écran au début ou à la fin d'une action ; un
+  personnage KO continuait de respirer. En fin de combat, la garde reste affichée le temps de
+  charger la pose neutre, sans téléchargement anticipé.
+- Le test « keeps treasure and rest scenes composed » mesurait le coffre pendant son arrivée : il attend sa fin.
+- Périmètre réduit par l'utilisateur : le KO gris actuel lui convient (pas de chute) et l'animation de relèvement au
+  repos est jugée inutile. Le relèvement suit toujours les ressources réelles du résolveur, sans animation.
+- Aucune image, aucun ticket artistique, aucun déploiement.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard, build et bundle
+sans erreur ; 1 277 tests unitaires et seuils de couverture atteints ; 157 tests navigateur de mise en page réussis ;
+test navigateur avec Supabase local réussi.

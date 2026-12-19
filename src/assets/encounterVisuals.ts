@@ -293,6 +293,13 @@ export async function loadEncounterVisualAsset(key: string): Promise<LoadedEncou
   }
 }
 
+/** Same result as `loadEncounterVisualAsset` when the image is already loaded, otherwise null. */
+export function peekEncounterVisualAsset(key: string): LoadedEncounterVisual | null {
+  const descriptor = resolveEncounterVisualDescriptor(key);
+  const url = visualAssetCache.peek(descriptor.key);
+  return url === undefined ? null : { descriptor, url, status: "ready" };
+}
+
 export function clearEncounterVisualAssetSession(): void {
   visualAssetCache.clear();
 }

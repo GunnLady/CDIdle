@@ -166,6 +166,8 @@ export interface DungeonCombatSceneActorView {
   transformedFrom?: string;
   /** Sprite this enemy may still take, loaded ahead so that the change never waits. */
   nextVisualKey?: string;
+  /** Stance just left by a hero, shown until the new one is loaded. */
+  standInVisualKey?: string;
   /** The enemy attacks during its round of assault. */
   empowered?: boolean;
   /** Intention of the round, for the accessible summary. */
@@ -674,6 +676,7 @@ export function createDungeonCombatSceneView(
       ...intentFor(actor, step),
       ...(step?.visualVariantChanges.some((change) => change.actorId === actor.id) && actor.contentKey
         ? { transformedFrom: `undercity:${actor.contentKey}` } : {}),
+      ...(visualPose === "neutral" ? { standInVisualKey: actorVisualKey(actor, "combat_idle") ?? undefined } : {}),
       ...(actor.contentKey === "rat-king:c" && !actor.visualVariant ? { nextVisualKey: "undercity:rat-king:c:monstrous" } : {}),
       ...(active && empowered ? { empowered } : {}),
       spellCast: spell === "shot-crippling"

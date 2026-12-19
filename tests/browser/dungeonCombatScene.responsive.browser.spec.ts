@@ -38,6 +38,8 @@ async function expectNonCombatSceneComposed(
   assetName: string,
   expectedActorRatio: readonly [minimum: number, maximum: number],
 ) {
+  // The accessory grows while it arrives: measure it once it has settled.
+  await page.getByTestId("dungeon-non-combat-accessory").evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
   const result = await page.evaluate((requestedAsset) => {
     const stage = document.querySelector<HTMLElement>("[data-testid='dungeon-combat-stage']");
     const image = stage?.querySelector<HTMLImageElement>(`img[src*='${requestedAsset}']`);

@@ -436,3 +436,30 @@ test("changes the King once in a real fight, then he strikes with his claws", as
   // Everything ends inside the 1 800 ms of the step.
   expect(Math.max(...changes[0].map(Number))).toBeLessThan(1800);
 });
+
+test("never loses a sprite between two actions and keeps the knocked-out still", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.addInitScript(() => {
+    const seen = { lost: 0, knockedOut: 0, breathing: 0 };
+    Object.assign(window, { seen });
+    const shown = new Set<string>();
+    const watch = () => {
+      for (const actor of document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-actor']")) {
+        const id = actor.dataset.actorId ?? "";
+        if (actor.querySelector("[data-testid='dungeon-combat-visual'] > img")) shown.add(id);
+        else if (shown.has(id)) seen.lost += 1;
+        if (actor.dataset.state !== "ko") continue;
+        seen.knockedOut += 1;
+        seen.breathing += actor.querySelector("[data-idle-motion]")?.getAnimations().length ?? 0;
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=contact");
+  await expect(page.getByTestId("dungeon-combat-result")).toBeVisible({ timeout: 45_000 });
+  const seen = await page.evaluate(() => (window as unknown as { seen: Record<string, number> }).seen);
+  expect(seen).toMatchObject({ lost: 0, breathing: 0 });
+  expect(seen.knockedOut).toBeGreaterThan(0);
+});

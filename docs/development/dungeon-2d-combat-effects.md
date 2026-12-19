@@ -287,6 +287,14 @@ une revue de combat doit venir du résolveur (CDI-159).
 
 Revue : `status-effects=king`.
 
+## Réactions et KO — CDI-128
+
+- Coup : recul et chiffre ; critique : éclat doré et « CRIT » ; esquive : pas en arrière et « ESQUIVE », sans dégât.
+- KO : le personnage passe en gris et cesse de respirer. **Choix de l'utilisateur** : ni chute, ni pose au sol, ni
+  animation de relèvement au repos.
+- Chaque action remonte ses acteurs. Une image déjà chargée est donc lue sans attendre (`peekEncounterVisualAsset`) :
+  sinon le personnage disparaît pendant une image.
+
 ## Provenance et poids
 
 Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`).

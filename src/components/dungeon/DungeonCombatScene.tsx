@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ENCOUNTER_VISUAL_KEYS, loadEncounterVisualAsset } from "../../assets/encounterVisuals";
+import { ENCOUNTER_VISUAL_KEYS, loadEncounterVisualAsset, peekEncounterVisualAsset } from "../../assets/encounterVisuals";
 import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualManifest";
 import {
   DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS,
@@ -99,7 +99,7 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   return displayedValue;
 }
 
-function VisualAsset({ className, testId, visualKey, cast, assault, transformedFrom, nextVisualKey }: {
+function VisualAsset({ className, testId, visualKey, cast, assault, transformedFrom, nextVisualKey, standInVisualKey }: {
   className: string;
   testId?: string;
   visualKey: string;
@@ -108,8 +108,11 @@ function VisualAsset({ className, testId, visualKey, cast, assault, transformedF
   assault?: DungeonCombatSceneActorView["assault"];
   transformedFrom?: string;
   nextVisualKey?: string;
+  standInVisualKey?: string;
 }) {
-  const visual = useEncounterVisualAsset(visualKey);
+  const requested = useEncounterVisualAsset(visualKey);
+  const standIn = requested.loading && standInVisualKey ? peekEncounterVisualAsset(standInVisualKey) : null;
+  const visual = standIn ? { ...standIn, loading: true } : requested;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   useEffect(() => {
     if (nextVisualKey) void loadEncounterVisualAsset(nextVisualKey).then(({ url }) => { if (url) new Image().src = url; });
@@ -299,6 +302,7 @@ function CombatActor(props: {
               assault={actor.assault}
               transformedFrom={actor.transformedFrom}
               nextVisualKey={actor.nextVisualKey}
+              standInVisualKey={actor.standInVisualKey}
               cast={actor.statusCast || actor.spellCast
                 ? { category: actor.statusCast?.category, device: actor.statusCast?.device, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
             />)}
