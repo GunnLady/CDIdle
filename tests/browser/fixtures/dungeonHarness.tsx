@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type {
   CanonicalDungeonEncounterRecord,
@@ -34,13 +34,7 @@ import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFam
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
 import { createCrewRecord, CREWS } from "./crewRecord";
-import { deviceRecord } from "./deviceRecord";
-import { shotRecord } from "./shotRecord";
-import { createCreatureRecord, CREATURE_PACKS } from "./creatureRecord";
-import { createIntentRecord, INTENT_FIGHTS } from "./intentRecord";
-import { elementalRecord } from "./elementalRecord";
-import { sacredNatureRecord } from "./sacredNatureRecord";
-import { supportRecipesRecord } from "./supportRecipesRecord";
+import { COMBAT_REVIEWS, createReviewRecord, getCombatReview, type CombatReviewId } from "./reviewFights";
 
 const harnessParams = new URLSearchParams(window.location.search);
 const requestedWarriorCinemaPage = Number(harnessParams.get("warrior-cinema"));
@@ -91,18 +85,8 @@ const statusEffectsReview = harnessParams.get("status-effects") === "1";
 // CDI-114 review on a trace produced by the real authoritative resolver.
 const serverStatusEffects = harnessParams.get("status-effects") === "server";
 // CDI-125 review of the status categories, played by the game reader.
-const supportRecipesReview = harnessParams.get("status-effects") === "support";
-// CDI-124 review of the sacred, natural and medical actions, played by the game reader.
-const sacredNatureReview = harnessParams.get("status-effects") === "sacred";
-/** CDI-122: fire, ice and lightning. */
-const elementalReview = harnessParams.get("status-effects") === "elements";
-const deviceReview = harnessParams.get("status-effects") === "devices";
-/** CDI-121: bow and crossbow shots. */
-const shotReview = harnessParams.get("status-effects") === "shots";
-/** CDI-120: bites, pinches and slimes; `pack` chooses the creatures. */
-const creatureReview = harnessParams.get("status-effects") === "creatures";
-/** CDI-126: real fights with rounds of assault or a group protection; `pack` chooses the fight. */
-const intentReview = harnessParams.get("status-effects") === "intents";
+/** Reviews played on real fights by the game reader; `pack` chooses the fight. */
+const combatReview = getCombatReview(harnessParams.get("status-effects"));
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -641,13 +625,7 @@ const statusEffectsScenarioLabels = [
 
 const serverStatusEffectsReview = serverStatusEffects
   ? createServerStatusEffectsReview()
-  : supportRecipesReview ? createReaderReview(supportRecipesRecord)
-  : sacredNatureReview ? createReaderReview(sacredNatureRecord)
-  : elementalReview ? createReaderReview(elementalRecord)
-  : deviceReview ? createReaderReview(deviceRecord)
-  : shotReview ? createReaderReview(shotRecord)
-  : creatureReview ? createReaderReview(createCreatureRecord(harnessParams.get("pack")))
-  : intentReview ? createReaderReview(createIntentRecord(harnessParams.get("pack"))) : null;
+  : combatReview ? createReaderReview(createReviewRecord(combatReview.id, harnessParams.get("pack"))) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -881,8 +859,20 @@ const SOLO_EFFECTS = [
   ["hero.hit", "Tir de base"], ["precise_shot", "Tir précis"], ["piercing_arrow", "Flèche perforante"],
   ["crippling_shot", "Tir handicapant"], ["enemy.hit", "Tir ennemi"], ["enemy.dodged", "Tir esquivé"],
 ] as const;
-const SOLO_TIMELINES = [shotRecord, supportRecipesRecord, sacredNatureRecord, elementalRecord, deviceRecord]
+const SOLO_TIMELINES = (["shots", "support", "sacred", "elements", "devices"] satisfies CombatReviewId[])
+  .flatMap((id) => COMBAT_REVIEWS[id].fights.map((fight) => createReviewRecord(id, fight.id)))
   .map((record) => createEncounterSceneTimeline(record, historicalHeroNames));
+type SoloTimeline = (typeof SOLO_TIMELINES)[number];
+
+/** First step of a fight that draws the effect: not every basic attack is a shot. */
+function soloView(timeline: SoloTimeline, effectId: string) {
+  for (const [index, step] of timeline.steps.entries()) {
+    if ((step.skillId ?? step.type) !== effectId) continue;
+    const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
+    if (view.actors.some((actor) => actor.spellCast || actor.statusCast)) return view;
+  }
+  return null;
+}
 
 function SoloEffectReview() {
   const [skillId, setSkillId] = useState<string>(SOLO_EFFECTS[0][0]);
@@ -893,14 +883,18 @@ function SoloEffectReview() {
     const timer = window.setInterval(() => setLoop((value) => value + 1), 3200);
     return () => window.clearInterval(timer);
   }, [skillId]);
-  const matches = (candidate: { type: string; skillId: string | null }) => (candidate.skillId ?? candidate.type) === skillId;
-  const formation = CREWS.find((candidate) => candidate.id === crew);
-  const crewTimeline = formation
-    && createEncounterSceneTimeline(createCrewRecord(formation, `Mage_${portrait}`, `Artificier_${portrait}`, `Archer_${portrait}`), historicalHeroNames);
-  const timeline = crewTimeline?.steps.some(matches) ? crewTimeline
-    : SOLO_TIMELINES.find((candidate) => candidate.steps.some(matches)) ?? SOLO_TIMELINES[0];
-  const step = timeline.steps.findIndex(matches);
-  const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: step + 1, complete: false }));
+  const view = useMemo(() => {
+    const formation = CREWS.find((candidate) => candidate.id === crew);
+    const timelines = [
+      ...(formation ? [createEncounterSceneTimeline(createCrewRecord(formation, `Mage_${portrait}`, `Artificier_${portrait}`, `Archer_${portrait}`), historicalHeroNames)] : []),
+      ...SOLO_TIMELINES,
+    ];
+    for (const timeline of timelines) {
+      const found = soloView(timeline, skillId);
+      if (found) return found;
+    }
+    throw new Error(`SOLO_EFFECT_NOT_SHOWN:${skillId}`);
+  }, [crew, portrait, skillId]);
   return <main className="mx-auto w-full max-w-[1200px] p-6">
     <nav aria-label="Effet à revoir" className="mb-3 flex flex-wrap gap-2 text-amber-100">
       {SOLO_EFFECTS.map(([id, label]) => <button
@@ -1059,13 +1053,10 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : shotReview ? "Tirs à l’arc et à l’arbalète" : creatureReview ? "Attaques de créatures" : intentReview ? "Intentions et protections" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {combatReview?.title ?? "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
-          {intentReview && <span className="flex flex-wrap gap-2">{INTENT_FIGHTS.map(({ id, label }) => (
-            <a key={id} className="underline" href={`?combat-scene=1&integrated=1&status-effects=intents&pack=${id}`}>{label}</a>
-          ))}</span>}
-          {creatureReview && <span className="flex flex-wrap gap-2">{CREATURE_PACKS.map(({ id, label }) => (
-            <a key={id} className="underline" href={`?combat-scene=1&integrated=1&status-effects=creatures&pack=${id}`}>{label}</a>
+          {combatReview && combatReview.fights.length > 1 && <span className="flex flex-wrap gap-2">{combatReview.fights.map(({ id, label }) => (
+            <a key={id} className="underline" href={`?combat-scene=1&integrated=1&status-effects=${combatReview.id}&pack=${id}`}>{label}</a>
           ))}</span>}
           <div className="flex gap-2">
             <button

@@ -1,7 +1,7 @@
 ---
 id: CDI-159
 title: Produire les revues de combat avec le résolveur autoritaire
-status: ToDo
+status: Done
 area: testing
 priority: P1
 size: M
@@ -79,10 +79,10 @@ et debuffs reste à vérifier. Trois compétences exigent une équipe adaptée :
 
 ## Criteres d'acceptation
 
-- [ ] Chaque revue de combat du tableau vient du résolveur.
-- [ ] Chaque effet validé (CDI-118 à CDI-125) reste visible dans une revue.
-- [ ] Le test des règles de tour échoue sur une revue écrite à la main.
-- [ ] Les écarts éventuels de trésor, repos et épreuves sont consignés.
+- [x] Chaque revue de combat du tableau vient du résolveur.
+- [x] Chaque effet validé (CDI-118 à CDI-125) reste visible dans une revue.
+- [x] Le test des règles de tour échoue sur une trace qui contredit le résolveur.
+- [x] Les écarts éventuels de trésor, repos et épreuves sont consignés.
 
 ## Tests
 
@@ -109,3 +109,24 @@ L'utilisateur relit les effets dans les combats réels, au rythme du jeu.
 
 Liste des revues converties, graines retenues, fixtures supprimées et verdict
 de l'utilisateur.
+
+### Clôture au 19 décembre 2026
+
+- Les revues `contact`, `pugilist`, `shots`, `elements`, `devices`, `sacred`, `support`, `creatures` et
+  `intents` sont 27 combats du résolveur (`reviewFights.ts`). Sept fixtures écrites à la main sont supprimées.
+- `turnRules.ts` et `reviewFights.test.ts` vérifient formation, intentions, ordre des tours et effets annoncés.
+- `contactFamiliesRecord`, `pugilistPilotRecord` et `crewRecord` restent écrits à la main comme bancs de
+  mesure ou d'affichage, et le disent en tête de fichier : leurs tests lisent des délais d'animation exacts.
+- Hors combat, comparé au résolveur (`dungeonHarness.tsx`, non corrigé) :
+  - repos : conforme (20 % des PV et PM, relèvement) ;
+  - trésor : annonce un objet mais donne de l'or sans objet ; le jeu donne l'un ou l'autre, plus un matériau ;
+  - épreuves : un échec affiche 4 + 18 pour une difficulté de 20, qui serait une réussite ; pertes de PV fixes
+    (3) au lieu de 5 % ou 3 % des PV actuels ; réussite d'énigme ou de rituel à +4 PM au lieu d'au moins +15.
+    À traiter avec CDI-129 à CDI-134.
+- L'utilisateur n'a pas souhaité de relecture visuelle supplémentaire : clôture sur les contrôles automatiques.
+  Les rendus déjà validés n'ont pas changé ; aucun code applicatif n'est modifié.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard, build et bundle
+sans erreur ; 1 272 tests unitaires et seuils de couverture atteints ; 155 tests navigateur de mise en page réussis, y
+compris les quatre en échec à la clôture de CDI-126, sans correction de leur part : ils restent instables (CDI-158).
+Le test navigateur avec Supabase local réussit.

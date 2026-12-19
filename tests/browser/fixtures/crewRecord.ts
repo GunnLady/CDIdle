@@ -1,6 +1,5 @@
 import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/authoritative";
 import { UNDERCITY_ZONES, type UndercityEncounterBlueprint } from "../../../shared/domain/undercity";
-import { deviceRecord } from "./deviceRecord";
 
 /** Every formation of the Undercity, to judge one effect on small, large, low or tall enemies. */
 export const CREWS: readonly UndercityEncounterBlueprint[] = UNDERCITY_ZONES.flatMap((zone) => [...zone.encounters, zone.elite, zone.boss]);
@@ -11,7 +10,10 @@ const ATTACKS = [
   ["archer", "precise_shot", "physical"], ["archer", "piercing_arrow", "physical"],
 ] as const;
 
-/** The elemental and device attacks against one formation, by the given mage, artificer and archer portraits. */
+/**
+ * Not a fight: a bench that shows one attack at a time on any formation, by the
+ * given portraits. Who acts and when is reviewed on `reviewFights.ts`.
+ */
 export function createCrewRecord(crew: UndercityEncounterBlueprint, mage: string, gunner: string, archer: string): CanonicalDungeonEncounterRecord {
   const enemies = crew.members.map((member) => ({ id: `crew-${member.key}`, name: member.name, hp: 900, maxHp: 900 }));
   const hit = { type: "hero.skill.damage" as const, category: "combat-hero" as const, round: 1, damage: 10 };
@@ -28,7 +30,8 @@ export function createCrewRecord(crew: UndercityEncounterBlueprint, mage: string
     })),
   ];
   return {
-    ...deviceRecord, encounterId: `crew-${crew.id}`, enemies, transcript,
+    encounterId: `crew-${crew.id}`, dungeonId: "undercity", kind: "fight", floor: 1, room: 1, outcome: "victory", roundCount: 1,
+    enemy: { id: crew.id, name: crew.name, hp: 900, maxHp: 900 }, enemies, transcript, rewards: { gold: 0, loot: [] },
     initialActors: {
       v: 1, b: crew.id, e: crew.members.map((member) => [member.key, 900, 900] as [string, number, number]),
       h: [["gunner", gunner, 50, 50, 120, 120, 0], ["mage", mage, 44, 44, 120, 120, 0], ["archer", archer, 50, 50, 120, 120, 0]],

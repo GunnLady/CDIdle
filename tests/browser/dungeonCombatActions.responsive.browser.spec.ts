@@ -275,9 +275,12 @@ test("plays the CDI-114 server-resolved combat automatically, then step by step"
   await expect(autoControls).toBeVisible();
 });
 
-test("plays every CDI-125 status category on its real targets", async ({ page }) => {
+for (const [fight, expected] of [
+  ["guards", ["taunt:1", "weakness:1", "vulnerability:1", "protection:1"]],
+  ["songs", ["weakness:2", "power:3", "weakness:1"]],
+] as const) test(`plays every CDI-125 status category of the ${fight} fight on its real targets`, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support");
+  await page.goto(`/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=support&pack=${fight}`);
   const scene = page.getByTestId("dungeon-combat-scene");
   const autoControls = page.getByTestId("server-status-effects-controls");
   await expect(autoControls).toContainText("Buffs et debuffs par catégorie");
@@ -311,26 +314,27 @@ test("plays every CDI-125 status category on its real targets", async ({ page })
         && style.backgroundColor === "rgba(0, 0, 0, 0)";
     })).toBe(true);
   }
-  expect(seen).toEqual(["power:4", "weakness:1", "weakness:1", "protection:1", "taunt:1", "vulnerability:1", "weakness:2"]);
+  expect(seen).toEqual(expected);
 });
 
 for (const [review, expected] of [
-  ["sacred", ["heal", "heal-nature", "smite", "heal", "form", "break", "form", "heal-nature", "smite"]],
+  // Real fights (CDI-159): the crossbowman of the escort also shoots between the spells.
+  ["sacred", ["heal", "heal-nature", "shot", "smite", "shot", "heal", "heal", "smite"]],
+  ["sacred&pack=states", ["slime", "form", "form"]],
   // Each elemental spell has two layers: the struck body, then the bolt.
-  ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "fire", "fire", "ice", "ice", "lightning", "lightning"]],
+  ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "shot", "shot", "fire", "fire", "ice", "ice", "shot", "lightning", "lightning"]],
   // One jet for all its targets; the static trap has a single layer.
-  ["devices", ["water", "water", "flame-jet", "flame-jet", "flame-jet", "flame-jet", "trap", "stone", "stone", "arc", "arc",
-    "wind", "wind", "arc", "arc", "flame-jet", "flame-jet", "flame-jet"]],
+  ["devices", ["stone", "stone", "wind", "wind", "flame-jet", "flame-jet", "flame-jet", "flame-jet", "arc", "arc", "shot", "shot", "water", "water"]],
+  ["devices&pack=states", ["trap", "lightning", "lightning", "arc", "arc"]],
   // A shot has one layer; the crippling one also drops the shadow of its target.
-  ["shots", ["shot", "shot-precise", "shot", "shot-crippling", "shot-crippling", "shot-piercing", "shot", "shot", "shot-piercing"]],
+  ["shots", ["shot", "shot-piercing", "shot", "shot-crippling", "shot-crippling", "shot-precise", "shot", "shot", "shot-precise", "shot", "shot", "shot"]],
   // A creature hits with one drawing on its target, none on a dodge.
-  ["creatures", ["suction", "pinch", "bite", "bite", "suction"]],
-  ["creatures&pack=vermin-mother", ["claw", "claw", "claw"]],
-  ["creatures&pack=pipe-slime", ["slime", "slime", "slime"]],
-  // Real fight: the third round is the assault, the same attack larger, with a bonus strike.
+  ["creatures", ["shot", "suction", "pinch", "bite", "shot", "bite", "shot", "bite", "shot", "bite"]],
+  ["creatures&pack=court-vermin", ["shot", "bite", "claw", "shot", "shot", "claw"]],
+  // The third round is the assault: the same attack, larger, with a bonus strike.
   ["intents&pack=pipe-slime", ["shot", "slime", "shot", "slime", "shot", "slime", "slime", "shot", "slime"]],
 ] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(80_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   // Each cast layer reports whether its own one-shot animations ended before it was removed.
   await page.addInitScript(() => {
@@ -356,7 +360,7 @@ for (const [review, expected] of [
   await page.goto(`/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=${review}`);
   const read = () => page.evaluate(() => (window as unknown as { casts: Array<{ name: string; finished: boolean }> }).casts
     .map((cast) => `${cast.name}:${cast.finished}`));
-  await expect.poll(read, { timeout: 45_000 }).toEqual(expected.map((name) => `${name}:true`));
+  await expect.poll(read, { timeout: 60_000 }).toEqual(expected.map((name) => `${name}:true`));
 });
 
 test("draws the same shot at the same place whatever the pose or weapon of the archer", async ({ page }) => {

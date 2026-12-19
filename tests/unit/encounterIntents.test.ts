@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import { createDungeonCombatSceneView } from "../../src/domain/dungeonCombatScene";
 import { createEncounterSceneTimeline, projectEncounterScene } from "../../src/domain/encounterSceneProjection";
-import { createIntentRecord, INTENT_FIGHTS } from "../browser/fixtures/intentRecord";
+import { createReviewRecord } from "../browser/fixtures/reviewFights";
+
+const createIntentRecord = (fight: string) => createReviewRecord("intents", fight);
 
 function play(record: CanonicalDungeonEncounterRecord) {
   const timeline = createEncounterSceneTimeline(record);
@@ -21,10 +23,6 @@ function rounds(played: ReturnType<typeof play>) {
 
 // Every fight comes from the authoritative resolver.
 describe("CDI-126 enemy intentions on real fights", () => {
-  it("replays the fight each review announces", () => {
-    for (const { id } of INTENT_FIGHTS) expect(createIntentRecord(id).initialActors?.b).toBe(id);
-  });
-
   it.each(["vermin-mother", "pipe-slime", "court-champion"])("lights %s for its whole round of assault and no other", (id) => {
     const record = createIntentRecord(id);
     const announced = new Map(record.transcript.filter((event) => event.type === "enemy.intent").map((event) => [event.round, event.intent]));

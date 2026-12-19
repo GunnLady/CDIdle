@@ -8,7 +8,6 @@ import {
   projectEncounterScene,
   type EncounterSceneTimeline,
 } from "../../src/domain/encounterSceneProjection";
-import { skillStatusEffectCategory } from "../../src/domain/statusEffectCategory";
 
 // CDI-125: buffs and debuffs render by effect category, only on the targets
 // recorded by the resolver; the soothing song keeps the shared healing effect.
@@ -187,25 +186,5 @@ describe("CDI-125 support recipes", () => {
     expect(intervals).toHaveLength(timeline.steps.length + 1);
     const at = (sequence: number) => intervals[timeline.steps.findIndex((step) => step.sequence === sequence) + 1];
     expect([at(1), at(4), at(5), at(7), at(8)]).toEqual([2400, 2400, 2400, 2400, 2400]);
-  });
-});
-
-describe("CDI-125 harness review record", () => {
-  it("shows every status category, the soothing song as one action", async () => {
-    const { supportRecipesRecord } = await import("../browser/fixtures/supportRecipesRecord");
-    const reviewTimeline = createEncounterSceneTimeline(supportRecipesRecord);
-    const casts = reviewTimeline.steps
-      .filter((step) => step.skillId)
-      .map((step) => [step.skillId, skillStatusEffectCategory(step.skillId), step.targetActorIds.length]);
-    expect(casts).toEqual([
-      ["inspiring_song", "power", 4],
-      ["weakening_shout", "weakness", 1],
-      ["blinding_dust", "weakness", 1],
-      ["sacred_barrier", "protection", 1],
-      ["provocation", "taunt", 1],
-      ["holy_mark", "vulnerability", 1],
-      ["discordant_chord", "weakness", 2],
-      ["soothing_song", null, 3],
-    ]);
   });
 });

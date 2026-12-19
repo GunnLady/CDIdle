@@ -1,0 +1,71 @@
+import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/authoritative";
+import type { Hero } from "../../../shared/contracts/game";
+import { resolveAuthoritativeDungeonEncounter, type AuthoritativeDungeonState } from "../../../shared/domain/authoritative-dungeon";
+import { getDungeonRoomCount } from "../../../shared/domain/dungeon-progression";
+import { seededRng } from "../../../src/domain/random";
+import { initialTownState } from "../../../supabase/functions/game-api/town-authority";
+import { makeHero, makeResources } from "../../fixtures/game";
+
+/**
+ * Real fights for the combat reviews (CDI-159). The authoritative resolver
+ * plays the fight; a review only chooses who takes part, where, and the seed.
+ * The trace is never edited afterwards.
+ */
+export interface ReviewHero {
+  id: string;
+  name: string;
+  classType: Hero["classType"];
+  gender?: Hero["gender"];
+  portrait?: number;
+  skills?: string[];
+  hp: number;
+  maxHp?: number;
+  mana?: number;
+  power: number;
+  defense?: number;
+  critical?: number;
+  dodge?: number;
+}
+export interface ReviewFight {
+  floor: number;
+  /** `last` is the fixed elite or boss room. */
+  room?: number | "last";
+  seed: number;
+  heroes: readonly ReviewHero[];
+}
+
+function reviewHero(hero: ReviewHero): Hero {
+  const maxHp = hero.maxHp ?? hero.hp;
+  const mana = hero.mana ?? 400;
+  return makeHero({
+    id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender ?? "Male", spriteIndex: hero.portrait ?? 1,
+    activeSkills: hero.skills ?? [], currentHp: hero.hp, currentMana: mana,
+    calculatedStats: {
+      ...makeHero().calculatedStats, maxHp, hp: maxHp, maxMana: mana, mana,
+      physicalDamage: hero.power, magicDamage: hero.power, physicalDefense: hero.defense ?? 5, magicDefense: hero.defense ?? 5,
+      speed: 0, criticalChance: hero.critical ?? 0, dodgeChance: hero.dodge ?? 0,
+    },
+  });
+}
+
+export function resolveReviewFight(id: string, fight: ReviewFight): CanonicalDungeonEncounterRecord {
+  const heroes = fight.heroes.map(reviewHero);
+  const room = fight.room === "last" ? getDungeonRoomCount(fight.floor) : fight.room ?? 1;
+  const state: AuthoritativeDungeonState = {
+    ...initialTownState(42),
+    activeDungeonFloor: fight.floor,
+    activeDungeonRoom: room,
+    highestFloorReached: fight.floor,
+    resources: { ...makeResources({ gold: 0 }) },
+    buildings: { maison_chef: 0 },
+    heroes,
+    storedItems: [],
+    forgeMaterials: [],
+    autoExplore: true,
+    currentEncounter: {
+      encounterId: id, kind: "pending", status: "active", dungeonId: "undercity",
+      floor: fight.floor, room, participantHeroIds: heroes.map((hero) => hero.id),
+    },
+  };
+  return resolveAuthoritativeDungeonEncounter(state, id, seededRng(fight.seed)).encounter as unknown as CanonicalDungeonEncounterRecord;
+}

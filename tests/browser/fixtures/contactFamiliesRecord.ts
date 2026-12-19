@@ -1,6 +1,10 @@
 import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/authoritative";
 
-// One real reader step per event; no animation timer fabricates damage.
+/**
+ * Measuring bench, not a review (CDI-159): one action per step at a known time,
+ * for the browser tests that read exact animation delays. The turns do not follow
+ * the rules of the game; the reviewed fights are in `reviewFights.ts`.
+ */
 export const contactFamiliesLethalRecord: CanonicalDungeonEncounterRecord = {
   encounterId: "cdi-118-contact-families",
   dungeonId: "undercity",

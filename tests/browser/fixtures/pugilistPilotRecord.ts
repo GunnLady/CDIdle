@@ -1,6 +1,11 @@
 import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/authoritative";
 
-// Presentation fixture: the resolver's per-target cleave and single-event
+/**
+ * Measuring bench, not a review (CDI-159): one action per step at a known time,
+ * for the browser tests that read exact animation delays. The turns do not follow
+ * the rules of the game; the reviewed fights are in `reviewFights.ts`.
+ */
+// The resolver's per-target cleave and single-event
 // hitResults formats, with mixed criticals and one early area casualty.
 export const pugilistPilotRecord: CanonicalDungeonEncounterRecord = {
   encounterId: "cdi-119-pugilist-pilot", dungeonId: "undercity",

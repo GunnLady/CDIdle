@@ -52,6 +52,18 @@ taille.**
 d'attaque ; l'aura de `SpellCast` pour tout nouveau soin ; la page `status-effects=solo`, avec
 un bouton par effet ; le test navigateur qui vérifie que chaque effet va au bout.
 
+## Revues : de vrais combats — CDI-159
+
+Les combats des revues (`status-effects=contact`, `pugilist`, `shots`, `elements`, `devices`, `sacred`,
+`support`, `creatures`, `intents`, `server`) sont joués par le résolveur autoritaire. Une revue choisit
+l'étage, la graine et l'équipe dans `tests/browser/fixtures/reviewFights.ts` ; la trace n'est jamais retouchée.
+
+- `tests/unit/reviewFights.test.ts` échoue si un combat ne montre plus l'effet annoncé (par exemple après un
+  réglage d'équilibrage : choisir une autre graine ou une autre équipe) ou contredit les règles de tour
+  (`turnRules.ts` : formation, intentions, ordre, une action par acteur et par round).
+- Ne sont pas des revues : `contactFamiliesRecord` et `pugilistPilotRecord` (bancs de mesure des délais
+  d'animation), `crewRecord` (un effet à la fois sur toute formation), `status-effects=solo` (un effet en boucle).
+
 ## Entrées structurées
 
 `encounterSceneProjection.ts` conserve sur chaque pas `type`, `skillId` et
@@ -158,7 +170,7 @@ Troisième verdict : feu validé ; glace trop massive, arcs de foudre sur la cib
 Rendus finaux validés. À retenir pour CDI-123 : un impact éclate et se dissipe vite, sans motif
 posé sur le corps ; seule une lueur courte y reste.
 
-Revue : `status-effects=elements` (trois mages, coups létaux) et `status-effects=solo`.
+Revue : `status-effects=elements` (trois mages, chaque sort létal ou non) et `status-effects=solo`.
 
 ## Eau, pierre, vent et appareils — CDI-123
 
@@ -184,7 +196,7 @@ de l'Artificier se forment devant lui, jamais au bout de son arme.
 - **Lance-flammes :** le résolveur écrit un événement par cible ; ils forment une seule action,
   comme `cleaving_strike`.
 
-Revue : `status-effects=devices` (combat complet, coups létaux) et `status-effects=solo`, dont les
+Revue : `status-effects=devices` (attaques, puis piège et noyau avec `pack=states`) et `status-effects=solo`, dont les
 listes « Adversaires » et « Héros » rejouent les attaques sur toutes les formations et tous les portraits.
 
 ## Tirs à l'arc et à l'arbalète — CDI-121
@@ -257,7 +269,7 @@ lecture en plus et sans rien déduire. Règles dans `shared/domain/undercity-com
   leurs attaques de base.
 
 Revue : `status-effects=intents&pack=<id>`, sur de vrais combats du résolveur autoritaire
-(`intentRecord.ts`). Une revue écrite à la main avait fait croire à une charge qui n'existe pas :
+(`reviewFights.ts`). Une revue écrite à la main avait fait croire à une charge qui n'existe pas :
 une revue de combat doit venir du résolveur (CDI-159).
 
 ## Provenance et poids

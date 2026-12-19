@@ -1,0 +1,168 @@
+import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/authoritative";
+import { resolveReviewFight, type ReviewFight } from "./resolverRecord";
+
+/**
+ * Fights of the combat reviews (CDI-159). Each one is resolved by the game; the
+ * seed and the party only choose a short fight where `shows` really happens.
+ * `tests/unit/reviewFights.test.ts` fails when a fight stops showing it, for
+ * instance after a balance change: pick another seed or party, never edit a trace.
+ */
+export interface ReviewFightEntry extends ReviewFight {
+  id: string;
+  label: string;
+  /** Enemy formation the resolver must draw. */
+  formation: string;
+  /** Skills, or event types for basic attacks, that must happen. */
+  shows: readonly string[];
+}
+interface Review { title: string; fights: readonly ReviewFightEntry[] }
+
+const creatures = (id: string, label: string, floor: number, room: number | "last", seed: number, power: number, weak: number): ReviewFightEntry => ({
+  id, label, formation: id, shows: ["enemy.hit"], floor, room, seed, heroes: [
+    { id: "creature-warrior", name: "Borin", classType: "Guerrier", portrait: 1, hp: 900, power },
+    { id: "creature-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, hp: 900, power, dodge: 30 },
+    { id: "creature-mage", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, hp: weak, power },
+  ],
+});
+const intents = (id: string, label: string, floor: number, room: number | "last", seed: number, power: number): ReviewFightEntry => ({
+  id, label, formation: id, shows: ["enemy.intent"], floor, room, seed, heroes: [
+    { id: "intent-warrior", name: "Borin", classType: "Guerrier", portrait: 1, hp: 900, mana: 0, power },
+    { id: "intent-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, hp: 900, mana: 0, power },
+  ],
+});
+
+export const COMBAT_REVIEWS = {
+  /** CDI-124. */
+  sacred: { title: "Soins, sacré et nature", fights: [
+    { id: "heals", label: "Soins et châtiment", formation: "smuggler-escort", shows: ["minor_heal", "wild_regrowth", "holy_smite", "enemy.support"],
+      floor: 14, room: 1, seed: 415, heroes: [
+        { id: "sacred-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["minor_heal", "holy_smite"], hp: 36, maxHp: 60, mana: 400, power: 12, defense: 5, critical: 30, dodge: 10 },
+        { id: "sacred-druid", name: "Sylve", classType: "Druide", gender: "Female", portrait: 1, skills: ["wild_regrowth"], hp: 280, maxHp: 800, mana: 120, power: 75, defense: 30, critical: 0, dodge: 25 },
+        { id: "sacred-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, hp: 60, maxHp: 60, mana: 200, power: 33, defense: 30, critical: 30, dodge: 0 },
+      ] },
+    { id: "states", label: "Barrière, ronces, écorce, bénédiction", formation: "reservoir-slime", shows: ["sacred_barrier", "thorn_grasp", "barkskin", "benediction"],
+      floor: 25, room: 1, seed: 253, heroes: [
+        { id: "sacred-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["holy_mark", "sacred_barrier", "benediction"], hp: 53, maxHp: 150, mana: 400, power: 13, defense: 0, critical: 30, dodge: 25 },
+        { id: "sacred-druid", name: "Sylve", classType: "Druide", gender: "Female", portrait: 1, skills: ["thorn_grasp", "barkskin"], hp: 800, maxHp: 800, mana: 200, power: 18, defense: 5, critical: 0, dodge: 10 },
+        { id: "sacred-acolyte-b", name: "Mahaut", classType: "Acolyte", gender: "Female", portrait: 2, skills: ["benediction"], hp: 280, maxHp: 800, mana: 60, power: 130, defense: 0, critical: 30, dodge: 10 },
+        { id: "sacred-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, hp: 88, maxHp: 250, mana: 120, power: 130, defense: 10, critical: 40, dodge: 0 },
+      ] },
+  ] },
+  /** CDI-122. */
+  elements: { title: "Feu, glace et foudre", fights: [
+    { id: "elements", label: "Feu, glace et foudre", formation: "smuggler-escort", shows: ["fire_bolt", "ice_shard", "lightning_bolt"],
+      floor: 18, room: 1, seed: 678, heroes: [
+        { id: "mage-a", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 400, mana: 400, power: 41, critical: 0, dodge: 10 },
+        { id: "mage-b", name: "Orin", classType: "Mage", gender: "Male", portrait: 1, skills: ["ice_shard"], hp: 400, mana: 120, power: 18, critical: 0, dodge: 10 },
+        { id: "mage-c", name: "Isaure", classType: "Mage", gender: "Female", portrait: 2, skills: ["lightning_bolt"], hp: 400, mana: 120, power: 18, critical: 10, dodge: 10 },
+      ] },
+  ] },
+  /** CDI-123. */
+  devices: { title: "Eau, pierre, vent et appareils", fights: [
+    { id: "attacks", label: "Eau, pierre, vent, arc et flammes", formation: "smuggler-escort", shows: ["water_lance", "stone_spike", "wind_blade", "lightning_arc", "flame_thrower"],
+      floor: 14, room: 1, seed: 106, heroes: [
+        { id: "mage-a", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["water_lance", "stone_spike"], hp: 90, maxHp: 150, mana: 200, power: 26, defense: 0, critical: 40, dodge: 10 },
+        { id: "mage-b", name: "Orin", classType: "Mage", gender: "Male", portrait: 1, skills: ["wind_blade"], hp: 60, maxHp: 60, mana: 400, power: 12, defense: 10, critical: 10, dodge: 0 },
+        { id: "artificer-a", name: "Roxane", classType: "Artificier", gender: "Female", portrait: 1, skills: ["flame_thrower"], hp: 250, maxHp: 250, mana: 400, power: 47, defense: 0, critical: 40, dodge: 25 },
+        { id: "artificer-b", name: "Anselme", classType: "Artificier", gender: "Male", portrait: 3, skills: ["lightning_arc"], hp: 90, maxHp: 90, mana: 400, power: 33, defense: 5, critical: 30, dodge: 0 },
+      ] },
+    { id: "states", label: "Piège et noyau", formation: "tribute-cutthroat", shows: ["static_trap", "overcharged_core", "lightning_arc"],
+      floor: 20, room: 1, seed: 102, heroes: [
+        { id: "artificer-a", name: "Roxane", classType: "Artificier", gender: "Female", portrait: 1, skills: ["static_trap"], hp: 800, maxHp: 800, mana: 60, power: 15, defense: 30, critical: 30, dodge: 0 },
+        { id: "artificer-b", name: "Anselme", classType: "Artificier", gender: "Male", portrait: 3, skills: ["lightning_arc", "overcharged_core"], hp: 250, maxHp: 250, mana: 400, power: 25, defense: 5, critical: 0, dodge: 0 },
+        { id: "mage-c", name: "Isaure", classType: "Mage", gender: "Female", portrait: 2, skills: ["lightning_bolt"], hp: 150, maxHp: 250, mana: 60, power: 125, defense: 10, critical: 10, dodge: 0 },
+      ] },
+  ] },
+  /** CDI-121. One archer holds a lowered bow on purpose: a shot never depends on the sprite. */
+  shots: { title: "Tirs à l’arc et à l’arbalète", fights: [
+    { id: "shots", label: "Arc et arbalète", formation: "smuggler-escort", shows: ["hero.hit", "hero.hit.critical", "precise_shot", "piercing_arrow", "crippling_shot", "enemy.hit", "enemy.dodged"],
+      floor: 14, room: 1, seed: 116, heroes: [
+        { id: "archer-a", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["crippling_shot"], hp: 88, maxHp: 250, mana: 120, power: 12, defense: 30, critical: 0, dodge: 25 },
+        { id: "archer-b", name: "Orel", classType: "Archer", gender: "Male", portrait: 2, skills: ["piercing_arrow", "precise_shot"], hp: 90, maxHp: 150, mana: 200, power: 75, defense: 0, critical: 10, dodge: 25 },
+      ] },
+  ] },
+  /** CDI-125. Guard stance is reviewed on `status-effects=server`. */
+  support: { title: "Buffs et debuffs par catégorie", fights: [
+    { id: "guards", label: "Poudre, barrière, provocation, marque", formation: "banished-sentinel", shows: ["blinding_dust", "sacred_barrier", "provocation", "holy_mark"],
+      floor: 35, room: 1, seed: 425, heroes: [
+        { id: "support-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["provocation"], hp: 150, maxHp: 150, mana: 60, power: 58, defense: 10, critical: 10, dodge: 0 },
+        { id: "support-rogue", name: "Silas", classType: "Voleur", gender: "Male", portrait: 1, skills: ["blinding_dust"], hp: 60, maxHp: 60, mana: 60, power: 40, defense: 10, critical: 10, dodge: 0 },
+        { id: "support-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["sacred_barrier", "holy_mark"], hp: 12, maxHp: 60, mana: 400, power: 23, defense: 30, critical: 10, dodge: 0 },
+        { id: "support-acolyte-b", name: "Mahaut", classType: "Acolyte", gender: "Female", portrait: 2, skills: ["holy_mark", "holy_smite"], hp: 53, maxHp: 150, mana: 60, power: 58, defense: 10, critical: 10, dodge: 0 },
+      ] },
+    { id: "songs", label: "Chants, accord et cri", formation: "hound-handler", shows: ["inspiring_song", "discordant_chord", "soothing_song", "weakening_shout"],
+      floor: 12, room: "last", seed: 682, heroes: [
+        { id: "support-aede", name: "Lyra", classType: "Aède", gender: "Female", portrait: 1, skills: ["discordant_chord", "soothing_song"], hp: 75, maxHp: 250, mana: 120, power: 13, defense: 20, critical: 40, dodge: 0 },
+        { id: "support-aede-b", name: "Elio", classType: "Aède", gender: "Male", portrait: 3, skills: ["inspiring_song"], hp: 800, maxHp: 800, mana: 60, power: 53, defense: 5, critical: 0, dodge: 0 },
+        { id: "support-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["weakening_shout"], hp: 800, maxHp: 800, mana: 60, power: 53, defense: 0, critical: 40, dodge: 0 },
+      ] },
+  ] },
+  /** CDI-118. */
+  contact: { title: "Frappes légères, lourdes, estoc et double entaille", fights: [
+    { id: "families", label: "Toutes les frappes", formation: "rat-pack", shows: ["hero.hit", "heavy_blow", "quick_shiv", "double_cut", "enemy.hit", "enemy.dodged"],
+      floor: 3, room: 1, seed: 437, heroes: [
+        { id: "novice", name: "Ariane", classType: "Novice", gender: "Male", portrait: 0, hp: 240, maxHp: 400, mana: 400, power: 10, defense: 0, critical: 0, dodge: 10 },
+        { id: "warrior", name: "Milo", classType: "Guerrier", gender: "Male", portrait: 2, skills: ["heavy_blow"], hp: 800, maxHp: 800, mana: 400, power: 10, defense: 5, critical: 30, dodge: 25 },
+        { id: "rogue", name: "Céleste", classType: "Voleur", gender: "Male", portrait: 3, skills: ["quick_shiv"], hp: 400, maxHp: 400, mana: 120, power: 20, defense: 0, critical: 0, dodge: 0 },
+        { id: "rogue-b", name: "Abel", classType: "Voleur", gender: "Male", portrait: 4, skills: ["double_cut"], hp: 36, maxHp: 60, mana: 200, power: 14, defense: 5, critical: 30, dodge: 10 },
+      ] },
+    { id: "lethal", label: "Double entaille létale", formation: "rat-pack", shows: ["double_cut"],
+      floor: 3, room: 1, seed: 64, heroes: [
+        { id: "novice", name: "Ariane", classType: "Novice", gender: "Male", portrait: 0, hp: 800, maxHp: 800, mana: 200, power: 8, defense: 5, critical: 30, dodge: 10 },
+        { id: "rogue-b", name: "Abel", classType: "Voleur", gender: "Male", portrait: 4, skills: ["double_cut"], hp: 53, maxHp: 150, mana: 200, power: 11, defense: 10, critical: 30, dodge: 25 },
+      ] },
+  ] },
+  /** CDI-119. */
+  pugilist: { title: "Balayage, poing tellurique, zéphyr et combo", fights: [
+    { id: "pugilist", label: "Les quatre gestes", formation: "smuggler-escort", shows: ["cleaving_strike", "earthen_fist", "zephyr_strike", "rapid_combo"],
+      floor: 12, room: 1, seed: 242, heroes: [
+        { id: "sweeper", name: "Milo", classType: "Guerrier", gender: "Male", portrait: 2, skills: ["cleaving_strike"], hp: 31, maxHp: 90, mana: 60, power: 65, defense: 10, critical: 30, dodge: 10 },
+        { id: "earth", name: "Abel", classType: "Pugiliste", gender: "Male", portrait: 0, skills: ["earthen_fist"], hp: 240, maxHp: 400, mana: 200, power: 17, defense: 30, critical: 0, dodge: 25 },
+        { id: "wind", name: "Ariane", classType: "Pugiliste", gender: "Female", portrait: 0, skills: ["zephyr_strike"], hp: 53, maxHp: 150, mana: 200, power: 11, defense: 5, critical: 10, dodge: 0 },
+        { id: "combo", name: "Nolan", classType: "Pugiliste", gender: "Male", portrait: 2, skills: ["rapid_combo"], hp: 240, maxHp: 400, mana: 400, power: 23, defense: 30, critical: 10, dodge: 0 },
+      ] },
+    { id: "combo", label: "Combo complet", formation: "smuggler-escort", shows: ["cleaving_strike", "rapid_combo"],
+      floor: 20, room: 1, seed: 827, heroes: [
+        { id: "sweeper", name: "Milo", classType: "Guerrier", gender: "Male", portrait: 2, skills: ["cleaving_strike"], hp: 125, maxHp: 250, mana: 120, power: 19, defense: 5, critical: 40, dodge: 0 },
+        { id: "earth", name: "Abel", classType: "Pugiliste", gender: "Male", portrait: 0, skills: ["earthen_fist"], hp: 20, maxHp: 40, mana: 400, power: 19, defense: 20, critical: 10, dodge: 0 },
+        { id: "wind", name: "Ariane", classType: "Pugiliste", gender: "Female", portrait: 0, skills: ["zephyr_strike"], hp: 240, maxHp: 800, mana: 60, power: 25, defense: 20, critical: 10, dodge: 0 },
+        { id: "combo", name: "Nolan", classType: "Pugiliste", gender: "Male", portrait: 2, skills: ["rapid_combo"], hp: 36, maxHp: 120, mana: 400, power: 45, defense: 5, critical: 40, dodge: 0 },
+      ] },
+  ] },
+  /** CDI-120. */
+  creatures: { title: "Attaques de créatures", fights: [
+    creatures("water-parasites", "Lamproie, crabe et anguille", 23, 1, 85, 56, 12),
+    creatures("rat-pack", "Rats", 3, 1, 40, 13, 12),
+    creatures("beetle-swarm", "Cafards", 3, 1, 46, 13, 12),
+    creatures("colossal-rat", "Rat colossal", 3, 1, 5, 8, 12),
+    creatures("hound-handler", "Molosse", 13, 1, 117, 23, 12),
+    creatures("cistern-leeches", "Sangsues", 23, 1, 12, 56, 12),
+    creatures("vermin-mother", "Mère des nuisibles", 10, "last", 78, 60, 12),
+    creatures("court-vermin", "Vermine de la Cour", 43, 1, 232, 311, 12),
+    creatures("pipe-slime", "Slime vert", 3, 1, 22, 8, 12),
+    creatures("reservoir-slime", "Slime bleu", 23, 1, 234, 90, 12),
+  ] },
+  /** CDI-126. */
+  intents: { title: "Intentions et protections", fights: [
+    intents("vermin-mother", "Mère des nuisibles", 10, "last", 3, 25),
+    intents("tribute-collector", "Escorte du Collecteur", 20, "last", 2, 90),
+    intents("pipe-slime", "Slime des égouts", 8, 1, 10, 12),
+    intents("court-champion", "Champion de la Cour", 45, 1, 5, 120),
+    intents("banished-sentinel", "Veilleur sans-bannière", 35, 1, 21, 70),
+  ] },
+} as const satisfies Record<string, Review>;
+
+export type CombatReviewId = keyof typeof COMBAT_REVIEWS;
+
+export function getCombatReview(reviewId: string | null): (Review & { id: CombatReviewId }) | null {
+  if (!reviewId || !Object.hasOwn(COMBAT_REVIEWS, reviewId)) return null;
+  const id = reviewId as CombatReviewId;
+  return { id, ...COMBAT_REVIEWS[id] };
+}
+
+/** One fight of a review, the first one by default. */
+export function createReviewRecord(reviewId: CombatReviewId, fightId?: string | null): CanonicalDungeonEncounterRecord {
+  const fights: readonly ReviewFightEntry[] = COMBAT_REVIEWS[reviewId].fights;
+  const fight = fights.find(({ id }) => id === fightId) ?? fights[0];
+  return resolveReviewFight(`review-${reviewId}-${fight.id}`, fight);
+}

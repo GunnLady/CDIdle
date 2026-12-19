@@ -7,7 +7,7 @@ import { contactFamiliesRecord, contactFamiliesLethalRecord } from "../browser/f
 import { resolveAuthoritativeDungeonEncounter } from "../../shared/domain/authoritative-dungeon";
 import { initialTownState } from "../../supabase/functions/game-api/town-authority";
 import { UNDERCITY_ZONES } from "../../shared/domain/undercity";
-import { createCreatureRecord } from "../browser/fixtures/creatureRecord";
+import { createReviewRecord } from "../browser/fixtures/reviewFights";
 import { makeHero } from "../fixtures/game";
 
 function sceneAt(visibleCount: number, record: CanonicalDungeonEncounterRecord = contactFamiliesRecord) {
@@ -16,37 +16,45 @@ function sceneAt(visibleCount: number, record: CanonicalDungeonEncounterRecord =
 function viewAt(count: number) { return createDungeonCombatSceneView(sceneAt(count)); }
 
 describe("CDI-120 creature attacks", () => {
-  const views = (pack: string) => {
-    const record = createCreatureRecord(pack);
-    return record.transcript.slice(1).map((event, index) => ({ event, view: createDungeonCombatSceneView(sceneAt(index + 2, record)) }));
+  /** Attacks of the creatures in a real fight, with the event the resolver recorded. */
+  const attacks = (pack: string) => {
+    const record = createReviewRecord("creatures", pack);
+    return createEncounterSceneTimeline(record).steps.flatMap((step, index) => {
+      const event = record.transcript.find((candidate) => candidate.sequence === step.sequence)!;
+      if (!["enemy.hit", "enemy.dodged", "hero.defeated"].includes(event.type)) return [];
+      const view = createDungeonCombatSceneView(sceneAt(index + 1, record));
+      return [{ event, view, member: record.enemies!.findIndex(({ id }) => id === event.monsterId), marks: view.effects.filter((effect) => effect.contact) }];
+    });
   };
 
   it("hits with the body part and the size of each creature, on the recorded target only", () => {
-    for (const [pack, attacks] of [
+    for (const [pack, styles] of [
       ["rat-pack", ["bite", "bite", "bite"]], ["water-parasites", ["suction", "pinch", "bite"]],
       ["cistern-leeches", ["suction", "suction"]], ["vermin-mother", ["claw"]], ["court-vermin", ["bite", "claw"]],
       ["pipe-slime", ["slime"]], ["reservoir-slime", ["slime"]],
     ] as const) {
-      attacks.forEach((style, index) => {
-        const { event, view } = views(pack)[index];
-        const marks = view.effects.filter((effect) => effect.contact);
+      const hits = attacks(pack).filter(({ event }) => event.type !== "enemy.dodged");
+      expect(new Set(hits.map(({ member }) => member)).size, pack).toBe(styles.length);
+      for (const { event, view, member, marks } of hits) {
         expect(marks).toHaveLength(1);
-        expect(marks[0].contact).toMatchObject({ style, delayMs: 160, creature: { style } });
+        expect(marks[0].contact).toMatchObject({ style: styles[member], delayMs: 160, creature: { style: styles[member] } });
         expect(view.actors.find((actor) => actor.id === marks[0].targetActorId)?.name).toBe(event.heroName);
-        expect(view.actors.find((actor) => actor.active)?.contact?.style).toBe(style);
-      });
+        expect(view.actors.find((actor) => actor.active)?.contact?.style).toBe(styles[member]);
+      }
     }
-    const size = (pack: string) => views(pack)[0].view.effects.find((effect) => effect.contact)!.contact!.creature!;
-    expect(size("colossal-rat").size).toBeGreaterThan(size("rat-pack").size);
-    expect([size("pipe-slime").matter, size("reservoir-slime").matter]).toEqual(["green", "blue"]);
+    const creature = (pack: string) => attacks(pack).find(({ marks }) => marks.length)!.marks[0].contact!.creature!;
+    expect(creature("colossal-rat").size).toBeGreaterThan(creature("rat-pack").size);
+    expect([creature("pipe-slime").matter, creature("reservoir-slime").matter]).toEqual(["green", "blue"]);
   });
 
   it("draws nothing on a dodge and still draws the lethal hit", () => {
-    const [, , , dodged, , lethal] = views("water-parasites").map(({ view }) => view);
-    expect(dodged.effects.filter((effect) => effect.contact)).toEqual([]);
-    expect(dodged.actors.filter((actor) => actor.reaction === "dodge")).toHaveLength(1);
-    expect(lethal.effects.filter((effect) => effect.contact)).toHaveLength(1);
-    expect(lethal.actors.filter((actor) => actor.reaction === "ko")).toHaveLength(1);
+    const played = attacks("water-parasites");
+    const dodged = played.find(({ event }) => event.type === "enemy.dodged")!;
+    const lethal = played.find(({ event }) => event.type === "hero.defeated")!;
+    expect(dodged.marks).toEqual([]);
+    expect(dodged.view.actors.filter((actor) => actor.reaction === "dodge")).toHaveLength(1);
+    expect(lethal.marks).toHaveLength(1);
+    expect(lethal.view.actors.filter((actor) => actor.reaction === "ko")).toHaveLength(1);
   });
 
   it("only names creatures that exist", () => {
@@ -54,6 +62,28 @@ describe("CDI-120 creature attacks", () => {
       .flatMap((blueprint) => blueprint.members.map((member) => `${blueprint.id}:${member.key}`)));
     expect(Object.keys(CREATURE_ATTACKS).filter((key) => !keys.has(key))).toEqual([]);
   });
+});
+
+describe("CDI-118 and CDI-119 contacts in real fights", () => {
+  it.each([["contact", "families"], ["contact", "lethal"], ["pugilist", "pugilist"], ["pugilist", "combo"]] as const)(
+    "marks every hit that lands in %s/%s, and no hit after a death", (review, fight) => {
+      const record = createReviewRecord(review, fight);
+      const timeline = createEncounterSceneTimeline(record);
+      const landed = new Map<string, Set<number>>();
+      for (const [index, step] of timeline.steps.entries()) {
+        if (step.type !== "hero.skill.damage") continue;
+        const view = createDungeonCombatSceneView(sceneAt(index + 1, record));
+        const marks = view.effects.filter((effect) => effect.contact);
+        expect(marks).toHaveLength(step.impacts.filter((impact) => impact.hp).length);
+        expect(view.effects.filter((effect) => effect.kind === "skill")).toHaveLength(1);
+        expect(view.actors.filter((actor) => actor.active)).toHaveLength(1);
+        landed.set(step.skillId!, (landed.get(step.skillId!) ?? new Set()).add(marks.length));
+      }
+      if (fight === "families") expect(landed.get("double_cut")).toContain(2);
+      if (fight === "lethal") expect(landed.get("double_cut")).toContain(1);
+      if (fight === "pugilist") expect(landed.get("cleaving_strike")).toContain(3);
+      if (fight === "combo") expect(landed.get("rapid_combo")).toContain(5);
+    });
 });
 
 describe("CDI-118 contact choreography", () => {
