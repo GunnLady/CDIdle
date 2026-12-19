@@ -7,7 +7,7 @@ priority: P1
 size: M
 risk: high
 source: Demande utilisateur du 13 septembre 2026 - appliquer le plan amélioré, sobre et lisible
-depends_on: ["CDI-114","CDI-117","CDI-118","CDI-119","CDI-120","CDI-121","CDI-122","CDI-123","CDI-124","CDI-125","CDI-126","CDI-127","CDI-128","CDI-136","CDI-137","CDI-138","CDI-139","CDI-140","CDI-141","CDI-142","CDI-143","CDI-144","CDI-145","CDI-146","CDI-147","CDI-148","CDI-149","CDI-150","CDI-151","CDI-152","CDI-153","CDI-154","CDI-155","CDI-156","CDI-157"]
+depends_on: ["CDI-114","CDI-117","CDI-118","CDI-119","CDI-120","CDI-121","CDI-122","CDI-123","CDI-124","CDI-125","CDI-126","CDI-127","CDI-128","CDI-136","CDI-137","CDI-138","CDI-139","CDI-140","CDI-141","CDI-142","CDI-143","CDI-144","CDI-145","CDI-146","CDI-147","CDI-148","CDI-149","CDI-150","CDI-151","CDI-152","CDI-153","CDI-154","CDI-155","CDI-156","CDI-157","CDI-160"]
 blocks: ["CDI-116"]
 github_issue: null
 related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-encounter-plan.md","AGENTS.md","shared/data/skills.ts","src/domain/dungeonCombatScene.ts","docs/development/dungeon-2d-combat-effects.md"]
@@ -61,6 +61,7 @@ Matrice 36 compétences actives, bases neutres, gardes de combat, ennemis, réac
 - CDI-126.
 - CDI-127.
 - CDI-128.
+- CDI-160.
 
 ## Criteres d'acceptation
 

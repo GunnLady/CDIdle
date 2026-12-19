@@ -184,7 +184,7 @@ export interface DungeonCombatSceneEffectView {
   offset: number;
   delayMs: number;
   lane?: number;
-  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"]; creature?: DungeonContactProfile["creature"]; empowered?: boolean };
+  contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"]; size?: number; creature?: DungeonContactProfile["creature"]; empowered?: boolean };
 }
 
 export interface DungeonCombatSceneView {
@@ -720,6 +720,7 @@ export function createDungeonCombatSceneView(
           creature: contact.creature && empowered
             ? { ...contact.creature, size: contact.creature.size * ASSAULT_SCALE } : contact.creature,
           ...(empowered ? { empowered } : {}),
+          ...(contact.size || empowered && !contact.creature ? { size: (contact.size ?? 1) * (empowered ? ASSAULT_SCALE : 1) } : {}),
           delayMs: contactTime(impact),
           reverse: contactImpacts.indexOf(impact) % 2 === 1,
         } : undefined,

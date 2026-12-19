@@ -1,7 +1,7 @@
 import type { EncounterSceneActor, EncounterSceneStep } from "./encounterSceneProjection";
 import { parseHeroPortraitCacheKey } from "./heroPortrait";
 
-export type DungeonWeaponStyle = "light" | "heavy" | "thrust" | "fist" | "kick" | "sweep";
+export type DungeonWeaponStyle = "light" | "heavy" | "thrust" | "blunt" | "fist" | "kick" | "sweep";
 export interface DungeonCreatureAttack {
   style: "bite" | "pinch" | "slime" | "claw" | "suction";
   /** Follows the attacker, not its target. */
@@ -19,11 +19,53 @@ const heroStyles: Record<string, Record<string, string>> = {
 };
 
 const enemyStyles: Record<string, DungeonWeaponStyle> = {
+  "smuggler-escort:a": "light",
+  "hound-handler:b": "light",
+  "tribute-cutthroat:a": "light",
+  "smuggler-captain:a": "light",
+  "smuggler-captain:b": "light",
+  "tribute-collector:a": "light",
   "banished-sentinel:a": "light",
-  "exile-patrol:a": "thrust",
+  "barricade-warden:a": "light",
+  "outcast-standard-bearer:b": "light",
+  "chamberlain-escort:a": "light",
   "rat-king:a": "light",
   "rat-king:b": "light",
+  "dead-water-warden:a": "heavy",
+  "court-champion:a": "heavy",
+  "king-herald:a": "heavy",
   "rat-king:c": "heavy",
+  "refuge-warden:a": "thrust",
+  "exile-patrol:a": "thrust",
+  "barricade-warden:b": "thrust",
+};
+
+/** Basic attack of the classes that have no blade (CDI-160); archers shoot. */
+const HERO_BLUNT_SIZES: Record<string, number> = {
+  Pugiliste: 1, Druide: 0.85, Acolyte: 0.8, Artificier: 0.8, Mage: 0.75, "Aède": 0.75,
+};
+
+/** Blows without an edge (CDI-160), by size: ram, maces, staffs and tools, then bare hands of the healers. */
+const ENEMY_BLUNT_SIZES: Record<string, number> = {
+  "barricade-colossus:a": 1.35,
+  "valve-sentinel:a": 1.1,
+  "tribute-collector:b": 1.1,
+  "bastion-defenders:a": 1,
+  "outcast-standard-bearer:a": 1,
+  "court-guard:a": 1,
+  "chamberlain-escort:b": 0.9,
+  "king-herald:b": 0.9,
+  "goblin-scavengers:a": 0.8,
+  "goblin-scavengers:b": 0.8,
+  "smuggler-escort:c": 0.7,
+  "smuggler-captain:c": 0.7,
+  "tribute-collector:c": 0.7,
+  "bastion-defenders:c": 0.7,
+  "barricade-warden:c": 0.7,
+  "outcast-standard-bearer:c": 0.7,
+  "court-guard:c": 0.7,
+  "chamberlain-escort:c": 0.7,
+  "king-herald:c": 0.7,
 };
 
 /** CDI-120: the body part that hits. The other enemies fight with a weapon. */
@@ -58,6 +100,8 @@ export interface DungeonContactProfile {
   pace: "normal" | "heavy" | "quick" | "double" | "earth" | "wind" | "combo" | "sweep";
   contacts: number[];
   durationMs: number;
+  /** Size of a blunt hit, 1 by default. */
+  size?: number;
   creature?: DungeonCreatureAttack;
 }
 
@@ -69,13 +113,15 @@ export function getDungeonContactProfile(
   const creature = source.contentKey
     ? CREATURE_ATTACKS[source.visualVariant ? `${source.contentKey}:${source.visualVariant}` : source.contentKey] : undefined;
   const identity = source.visualKey ? parseHeroPortraitCacheKey(source.visualKey) : null;
+  const size = identity ? HERO_BLUNT_SIZES[identity.classType]
+    : source.contentKey ? ENEMY_BLUNT_SIZES[source.contentKey] : undefined;
   const skill = step.type === "hero.skill.damage" ? step.skillId : null;
   const code = identity
     ? heroStyles[identity.classType]?.[identity.gender]?.[identity.variant % 10]
     : null;
   const weaponStyle = code
     ? code === "t" ? "thrust" : code === "h" ? "heavy" : "light"
-    : creature?.style ?? (source.contentKey ? enemyStyles[source.contentKey] : undefined);
+    : creature?.style ?? (size ? "blunt" : source.contentKey ? enemyStyles[source.contentKey] : undefined);
   const pugilist = identity?.classType === "Pugiliste";
   const style = skill === "cleaving_strike" && weaponStyle ? "sweep"
     : pugilist && (skill === "earthen_fist" || skill === "rapid_combo") ? "fist"
@@ -96,5 +142,5 @@ export function getDungeonContactProfile(
   const contacts = pace === "double" || pace === "combo"
     ? hits.map((_, index) => 110 + (index * 80))
     : [pace === "heavy" || pace === "earth" ? 220 : pace === "quick" ? 96 : pace === "wind" ? 180 : 160];
-  return { style, pace, contacts, ...(creature ? { creature } : {}), durationMs: pace === "quick" ? 240 : pace === "combo" ? 500 : 400 };
+  return { style, pace, contacts, ...(creature ? { creature } : {}), ...(style === "blunt" && size ? { size } : {}), durationMs: pace === "quick" ? 240 : pace === "combo" ? 500 : 400 };
 }

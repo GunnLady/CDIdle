@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import { createEncounterSceneProjection, createEncounterSceneTimeline } from "../../src/domain/encounterSceneProjection";
 import { createDungeonCombatSceneView } from "../../src/domain/dungeonCombatScene";
+import { getSpellEffect } from "../../src/domain/spellEffect";
 import { CREATURE_ATTACKS, getDungeonContactProfile } from "../../src/domain/dungeonContactProfile";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "../browser/fixtures/contactFamiliesRecord";
 import { resolveAuthoritativeDungeonEncounter } from "../../shared/domain/authoritative-dungeon";
 import { initialTownState } from "../../supabase/functions/game-api/town-authority";
+import { CANONICAL_HERO_CLASS_TIERS } from "../../shared/domain/hero-classes";
 import { UNDERCITY_ZONES } from "../../shared/domain/undercity";
 import { UNDERCITY_COURT_ENEMY_VARIANT_VISUALS } from "../../src/assets/undercityCourtVisualManifest";
 import { createReviewRecord } from "../browser/fixtures/reviewFights";
@@ -86,6 +88,43 @@ describe("CDI-118 and CDI-119 contacts in real fights", () => {
       if (fight === "pugilist") expect(landed.get("cleaving_strike")).toContain(3);
       if (fight === "combo") expect(landed.get("rapid_combo")).toContain(5);
     });
+});
+
+describe("CDI-160 basic attacks", () => {
+  const scene = sceneAt(2);
+  const step = scene.activeStep!;
+  const source = scene.actors.find((actor) => actor.id === step.sourceActorId)!;
+
+  it("gives every enemy a mark, or a shot", () => {
+    const keys = UNDERCITY_ZONES.flatMap((zone) => [...zone.encounters, zone.elite, zone.boss])
+      .flatMap((blueprint) => blueprint.members.map((member) => `${blueprint.id}:${member.key}`));
+    const bare = keys.filter((contentKey) => {
+      const enemy = { ...source, contentKey, visualKey: null };
+      return getSpellEffect({ type: "enemy.hit", skillId: null }, enemy) !== "shot" && !getDungeonContactProfile(step, enemy);
+    });
+    expect(keys.length).toBeGreaterThan(60);
+    expect(bare).toEqual([]);
+  });
+
+  it("gives every class a mark, or a shot", () => {
+    const hit = { ...step, type: "hero.hit", skillId: null };
+    const bare = (Object.keys(CANONICAL_HERO_CLASS_TIERS)).filter((classType) => {
+      const hero = { ...source, contentKey: null, visualKey: `${classType}_Female_1` };
+      return getSpellEffect(hit, hero) !== "shot" && !getDungeonContactProfile(hit, hero);
+    });
+    expect(bare).toEqual([]);
+  });
+
+  it("enlarges the weapon of a round of assault", () => {
+    const record = createReviewRecord("armed", "barricade-colossus");
+    const sizes = createEncounterSceneTimeline(record).steps.flatMap((entry, index) => {
+      if (entry.type !== "enemy.hit") return [];
+      const view = createDungeonCombatSceneView(sceneAt(index + 1, record));
+      const contact = view.effects.find((effect) => effect.contact)!.contact!;
+      return [[contact.style, view.actors.find((actor) => actor.active)!.assault ? "assault" : "usual", contact.size]];
+    });
+    expect(new Set(sizes.map((entry) => entry.join()))).toEqual(new Set(["blunt,usual,1.35", "blunt,assault,1.6875"]));
+  });
 });
 
 describe("CDI-118 contact choreography", () => {

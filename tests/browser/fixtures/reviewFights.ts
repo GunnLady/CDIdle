@@ -30,6 +30,8 @@ const intents = (id: string, label: string, floor: number, room: number | "last"
     { id: "intent-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, hp: 900, mana: 0, power },
   ],
 });
+/** Enemies that fight with a weapon or bare hands. */
+const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
 export const COMBAT_REVIEWS = {
   /** CDI-124. */
@@ -150,6 +152,16 @@ export const COMBAT_REVIEWS = {
         { id: "b", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
         { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
       ] },
+  ] },
+  /** CDI-160. */
+  armed: { title: "Attaques des ennemis armés", fights: [
+    armed("court-champion", "Champion de la Cour — coup lourd", 43, 1, 47, 320),
+    armed("refuge-warden", "Veilleur noyé — estoc", 23, 1, 1, 60),
+    armed("smuggler-escort", "Passeurs — lame, tir, soigneur", 13, 1, 35, 40),
+    armed("barricade-colossus", "Brise-siège — bélier", 33, 1, 45, 180),
+    armed("bastion-defenders", "Bastion — masse, tir, soigneur", 33, 1, 29, 180),
+    armed("dead-water-warden", "Gardien des eaux mortes — coup lourd", 30, "last", 8, 240),
+    armed("king-herald", "Héraut — grande lame, bâton, soigneur", 45, "last", 29, 420),
   ] },
   /** CDI-126. */
   intents: { title: "Intentions et protections", fights: [

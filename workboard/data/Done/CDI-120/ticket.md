@@ -8,7 +8,7 @@ size: M
 risk: medium
 source: Demande utilisateur du 13 septembre 2026 - appliquer le plan amélioré, sobre et lisible
 depends_on: ["CDI-113"]
-blocks: ["CDI-135"]
+blocks: ["CDI-135","CDI-160"]
 github_issue: null
 related_docs: ["docs/development/dungeon-2d-action-production-plan.md","docs/development/dungeon-2d-encounter-plan.md","AGENTS.md","shared/data/skills.ts","src/domain/dungeonCombatScene.ts","docs/development/dungeon-2d-combat-effects.md"]
 ---

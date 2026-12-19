@@ -475,7 +475,7 @@
   width: 7.4rem;
   aspect-ratio: 788 / 348;
   /* The target-facing edge, not the center, touches the anatomical anchor. */
-  transform: translate(calc(-50% + var(--team-direction) * 50%), -50%) scaleX(calc(-1 * var(--team-direction)));
+  transform: translate(calc(-50% + var(--team-direction) * 50%), -50%) scaleX(calc(-1 * var(--team-direction))) scale(var(--mark-size, 1));
   visibility: hidden;
   animation: contact-mark calc(var(--slash-duration) * var(--timing-scale, 1)) step-end var(--contact-delay) forwards;
 }
@@ -540,6 +540,16 @@
 }
 .contactMark[data-contact-style="sweep"] { width: 9.5rem; }
 .contactMark[data-contact-style="fist"] { aspect-ratio: 1; }
+/* Blunt hit (CDI-160): the neutral hit in the red of the weapon marks, sized by the weapon. */
+.contactMark[data-contact-style="blunt"] {
+  width: 6rem;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(var(--mark-size, 1));
+}
+.contactMark[data-contact-style="blunt"]::before {
+  background: url('/assets/dungeon/contact-impacts/neutral-hit-red.png') 0 0 / var(--slash-columns) 100% no-repeat;
+  image-rendering: pixelated;
+}
 /* Earth fist: the neutral hit tinted ochre, plus an explosion of pixel rock shards. */
 .contactMark[data-slash-pace="earth"] {
   --slash-duration: 420ms;

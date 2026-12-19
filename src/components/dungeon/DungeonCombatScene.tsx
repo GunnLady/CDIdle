@@ -709,7 +709,8 @@ function CombatEffect({ actorName, effect }: {
       data-combo-hit={comboLane ?? undefined}
       data-testid="dungeon-contact-mark"
       data-target-actor-id={effect.targetActorId}
-      style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms` } as SceneStyle}
+      style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms`,
+        ...(effect.contact.size ? { "--mark-size": effect.contact.size } : {}) } as SceneStyle}
     />}
     <output
       aria-label={`${presentation.accessibleLabel}, ${actorName}`}

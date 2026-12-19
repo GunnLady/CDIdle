@@ -287,6 +287,17 @@ une revue de combat doit venir du résolveur (CDI-159).
 
 Revue : `status-effects=king`.
 
+## Attaques de base — CDI-160
+
+- Règle commune aux héros et aux ennemis : toute attaque de base laisse une marque **rouge** sur la cible, selon ce qui
+  frappe : taille, coup lourd, estoc, coup contondant, partie du corps d'une créature ; les tireurs tirent. Les
+  compétences gardent leur propre couleur.
+- Coup contondant : impact neutre de CDI-119 recoloré dans le rouge des lames
+  (`contact-impacts/neutral-hit-red.png`, Super Pixel Effects Gigapack, Will Tice / unTied Games), taille selon l'arme
+  (0,7 pour un soigneur, 1,35 pour le bélier).
+- Assaut (CDI-126) : même marque, 25 % plus grande.
+- `tests/unit/dungeonContactProfile.test.ts` échoue si un ennemi ou une classe n'a ni marque ni tir.
+
 ## Réactions et KO — CDI-128
 
 - Coup : recul et chiffre ; critique : éclat doré et « CRIT » ; esquive : pas en arrière et « ESQUIVE », sans dégât.
