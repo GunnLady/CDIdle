@@ -739,8 +739,8 @@ function buildSteps(
       result: resultForEvent(event),
     };
     const previous = steps.at(-1);
-    // The resolver emits one cleave or soothing-song event per reached target.
-    // Only combine consecutive receptions of the same cast: cleave declares its
+    // The resolver emits one cleave, flame-thrower or soothing-song event per reached target.
+    // Only combine consecutive receptions of the same cast: area damage declares its
     // targets on the first event; a soothing song reaches each healed ally once.
     const damageTargets = impacts.filter((impact) => impact.hp).map((impact) => impact.targetActorId);
     const declaredTargets = (target: string) => previous?.skillId === "soothing_song"
@@ -765,7 +765,7 @@ function buildSteps(
 }
 
 /** Skills logged once per reached target but played as a single action. */
-const COLLECTIVE_RECEPTION_SKILL_IDS: readonly string[] = ["cleaving_strike", "soothing_song"];
+const COLLECTIVE_RECEPTION_SKILL_IDS: readonly string[] = ["cleaving_strike", "soothing_song", "flame_thrower"];
 
 export function createEncounterSceneTimeline(
   encounter: CanonicalDungeonEncounterRecord,

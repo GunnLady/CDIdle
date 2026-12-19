@@ -23,6 +23,7 @@ import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
 import { SpellBolt } from "./SpellBolt";
+import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
@@ -102,7 +103,7 @@ function VisualAsset({ className, testId, visualKey, cast }: {
   testId?: string;
   visualKey: string;
   /** Cast drawn on the sprite itself, replayed per action: status category or CDI-124 spell. */
-  cast?: { category?: StatusEffectCategory; spell?: SpellCastView; actionKey: string };
+  cast?: { category?: StatusEffectCategory; device?: boolean; spell?: SpellCastView; actionKey: string };
 }) {
   const visual = useEncounterVisualAsset(visualKey);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -118,7 +119,7 @@ function VisualAsset({ className, testId, visualKey, cast }: {
     "--visual-pivot-x": `${(visual.descriptor.pivotX ?? visual.descriptor.anchor.x) * 100}%`,
   } as SceneStyle;
   const castReady = url && cast && (fit === "contain" || ratio) ? cast : null;
-  const shield = castReady?.category === "protection" ? "form" : castReady?.category === "vulnerability" ? "break" : null;
+  const shield = castReady?.category === "protection" ? "form" : castReady?.category === "vulnerability" && !castReady.device ? "break" : null;
   const heatLayer = (
     <i aria-hidden="true" className={styles.spriteOverlay} data-testid="dungeon-combat-sprite-heat"
       data-visual-fit={fit}
@@ -152,6 +153,9 @@ function VisualAsset({ className, testId, visualKey, cast }: {
             style={style}
           />
         : <span aria-hidden="true">{visual.descriptor.fallbackGlyph || "?"}</span>}
+      {castReady?.device && castReady.category === "vulnerability" && (
+        <StaticTrap key={castReady.actionKey} spriteLoaded={ratio !== null} />
+      )}
       {castReady && shield && (
         <ManaShield key={castReady.actionKey} motion={shield} spriteLoaded={ratio !== null} />
       )}
@@ -160,7 +164,7 @@ function VisualAsset({ className, testId, visualKey, cast }: {
           <SpellCast cast={castReady.spell} spriteLoaded={ratio !== null} spriteUrl={url ?? ""} />
         </Fragment>
       )}
-      {url && castReady?.category && !shield && (
+      {url && castReady?.category && !shield && castReady.category !== "vulnerability" && (
         <Fragment key={castReady.actionKey}>
           {heatLayer}
           <div aria-hidden="true" className={styles.castProjection} data-testid="dungeon-combat-cast-projection">
@@ -257,6 +261,7 @@ function CombatActor(props: {
       data-state={displayedState}
       data-status-cast={actor.statusCast?.category}
       data-spell-cast={actor.spellCast?.effect}
+      data-spell-attack={actor.spellCast?.effect === "smite" || isElementalEffect(actor.spellCast?.effect) ? "" : undefined}
       data-team={actor.team}
       data-visual-pose={actor.visualPose ?? undefined}
       data-testid="dungeon-combat-actor"
@@ -283,7 +288,7 @@ function CombatActor(props: {
               testId="dungeon-combat-visual"
               visualKey={actor.visualKey ?? ENCOUNTER_VISUAL_KEYS.fallback.actor}
               cast={actor.statusCast || actor.spellCast
-                ? { category: actor.statusCast?.category, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
+                ? { category: actor.statusCast?.category, device: actor.statusCast?.device, spell: actor.spellCast, actionKey: props.actionKey } : undefined}
             />)}
           </div>
         </div>
@@ -369,6 +374,52 @@ function PixelRing({ className, delayMs }: { className: string; delayMs?: number
         <path className={styles.pixelRingEdge} d={PIXEL_RING_PATHS.edge} />
         <path d={PIXEL_RING_PATHS.core} />
       </g>
+    </svg>
+  );
+}
+
+/** Deterministic variety, no randomness. */
+const jitter = (seed: number) => Math.abs(Math.sin(seed * 78.2 + 12.9));
+/** The same ring made of current, for artificer devices: three drawings shown in turn. */
+const CHARGED_RINGS = [0, 1, 2].map((frame) => {
+  const at = (index: number, reach: number) => {
+    const angle = (index / 56) * Math.PI * 2;
+    // Nearly smooth, with a few sharp jumps.
+    const jump = jitter(index * 7 + frame * 31) > 0.8 ? 7 : 1.6;
+    return `${(58 + Math.cos(angle) * 55 * reach).toFixed(1)} ${(10 + Math.sin(angle) * 8.5 * reach + (jitter(index * 5 + frame * 13) - 0.5) * jump).toFixed(1)}`;
+  };
+  const ring = `M${Array.from({ length: 56 }, (_, index) => at(index, 0.98 + jitter(index * 3 + frame * 17) * 0.04)).join("L")}Z`;
+  return ring;
+});
+
+function ChargedRing({ className, delayMs }: { className: string; delayMs?: number; key?: number }) {
+  return (
+    <svg className={className} viewBox={`0 0 ${PIXEL_RING_GRID.columns} ${PIXEL_RING_GRID.rows}`} preserveAspectRatio="none"
+      style={delayMs === undefined ? undefined : { "--ring-delay": `${delayMs}ms` } as SceneStyle}>
+      <g className={styles.pixelRingFull}>
+        {CHARGED_RINGS.map((ring, frame) => (
+          <g key={frame} className={styles.chargedFrame} style={{ "--frame": frame } as SceneStyle}>
+            <path className={styles.chargedGlow} d={ring} />
+            <path className={styles.chargedLine} d={ring} />
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Short discharges beside the body, clear of the rings: x, y in body units, start (ms), side. */
+const SIDE_BOLTS: ReadonlyArray<readonly [number, number, number, number]> = [[-3, 74, 120, -1], [103, 60, 240, 1], [-1, 42, 400, -1], [100, 30, 520, 1]];
+
+function SideBolts({ timingScale }: { timingScale: number }) {
+  return (
+    <svg className={styles.sideBolts} viewBox={`0 0 ${BODY_UNITS.width} ${BODY_UNITS.height}`} preserveAspectRatio="none">
+      {SIDE_BOLTS.map(([x, y, delay, side]) => {
+        const d = `M${x} ${y}l${side * 5} -4l${side * -2} -5l${side * 7} -5l${side * -1} -6l${side * 5} -7M${x + side * 10} ${y - 14}l${side * 6} 1l${side * 3} -4`;
+        return <g key={delay} className={styles.sideBolt} style={{ "--bolt-delay": `${delay * timingScale}ms` } as SceneStyle}>
+          <path className={styles.chargedGlow} d={d} /><path className={styles.chargedFork} d={d} />
+        </g>;
+      })}
     </svg>
   );
 }
@@ -488,25 +539,26 @@ function ManaShield({ motion, spriteLoaded }: { motion: "form" | "break"; sprite
 }
 
 /** Rings and sparks, rising for power; the stylesheet turns them downward for weakness. */
-function RingCast({ timingScale }: { timingScale: number }) {
+function RingCast({ charged = false, timingScale }: { charged?: boolean; timingScale: number }) {
+  const Ring = charged ? ChargedRing : PixelRing;
   return (
     <>
-      <PixelRing className={styles.statusCastGround} />
+      <Ring className={styles.statusCastGround} />
       {[0, 140, 280].map((delay) => (
-        <PixelRing key={delay} className={styles.statusCastRing} delayMs={delay * timingScale} />
+        <Ring key={delay} className={styles.statusCastRing} delayMs={delay * timingScale} />
       ))}
-      <CastSparks timingScale={timingScale} />
+      {charged ? <SideBolts timingScale={timingScale} /> : <CastSparks timingScale={timingScale} />}
     </>
   );
 }
 
-function StatusCastRendering({ category, timingScale }: { category: StatusEffectCategory; timingScale: number }) {
+function StatusCastRendering({ category, charged, timingScale }: { category: StatusEffectCategory; charged?: boolean; timingScale: number }) {
   switch (category) {
     case "protection":
     case "vulnerability": return null; // The mana shield wraps the sprite (VisualAsset cast).
     case "taunt": return <CastSparks timingScale={timingScale} />; // Embers; the rest plays on the sprite (VisualAsset cast).
     case "power":
-    case "weakness": return <RingCast timingScale={timingScale} />;
+    case "weakness": return <RingCast charged={charged} timingScale={timingScale} />;
   }
 }
 
@@ -520,7 +572,7 @@ function StatusCastSparks({ cast, timingScale }: {
     <span aria-hidden="true" className={styles.statusCastFx} data-category={cast.category}
       data-testid="dungeon-combat-status-cast"
       style={{ "--status-cast-delay": `${cast.delayMs * timingScale}ms` } as SceneStyle}>
-      <StatusCastRendering category={cast.category} timingScale={timingScale} />
+      <StatusCastRendering category={cast.category} charged={cast.device} timingScale={timingScale} />
     </span>
   );
 }

@@ -561,7 +561,7 @@ Nouveaux tickets du plan amélioré :
 | [CDI-120](../../workboard/data/Later/CDI-120/ticket.md) | C3 — Donner aux créatures des attaques adaptées à leur corps | Later | M / medium | CDI-113 |
 | [CDI-121](../../workboard/data/Later/CDI-121/ticket.md) | D1 — Animer les tirs à l’arc et à l’arbalète | Later | M / medium | CDI-113, CDI-114, CDI-139, CDI-146, CDI-147, CDI-151 |
 | [CDI-122](../../workboard/data/Done/CDI-122/ticket.md) | M1 — Distinguer les projectiles de feu, glace et foudre | Done | M / medium | CDI-113, CDI-140, CDI-152 |
-| [CDI-123](../../workboard/data/Later/CDI-123/ticket.md) | M2 — Décliner les jets élémentaires et les appareils | Later | L / medium | CDI-114, CDI-122, CDI-140, CDI-144, CDI-146, CDI-152, CDI-156 |
+| [CDI-123](../../workboard/data/Done/CDI-123/ticket.md) | M2 — Décliner les jets élémentaires et les appareils | Done | L / medium | CDI-114, CDI-122, CDI-140, CDI-144, CDI-146, CDI-152, CDI-156 |
 | [CDI-124](../../workboard/data/Done/CDI-124/ticket.md) | S1 — Mettre en scène les soins et les effets sacrés ou naturels | Done | L / medium | CDI-113, CDI-114, CDI-141, CDI-143, CDI-146, CDI-153, CDI-155 |
 | [CDI-125](../../workboard/data/Done/CDI-125/ticket.md) | S2 — Animer chants, cris, poudre et renforcements | Done | M / medium | CDI-113, CDI-114, CDI-136, CDI-137, CDI-138, CDI-142, CDI-145, CDI-146, CDI-148, CDI-149, CDI-150, CDI-154, CDI-157 |
 | [CDI-126](../../workboard/data/Later/CDI-126/ticket.md) | E1 — Tracer et montrer les intentions et protections ennemies | Later | M / high | CDI-106, CDI-113, CDI-147 |

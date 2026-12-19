@@ -5,7 +5,8 @@ import type { EncounterSceneImpact, EncounterSceneStep } from "./encounterSceneP
  * origin the colour and matter, its strength the size. Every heal brings light
  * into the body; heroes and enemies share the basic one.
  */
-export type ElementalEffect = "fire" | "ice" | "lightning";
+const ELEMENTAL_EFFECTS = ["fire", "ice", "lightning", "water", "stone", "wind", "flame-jet", "arc"] as const;
+export type ElementalEffect = typeof ELEMENTAL_EFFECTS[number];
 export type SpellEffect = "heal" | "heal-nature" | "heal-song" | "smite" | ElementalEffect;
 
 /** Cast on one recorded target; heals carry the real health share before and after. */
@@ -26,12 +27,22 @@ const ATTACK_SPELLS: Readonly<Record<string, SpellEffect>> = {
   fire_bolt: "fire",
   ice_shard: "ice",
   lightning_bolt: "lightning",
+  water_lance: "water",
+  stone_spike: "stone",
+  wind_blade: "wind",
+  // Artificer devices: fired from the weapon, never cast.
+  flame_thrower: "flame-jet",
+  lightning_arc: "arc",
 };
 
-/** Attack spells that leave the caster's hand; holy smite comes from above. */
+/** Attacks drawn between the caster and its targets; holy smite comes from above. */
 export function isElementalEffect(effect: SpellEffect | undefined): effect is ElementalEffect {
-  return effect === "fire" || effect === "ice" || effect === "lightning";
+  return (ELEMENTAL_EFFECTS as readonly (string | undefined)[]).includes(effect);
 }
+
+/** Artificer buffs and debuffs: the rendering of their category, made of current. */
+const DEVICE_STATUS_SKILL_IDS: readonly string[] = ["overcharged_core", "static_trap"];
+export const isDeviceStatus = (skillId: string | null): boolean => skillId !== null && DEVICE_STATUS_SKILL_IDS.includes(skillId);
 
 export function getSpellEffect(step: Pick<EncounterSceneStep, "type" | "skillId"> | null): SpellEffect | null {
   if (!step) return null;

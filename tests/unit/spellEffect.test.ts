@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createDungeonCombatSceneView } from "../../src/domain/dungeonCombatScene";
 import { createEncounterSceneTimeline, projectEncounterScene } from "../../src/domain/encounterSceneProjection";
 import { getSpellEffect } from "../../src/domain/spellEffect";
+import { deviceRecord } from "../browser/fixtures/deviceRecord";
 import { elementalRecord } from "../browser/fixtures/elementalRecord";
 import { sacredNatureRecord } from "../browser/fixtures/sacredNatureRecord";
 
-describe("spell effects (CDI-122, CDI-124)", () => {
+describe("spell effects (CDI-122 to CDI-124)", () => {
   it("reads structured identifiers only", () => {
     expect(getSpellEffect(null)).toBeNull();
     expect(getSpellEffect({ type: "hero.skill.heal", skillId: "soothing_song" })).toBe("heal-song");
-    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "water_lance" })).toBeNull();
+    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "precise_shot" })).toBeNull();
     expect(getSpellEffect({ type: "hero.skill.damage", skillId: "fire_bolt" })).toBe("fire");
     // The identifier alone is not enough: the recorded action must be an attack.
     expect(getSpellEffect({ type: "hero.skill.buff", skillId: "fire_bolt" })).toBeNull();
@@ -71,6 +72,31 @@ describe("spell effects (CDI-122, CDI-124)", () => {
       ["magic", "mage-b", "fire", "guard", 430, true],
       ["magic", "mage-c", "ice", "crossbow", 430, true],
       ["magic", "mage-a", "lightning", "medic", 430, true],
+    ]);
+  });
+
+  it("draws the seven CDI-123 skills on the recorded targets only, one action per flame jet", () => {
+    const timeline = createEncounterSceneTimeline(deviceRecord);
+    const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
+    const casts = timeline.steps.flatMap((step, index) => {
+      const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
+      expect(view.actionEffects).toEqual([]);
+      const targets = view.actors.filter((actor) => actor.spellCast || actor.statusCast);
+      return targets.length ? [[
+        step.skillId, view.actionMode, targets[0].spellCast?.effect ?? targets[0].statusCast,
+        targets.map((actor) => `${sources.get(actor.id)}${actor.state === "ko" ? ":ko" : ""}`),
+      ]] : [];
+    });
+    expect(casts).toEqual([
+      ["water_lance", "magic", "water", ["guard"]],
+      ["flame_thrower", "projectile", "flame-jet", ["guard", "crossbow", "medic"]],
+      ["static_trap", "status", { category: "vulnerability", delayMs: 150, device: true }, ["medic"]],
+      ["stone_spike", "magic", "stone", ["crossbow"]],
+      ["lightning_arc", "projectile", "arc", ["guard"]],
+      ["overcharged_core", "status", { category: "power", delayMs: 150, device: true }, ["artificer-b"]],
+      ["wind_blade", "magic", "wind", ["medic"]],
+      ["lightning_arc", "projectile", "arc", ["crossbow:ko"]],
+      ["flame_thrower", "projectile", "flame-jet", ["guard:ko", "medic:ko"]],
     ]);
   });
 });

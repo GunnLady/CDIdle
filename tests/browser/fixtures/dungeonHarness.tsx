@@ -33,6 +33,8 @@ import "../../../src/index.css";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
+import { createCrewRecord, CREWS } from "./crewRecord";
+import { deviceRecord } from "./deviceRecord";
 import { elementalRecord } from "./elementalRecord";
 import { sacredNatureRecord } from "./sacredNatureRecord";
 import { supportRecipesRecord } from "./supportRecipesRecord";
@@ -91,6 +93,7 @@ const supportRecipesReview = harnessParams.get("status-effects") === "support";
 const sacredNatureReview = harnessParams.get("status-effects") === "sacred";
 /** CDI-122: fire, ice and lightning. */
 const elementalReview = harnessParams.get("status-effects") === "elements";
+const deviceReview = harnessParams.get("status-effects") === "devices";
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -631,7 +634,8 @@ const serverStatusEffectsReview = serverStatusEffects
   ? createServerStatusEffectsReview()
   : supportRecipesReview ? createReaderReview(supportRecipesRecord)
   : sacredNatureReview ? createReaderReview(sacredNatureRecord)
-  : elementalReview ? createReaderReview(elementalRecord) : null;
+  : elementalReview ? createReaderReview(elementalRecord)
+  : deviceReview ? createReaderReview(deviceRecord) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -859,19 +863,28 @@ const SOLO_EFFECTS = [
   ["minor_heal", "Soin mineur"], ["wild_regrowth", "Repousse sauvage"], ["holy_smite", "Châtiment sacré"],
   ["enemy.support", "Soin ennemi"], ["soothing_song", "Chant apaisant"],
   ["fire_bolt", "Trait de feu"], ["ice_shard", "Éclat de glace"], ["lightning_bolt", "Trait de foudre"],
+  ["water_lance", "Lance d’eau"], ["stone_spike", "Pointe de pierre"], ["wind_blade", "Lame de vent"],
+  ["flame_thrower", "Lance-flammes"], ["lightning_arc", "Arc électrique"],
+  ["overcharged_core", "Noyau surchargé"], ["static_trap", "Piège statique"],
 ] as const;
-const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord, elementalRecord]
+const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord, elementalRecord, deviceRecord]
   .map((record) => createEncounterSceneTimeline(record, historicalHeroNames));
 
 function SoloEffectReview() {
   const [skillId, setSkillId] = useState<string>(SOLO_EFFECTS[0][0]);
+  const [crew, setCrew] = useState("");
+  const [portrait, setPortrait] = useState("Female_1");
   const [loop, setLoop] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setLoop((value) => value + 1), 3200);
     return () => window.clearInterval(timer);
   }, [skillId]);
   const matches = (candidate: { type: string; skillId: string | null }) => (candidate.skillId ?? candidate.type) === skillId;
-  const timeline = SOLO_TIMELINES.find((candidate) => candidate.steps.some(matches)) ?? SOLO_TIMELINES[0];
+  const formation = CREWS.find((candidate) => candidate.id === crew);
+  const crewTimeline = formation
+    && createEncounterSceneTimeline(createCrewRecord(formation, `Mage_${portrait}`, `Artificier_${portrait}`), historicalHeroNames);
+  const timeline = crewTimeline?.steps.some(matches) ? crewTimeline
+    : SOLO_TIMELINES.find((candidate) => candidate.steps.some(matches)) ?? SOLO_TIMELINES[0];
   const step = timeline.steps.findIndex(matches);
   const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: step + 1, complete: false }));
   return <main className="mx-auto w-full max-w-[1200px] p-6">
@@ -883,13 +896,22 @@ function SoloEffectReview() {
         onClick={() => { setSkillId(id); setLoop(0); }}
         type="button"
       >{label}</button>)}
+      {/* Attack spells and devices only: the same effect on other enemies and other heroes. */}
+      <select aria-label="Adversaires" className="bg-stone-900 px-3 py-2" value={crew} onChange={(event) => { setCrew(event.target.value); setLoop(0); }}>
+        <option value="">Adversaires de la revue</option>
+        {CREWS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+      </select>
+      <select aria-label="Héros" className="bg-stone-900 px-3 py-2" value={portrait} onChange={(event) => { setPortrait(event.target.value); setLoop(0); }}>
+        {["Female", "Male"].flatMap((gender) => Array.from({ length: 10 }, (_, index) => `${gender}_${index + 1}`))
+          .map((id) => <option key={id} value={id}>{id}</option>)}
+      </select>
     </nav>
     <DungeonCombatScene view={{
       ...view,
       actionKey: `${view.actionKey}:solo-${loop}`,
       effects: [],
       // A group song covers the team and a bolt needs its caster; the others are judged on one target.
-      actors: skillId === "soothing_song" || view.actionMode === "magic" ? view.actors
+      actors: skillId === "soothing_song" || view.actionMode === "magic" || view.actionMode === "projectile" ? view.actors
         : view.actors.filter((actor) => actor.statusCast || actor.spellCast).slice(0, 1),
     }} />
   </main>;
@@ -1023,7 +1045,7 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
           <div className="flex gap-2">
             <button

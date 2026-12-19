@@ -33,8 +33,9 @@ test("maps projectile, magic, healing and enemy support onto their exact actors"
 
   const magic = await openAdvancedStep(page, 3);
   await expect(magic).toHaveAttribute("data-action-mode", "magic");
-  await expect(magic.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-kind", "magic");
-  await expect(magic.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-target-actor-id", /rat-b/);
+  await expect(magic.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
+  await expect(magic.locator("[data-spell-cast]")).toHaveCount(1);
+  await expect(magic.locator("[data-spell-cast='water']")).toHaveAttribute("data-actor-id", /rat-b/);
   await expect(magic.getByLabel(/PM de Milo : 6 sur 12/)).toBeVisible();
 
   const healing = await openAdvancedStep(page, 4);
@@ -82,14 +83,22 @@ test("preserves multi-hit order and advances an area action only on logged targe
 test("keeps advanced effects readable with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 1000 });
-  const scene = await openAdvancedStep(page, 3, true);
+  const scene = await openAdvancedStep(page, 2, true);
   const trail = scene.locator("path").first();
   const number = scene.getByTestId("dungeon-combat-effect").first();
 
-  await expect(scene).toHaveAttribute("data-action-mode", "magic");
+  await expect(scene).toHaveAttribute("data-action-mode", "projectile");
   await expect(trail).toHaveCSS("animation-name", "none");
   await expect(number).toHaveCSS("animation-name", "none");
   await expect(number).toBeVisible();
+
+  // Elemental attacks and the static trap are hidden, whatever the skill.
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=solo");
+  for (const [name, layer] of [["Trait de feu", "spell-bolt"], ["Lance-flammes", "spell-bolt"], ["Piège statique", "static-trap"]]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.getByTestId(`dungeon-combat-${layer}`)).toHaveCount(1);
+    await expect(page.getByTestId(`dungeon-combat-${layer}`)).toBeHidden();
+  }
 });
 
 test("keeps the combat scene keyboard-focusable without loading effect bitmaps", async ({ page }) => {
@@ -322,6 +331,9 @@ for (const [review, expected] of [
   ["sacred", ["heal", "heal-nature", "smite", "heal", "form", "break", "form", "heal-nature", "smite"]],
   // Each elemental spell has two layers: the struck body, then the bolt.
   ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "fire", "fire", "ice", "ice", "lightning", "lightning"]],
+  // One jet for all its targets; the static trap has a single layer.
+  ["devices", ["water", "water", "flame-jet", "flame-jet", "flame-jet", "flame-jet", "trap", "stone", "stone", "arc", "arc",
+    "wind", "wind", "arc", "arc", "flame-jet", "flame-jet", "flame-jet"]],
 ] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
@@ -331,7 +343,7 @@ for (const [review, expected] of [
     Object.assign(window, { casts });
     const seen = new WeakSet<Element>();
     const watch = () => {
-      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield'], [data-testid='dungeon-combat-spell-bolt']")
+      document.querySelectorAll<HTMLElement>("[data-testid='dungeon-combat-spell-cast'], [data-testid='dungeon-combat-mana-shield'], [data-testid='dungeon-combat-spell-bolt'], [data-testid='dungeon-combat-static-trap']")
         .forEach((node) => {
           // The bolt draws once both sprites are measured.
           if (seen.has(node) || node.childElementCount === 0) return;

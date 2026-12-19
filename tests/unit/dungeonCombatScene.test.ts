@@ -661,7 +661,9 @@ describe("dungeon combat scene presentation", () => {
     expect(ranged.actors.find((actor) => actor.id === "enemy-0")?.healthDelayMs).toBe(430);
     expect(magic.actionMode).toBe("magic");
     expect(magic.actors.find((actor) => actor.id === "hero-0")?.motion).toBe("cast");
-    expect(magic.actionEffects[0]).toMatchObject({ kind: "magic", targetActorId: "enemy-0" });
+    // Every spell has its own rendering: no generic travelling effect.
+    expect(magic.actionEffects).toEqual([]);
+    expect(magic.actors.find((actor) => actor.id === "enemy-0")?.spellCast?.effect).toBe("water");
   });
 
   it("renders allied and enemy healing on exact targets with an exact mana cost", () => {
@@ -813,8 +815,8 @@ describe("dungeon combat scene presentation", () => {
     const view = createDungeonCombatSceneView(scene({
       activeStep: step({
         type: "hero.skill.damage",
-        skillId: "water_lance",
-        damageType: "water",
+        skillId: "precise_shot",
+        damageType: "physical",
         impacts,
       }),
     }));

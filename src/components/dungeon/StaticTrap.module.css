@@ -1,0 +1,19 @@
+.trap {
+  --time: calc(1000ms * var(--timing-scale, 1));
+  --begin: calc(150ms * var(--timing-scale, 1));
+  position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+}
+.bolt { opacity: 0; animation: trap-bolt calc(var(--time) * 0.42) step-end calc(var(--begin) + var(--time) * 0.26); }
+.boltGlow, .boltLine { fill: none; stroke-linejoin: miter; }
+.boltGlow { stroke: #7d5cf0; stroke-width: 3.2; opacity: 0.7; }
+.boltLine { stroke: #ffffff; stroke-width: 1.1; }
+@keyframes trap-bolt { 0%, 30%, 62% { opacity: 1; } 18%, 48%, 82%, 100% { opacity: 0; } }
+
+.rune { opacity: 0; animation: rune-on calc(var(--time) * 0.22) ease-out var(--begin) both, rune-out calc(var(--time) * 0.24) calc(var(--begin) + var(--time) * (0.34 + var(--order) * 0.034)) forwards; }
+.runeGlow, .runeLine { fill: none; stroke-linecap: square; stroke-linejoin: miter; }
+.runeGlow { stroke: #3f8cf0; stroke-width: 4; opacity: 0.55; }
+.runeLine { stroke: #e6f6ff; stroke-width: 1.7; }
+@keyframes rune-on { 0% { opacity: 0; transform: scale(1.5); } 100% { opacity: 1; transform: none; } }
+@keyframes rune-out { 0%, 24%, 48% { opacity: 1; } 12%, 36% { opacity: 0.15; } 60% { opacity: 0.6; transform: none; } 100% { opacity: 0; transform: translateY(9px) scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) { .trap { display: none; } }

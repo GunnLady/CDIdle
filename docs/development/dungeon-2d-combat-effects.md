@@ -158,6 +158,35 @@ posé sur le corps ; seule une lueur courte y reste.
 
 Revue : `status-effects=elements` (trois mages, coups létaux) et `status-effects=solo`.
 
+## Eau, pierre, vent et appareils — CDI-123
+
+Mêmes composants que CDI-122 : `spellBoltArt.tsx` contient les dessins, `SpellBolt` mesure les
+acteurs et les place. Les trois sorts partent de la main ; le feu et la foudre
+de l'Artificier se forment devant lui, jamais au bout de son arme.
+
+| Compétence | Trajet | Impact |
+|---|---|---|
+| `water_lance` | un long jet fin et continu qui ondule à peine, puis finit de se déverser dans la cible | nappes d'eau déchirées, écume, gouttes |
+| `stone_spike` | aucun : le sol se fissure sous la cible | une pointe de roche jaillit aux pieds, puis s'enfonce dans ses gravats |
+| `wind_blade` | un anneau d'air creux tourne à plat, suivi de filets d'air ; ni pales ni centre plein, qui évoquent un shuriken | il traverse la cible et s'efface derrière elle, avec une entaille brève |
+| `flame_thrower` | un seul jet qui retombe au sol devant les cibles | des flammes inégales montent aux pieds de chaque cible touchée ; corps et visages restent lisibles |
+| `lightning_arc` | un éclair pointu et ramifié, redessiné trois fois très vite | une étincelle violette |
+| `overcharged_core` | — | Puissance de CDI-125 avec des anneaux faits de courant ; quelques éclairs brefs sur les côtés, à l'écart des anneaux |
+| `static_trap` | — | un cercle de runes bleues entoure la cible ; de courts éclairs montent du sol et les runes s'éteignent une par une (`StaticTrap`) |
+
+- **Départ des tirs de l'Artificier :** une petite boule de feu ou de foudre, au même endroit devant le corps quelle que
+  soit la pose. Refusés par l'utilisateur : départ du canon, tourelle, engin lancé, feu courant au sol, effet né sur la cible.
+- **Noyau et piège :** la catégorie donne la forme et le mouvement, l'Artificier donne la matière (le courant). Le piège ne
+  touche que la magie : le bouclier qui tombe en éclats se lisait comme une armure cassée, d'où les runes.
+- **Taille :** la roche et les flammes suivent la hauteur de la cible, du rat au boss.
+- **Lance-flammes :** le résolveur écrit un événement par cible ; ils forment une seule action,
+  comme `cleaving_strike`.
+- **Projectile générique :** seuls `precise_shot` et `piercing_arrow` l'utilisent encore. Le lot
+  de tir pourra supprimer ses variantes magie, soin et soutien, devenues sans usage.
+
+Revue : `status-effects=devices` (combat complet, coups létaux) et `status-effects=solo`, dont les
+listes « Adversaires » et « Héros » rejouent les attaques sur toutes les formations et tous les portraits.
+
 ## Provenance et poids
 
 Les quatre nouveaux profils utilisent uniquement SVG et CSS du composant

@@ -1,7 +1,7 @@
 ---
 id: CDI-123
 title: Décliner les jets élémentaires et les appareils
-status: Later
+status: Done
 area: ui
 priority: P1
 size: L
@@ -54,11 +54,11 @@ water_lance, stone_spike, wind_blade, flame_thrower, lightning_arc, overcharged_
 
 ## Criteres d'acceptation
 
-- [ ] Eau, émergence minérale et lame d’air restent identifiables et ancrées correctement.
-- [ ] L’Artificier émet depuis son appareil ; physicalDamage avec élément ne le transforme ni en mage ni en frappe de mêlée.
-- [ ] Le jet multicible ne touche que les cibles reçues ; noyau/piège réutilisent les états de 114 sans dégâts ou durée inventés.
-- [ ] Les sept identifiants ont une preuve intégrée ; aucun besoin de pose identifié n’est caché derrière un fallback.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Eau, émergence minérale et lame d’air restent identifiables et ancrées correctement.
+- [x] L’Artificier forme ses tirs devant lui, pas au bout de l’arme (décision du 19 décembre 2026) ; physicalDamage avec élément ne le transforme ni en mage ni en frappe de mêlée.
+- [x] Le jet multicible ne touche que les cibles reçues ; noyau/piège réutilisent les états de 114 sans dégâts ou durée inventés.
+- [x] Les sept identifiants ont une preuve intégrée ; aucun besoin de pose identifié n’est caché derrière un fallback.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -89,3 +89,27 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Avancement au 18 décembre 2026
+
+- Références et idée en une ligne présentées avant de dessiner, acceptées par l'utilisateur.
+  Pour `lightning_arc`, arc fin et bref retenu, faute de préférence exprimée.
+- `wind_blade` validé par l'utilisateur le 19 décembre 2026 (anneau d'air, choisi parmi trois pistes).
+- `flame_thrower` (jet au sol, flammes aux pieds) et `lightning_arc` (éclair ramifié) refaits ; l'utilisateur a
+  retenu ces pistes, recommandées parmi trois pour chacun, le 19 décembre 2026.
+- `water_lance` (affiné et allongé) et `stone_spike` validés par l'utilisateur le 19 décembre 2026.
+- À sa demande, le feu et la foudre de l'Artificier ne partent plus de l'arme : ils se forment devant lui, comme un sort.
+  Cette décision remplace le critère « émet depuis son appareil ».
+- `flame_thrower`, `lightning_arc` et `overcharged_core` (anneaux de Puissance faits de courant) validés le 19 décembre 2026.
+- `static_trap` : runes qui s'éteignent, choisi parmi trois pistes, avec des éclairs raccourcis ; validé le 19 décembre 2026.
+- Sept rendus réalisés : voir « Eau, pierre, vent et appareils » dans
+  `docs/development/dungeon-2d-combat-effects.md`. Poses existantes conservées.
+- Revue : `status-effects=devices` et `status-effects=solo`.
+
+
+### Clôture au 19 décembre 2026
+
+Contrôles : typecheck, lint, déterminisme, build et bundle, visuels du donjon, workboard et
+secrets sans erreur ; 1 227 tests unitaires ; 75 tests navigateur de combat, dont un qui vérifie
+que chaque effet va au bout avant l'action suivante. Aucun déploiement ni ticket artistique :
+les poses existantes suffisent.

@@ -5,7 +5,7 @@ import {
   skillStatusEffectCategory,
   type StatusEffectCategory,
 } from "./statusEffectCategory";
-import { createSpellCastView, getSpellEffect, type SpellCastView } from "./spellEffect";
+import { createSpellCastView, getSpellEffect, isDeviceStatus, type SpellCastView } from "./spellEffect";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import {
   DUNGEON_SCENE_ENEMY_LIMIT,
@@ -114,6 +114,8 @@ const STATUS_EFFECT_EVENT_TYPES: readonly string[] = ["hero.skill.buff", "hero.s
 export interface DungeonCombatStatusCastView {
   category: StatusEffectCategory;
   delayMs: number;
+  /** Set off by an artificer device. */
+  device?: boolean;
 }
 
 /** Markers shown per actor; the accessible summary still names every effect. */
@@ -488,7 +490,9 @@ function statusCastFor(
   const category = skillStatusEffectCategory(step.skillId);
   if (!category) return {};
   if (step.effectApplications.some((application) => application.targetActorId === actor.id)) {
-    return { statusCast: { category, delayMs: DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS } };
+    return { statusCast: {
+      category, delayMs: DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS, ...(isDeviceStatus(step.skillId) ? { device: true } : {}),
+    } };
   }
   return {};
 }
