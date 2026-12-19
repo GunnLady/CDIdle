@@ -54,16 +54,16 @@ async function expectUndercityEncounter(page: Page, zoneId: string, blueprintId:
 }
 
 for (const width of [1024, 1280, 1440] as const) {
-  test(`loads all available UnderCity packs at ${width}px PC width`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 1000 });
-    for (const pack of UNDERCITY_ZONE_VISUAL_PACKS) {
+  for (const pack of UNDERCITY_ZONE_VISUAL_PACKS) {
+    test(`loads every ${pack.zoneId} encounter at ${width}px PC width`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
       const zone = UNDERCITY_ZONES.find((candidate) => candidate.id === pack.zoneId);
       if (!zone) throw new Error(`Canonical ${pack.zoneId} zone missing`);
       for (const blueprint of [...zone.encounters, zone.elite, zone.boss]) {
         await expectUndercityEncounter(page, pack.zoneId, blueprint.id);
       }
-    }
-  });
+    });
+  }
 }
 
 test("keeps four heroes and every available UnderCity boss readable at the 1024px / 200% zoom equivalent", async ({ page }) => {

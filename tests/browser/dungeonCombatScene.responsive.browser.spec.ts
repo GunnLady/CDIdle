@@ -1,5 +1,13 @@
 import { writeFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** "ready" only means that the address is known: the size exists once the image is decoded. */
+async function expectSpritesDecoded(heroes: Locator) {
+  await expect(heroes.locator("img")).toHaveCount(4);
+  await heroes.locator("img").evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
+  });
+}
 
 async function expectCombatSceneContained(page: Page) {
   const result = await page.evaluate(() => {
@@ -142,6 +150,7 @@ test("loads all twenty CDI-149 Warrior combat-idle sprites across the five PC ci
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -157,9 +166,9 @@ test("loads all twenty CDI-149 Warrior combat-idle sprites across the five PC ci
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
+    )), "sprites with a wrong size").toEqual([]);
     await expect(heroes.locator("img[data-visual-fit='height']")).toHaveCount(4);
     const pivotAlignmentErrors = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
@@ -174,10 +183,8 @@ test("loads all twenty CDI-149 Warrior combat-idle sprites across the five PC ci
       const expectedCenterX = shellBounds.left + shellBounds.width / 2;
       return Math.abs(renderedPivotX - expectedCenterX);
     }));
-    expect(pivotAlignmentErrors.every((error) => error <= 1)).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    expect(Math.max(...pivotAlignmentErrors), "largest pivot offset in px").toBeLessThanOrEqual(1);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     await expectCombatSceneContained(page);
   }
 });
@@ -195,6 +202,7 @@ test("loads all twenty CDI-150 Rogue combat-idle sprites across the five PC cine
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -210,12 +218,10 @@ test("loads all twenty CDI-150 Rogue combat-idle sprites across the five PC cine
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 366 && naturalWidth <= 1042 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     await expectCombatSceneContained(page);
   }
 });
@@ -233,13 +239,7 @@ test("loads all twenty CDI-151 Archer combat-idle sprites across the five PC cin
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
-    await expect.poll(async () => heroes.locator("img").evaluateAll((images) => (
-      images.length === 4 && images.every((image) => {
-        const sprite = image as HTMLImageElement;
-        return sprite.complete && sprite.naturalWidth > 0;
-      })
-    ))).toBe(true);
-
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -255,9 +255,9 @@ test("loads all twenty CDI-151 Archer combat-idle sprites across the five PC cin
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 392 && naturalWidth <= 766 && naturalHeight === 920
-    )), JSON.stringify(sources)).toBe(true);
+    )), "sprites with a wrong size").toEqual([]);
     await expect(heroes.locator("img[data-visual-fit='height']")).toHaveCount(4);
     const pivotAlignmentErrors = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
@@ -272,10 +272,8 @@ test("loads all twenty CDI-151 Archer combat-idle sprites across the five PC cin
       const expectedCenterX = shellBounds.left + shellBounds.width / 2;
       return Math.abs(renderedPivotX - expectedCenterX);
     }));
-    expect(pivotAlignmentErrors.every((error) => error <= 1)).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    expect(Math.max(...pivotAlignmentErrors), "largest pivot offset in px").toBeLessThanOrEqual(1);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     await expectCombatSceneContained(page);
   }
 });
@@ -293,6 +291,7 @@ test("loads all twenty CDI-140 Mage sprites across the five PC cinema review pag
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -308,12 +307,10 @@ test("loads all twenty CDI-140 Mage sprites across the five PC cinema review pag
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     await expectCombatSceneContained(page);
   }
 });
@@ -331,6 +328,7 @@ test("loads all twenty CDI-153 Acolyte combat poses across the five PC cinema re
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -346,12 +344,10 @@ test("loads all twenty CDI-153 Acolyte combat poses across the five PC cinema re
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     await expectCombatSceneContained(page);
   }
 });
@@ -370,6 +366,7 @@ test("loads all twenty CDI-154 Aede combat poses across the five PC cinema revie
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -385,12 +382,10 @@ test("loads all twenty CDI-154 Aede combat poses across the five PC cinema revie
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     const loadedAedeFiles = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => entry.name).filter((name) => name.includes("/cdi-154/")));
@@ -414,6 +409,7 @@ test("loads all twenty CDI-154 Aede combat poses across the five PC cinema revie
         encoded: (entry as PerformanceResourceTiming).encodedBodySize })));
     await page.reload();
     await expect(heroes.locator("[data-testid='dungeon-combat-visual'][data-asset-status='ready']")).toHaveCount(4);
+    await expectSpritesDecoded(heroes);
     const warm = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => entry.name.includes("/cdi-154/") && (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => ({ url: entry.name, transfer: (entry as PerformanceResourceTiming).transferSize,
@@ -440,6 +436,7 @@ test("loads all twenty CDI-155 Druid combat poses across the five PC cinema revi
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       return {
@@ -455,12 +452,10 @@ test("loads all twenty CDI-155 Druid combat poses across the five PC cinema revi
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     const loadedDruidFiles = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => entry.name).filter((name) => name.includes("/cdi-155/")));
@@ -484,6 +479,7 @@ test("loads all twenty CDI-155 Druid combat poses across the five PC cinema revi
         encoded: (entry as PerformanceResourceTiming).encodedBodySize })));
     await page.reload();
     await expect(heroes.locator("[data-testid='dungeon-combat-visual'][data-asset-status='ready']")).toHaveCount(4);
+    await expectSpritesDecoded(heroes);
     const warm = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => entry.name.includes("/cdi-155/") && (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => ({ url: entry.name, transfer: (entry as PerformanceResourceTiming).transferSize,
@@ -510,10 +506,7 @@ test("loads all twenty CDI-156 Artificer combat poses across the five PC cinema 
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
-    await expect(heroes.locator("img")).toHaveCount(4);
-    await heroes.locator("img").evaluateAll(async (images) => {
-      await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
-    });
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       const canvas = document.createElement("canvas");
@@ -546,12 +539,10 @@ test("loads all twenty CDI-156 Artificer combat poses across the five PC cinema 
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     const loadedArtificerFiles = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => entry.name).filter((name) => name.includes("/hero-sprites/")));
@@ -593,14 +584,11 @@ test("loads all twenty CDI-156 Artificer combat poses across the five PC cinema 
         encoded: (entry as PerformanceResourceTiming).encodedBodySize })));
     expect(cold).toHaveLength(4);
     expect(cold.map(({ url }) => url).sort()).toEqual(sources.map(({ source }) => source).sort());
-    expect(cold.every(({ encoded, transfer }) => encoded > 0 && transfer > 0)).toBe(true);
+    expect(cold.filter(({ encoded, transfer }) => !(encoded > 0 && transfer > 0)), "sprites not downloaded").toEqual([]);
     expect(cold.reduce((sum, entry) => sum + entry.encoded, 0)).toBeLessThanOrEqual(2 * 1024 * 1024);
     await page.reload();
     await expect(heroes.locator("[data-testid='dungeon-combat-visual'][data-asset-status='ready']")).toHaveCount(4);
-    await expect(heroes.locator("img")).toHaveCount(4);
-    await heroes.locator("img").evaluateAll(async (images) => {
-      await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
-    });
+    await expectSpritesDecoded(heroes);
     const warm = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => entry.name.includes("/cdi-156/") && (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => ({ url: entry.name, transfer: (entry as PerformanceResourceTiming).transferSize,
@@ -630,10 +618,7 @@ test("loads all twenty CDI-157 Pugilist combat poses across the five PC cinema r
       .toHaveCount(4);
     await expect(scene.locator("[data-team='heroes'][data-visual-pose='combat_idle']")).toHaveCount(4);
 
-    await expect(heroes.locator("img")).toHaveCount(4);
-    await heroes.locator("img").evaluateAll(async (images) => {
-      await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
-    });
+    await expectSpritesDecoded(heroes);
     const sources = await heroes.locator("img").evaluateAll((images) => images.map((image) => {
       const sprite = image as HTMLImageElement;
       const canvas = document.createElement("canvas");
@@ -666,12 +651,10 @@ test("loads all twenty CDI-157 Pugilist combat poses across the five PC cinema r
       ))
     ));
     expect(sources).toHaveLength(4);
-    expect(sources.every(({ naturalWidth, naturalHeight }) => (
+    expect(sources.filter(({ naturalWidth, naturalHeight }) => !(
       naturalWidth >= 341 && naturalHeight === 920
-    ))).toBe(true);
-    for (const expectedName of expectedNames) {
-      expect(sources.some(({ source }) => source.includes(expectedName))).toBe(true);
-    }
+    )), "sprites with a wrong size").toEqual([]);
+    expect(expectedNames.filter((name) => !sources.some(({ source }) => source.includes(name))), "missing sprites").toEqual([]);
     const loadedPugilistFiles = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => entry.name).filter((name) => name.includes("/hero-sprites/")));
@@ -713,14 +696,11 @@ test("loads all twenty CDI-157 Pugilist combat poses across the five PC cinema r
         encoded: (entry as PerformanceResourceTiming).encodedBodySize })));
     expect(cold).toHaveLength(4);
     expect(cold.map(({ url }) => url).sort()).toEqual(sources.map(({ source }) => source).sort());
-    expect(cold.every(({ encoded, transfer }) => encoded > 0 && transfer > 0)).toBe(true);
+    expect(cold.filter(({ encoded, transfer }) => !(encoded > 0 && transfer > 0)), "sprites not downloaded").toEqual([]);
     expect(cold.reduce((sum, entry) => sum + entry.encoded, 0)).toBeLessThanOrEqual(2 * 1024 * 1024);
     await page.reload();
     await expect(heroes.locator("[data-testid='dungeon-combat-visual'][data-asset-status='ready']")).toHaveCount(4);
-    await expect(heroes.locator("img")).toHaveCount(4);
-    await heroes.locator("img").evaluateAll(async (images) => {
-      await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
-    });
+    await expectSpritesDecoded(heroes);
     const warm = await page.evaluate(() => performance.getEntriesByType("resource")
       .filter((entry) => entry.name.includes("/cdi-157/") && (entry as PerformanceResourceTiming).initiatorType === "img")
       .map((entry) => ({ url: entry.name, transfer: (entry as PerformanceResourceTiming).transferSize,

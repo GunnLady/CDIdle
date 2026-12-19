@@ -37,7 +37,8 @@ export default defineConfig(({mode}) => {
       // and CPU use while an agent edits many files.
       hmr: process.env.DISABLE_HMR !== 'true',
       // In-progress browser downloads are locked (EBUSY) and tmp/ only holds local scratch work.
-      watch: process.env.DISABLE_HMR === 'true' ? null : { ignored: ['**/*.crdownload', '**/tmp/**'] },
+      // Each generated report file would reload every open page, browser tests included (CDI-158).
+      watch: process.env.DISABLE_HMR === 'true' ? null : { ignored: ['**/*.crdownload', '**/tmp/**', '**/coverage/**', '**/test-results/**'] },
     },
   };
 });

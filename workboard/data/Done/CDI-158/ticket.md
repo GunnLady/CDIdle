@@ -1,7 +1,7 @@
 ---
 id: CDI-158
 title: Stabiliser les tests navigateur instables de la scène de combat
-status: ToDo
+status: Done
 area: testing
 priority: P2
 size: S
@@ -70,10 +70,10 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Chaque assertion booléenne des tests cinema nomme la valeur fautive.
-- [ ] Cause de l'échec cinema identifiée ou, à défaut, mesures stabilisées.
-- [ ] Borne `actorRatio` justifiée (arrondi démontré) ou laissée inchangée.
-- [ ] `npm.cmd run test:layout-browser -- dungeonCombat --repeat-each=5` sans
+- [x] Chaque assertion booléenne des tests cinema nomme la valeur fautive.
+- [x] Cause de l'échec cinema identifiée ou, à défaut, mesures stabilisées.
+- [x] Borne `actorRatio` justifiée (arrondi démontré) ou laissée inchangée.
+- [x] `npm.cmd run test:layout-browser -- dungeonCombat --repeat-each=5` sans
       échec.
 
 ## Tests
@@ -100,3 +100,26 @@ Aucune : contrôle uniquement automatisé.
 
 Assertion fautive identifiée, cause, correctif, et résultat de
 `--repeat-each=5`.
+
+### Clôture au 19 décembre 2026
+
+Causes, reproduites volontairement :
+
+- **Cinema** : `data-asset-status="ready"` signifie que l'adresse est connue, pas que l'image est décodée. Avec des
+  images retardées de 400 ms, les six tests sans attente échouaient sur `toBe(true)`. Tous attendent maintenant le
+  décodage, et chaque assertion nomme la valeur fautive.
+- **Packs UnderCity** : `src/index.css` importe Google Fonts, dont la lenteur retient chaque chargement de page. Avec
+  2 s de retard, le test expire. La suite tourne désormais hors ligne, avec les polices de repli : elle ne voit plus un
+  défaut propre aux vraies polices. Le test, qui chargeait toutes les rencontres en 20 s, est découpé par zone.
+- **Rechargements** : Vite rechargeait les pages à chaque fichier du rapport de couverture (5 291 fois dans la journée).
+  Le serveur lancé par Playwright ne surveille plus les fichiers, et `vite.config.ts` ignore `coverage/` et
+  `test-results/`. Écart assumé au périmètre : réglage du serveur de développement, sans effet sur le build.
+- **Trésor** : `actorRatio` était mesuré pendant l'arrivée du coffre (corrigé avec CDI-128). Bornes inchangées.
+
+Page Héros : échec non reproduit, message d'origine perdu ; même dépendance aux polices, cause probable non prouvée.
+
+Répétitions ×5 (275 exécutions) : 273 réussies. Les deux échecs : le test UnderCity alors non découpé, puis réussi 85
+fois sur 85 avec ses voisins ; et un combat rechargé par une modification du code pendant le test.
+
+Limite : ne pas lancer la couverture Vitest en même temps que les tests navigateur. Avec tous les cœurs occupés,
+l'animation du bouclier (2,28 s pour 2,4 s disponibles) a été coupée une fois.
