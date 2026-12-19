@@ -106,6 +106,6 @@ Fournir clés/actions couvertes, ressources conservées ou modifiées, référen
 
 Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard,
 build et bundle sans erreur ; 1 229 tests unitaires et seuils de couverture atteints ; 146 tests navigateur
-de mise en page réussis. Trois échouent : « loads all available UnderCity packs » (1024, 1280, 1440 px) se bloque au
-chargement de `king-herald`. Ils échouaient déjà sur le commit `24e079a`, avant ce lot ; à traiter à part.
+de mise en page réussis. Trois échouent : « loads all available UnderCity packs » (1024, 1280, 1440 px) se bloque,
+sur un combat différent selon les essais ; cause inconnue. Ils échouaient déjà sur le commit `24e079a`, avant ce lot ; à traiter à part.
 Le test navigateur avec Supabase local (`npm run test:browser`) réussit aussi.
