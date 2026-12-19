@@ -6,6 +6,7 @@ import type {
 } from "../../shared/contracts/authoritative";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import DungeonCombatScene from "../../src/components/dungeon/DungeonCombatScene";
+import { getEncounterPlaybackIntervals } from "../../src/domain/encounterPlayback";
 import {
   DUNGEON_CHALLENGE_KINDS,
   createDungeonChallengeSceneView,
@@ -35,7 +36,7 @@ const names = new Map([
 
 const expectedMotion = {
   trap: "ranged",
-  enigma: "cast",
+  enigma: "idle",
   ambush: "ranged",
   ritual: "cast",
   obstacle: "melee",
@@ -163,6 +164,28 @@ describe("dungeon challenge scene", () => {
 
     expect(view?.actors.every((actor) => actor.active === false)).toBe(true);
     expect(view?.nonCombatDetails).toEqual(["Une épreuve se révèle."]);
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "backlash"]] as const)("plays the riddle device step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("enigma", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.enigmaPhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    // Nobody aims at the device, and the chosen hero keeps the same place before walking up to it.
+    expect(views.every((view) => view?.actors.every((actor) => actor.visualPose === "neutral" && actor.motion === "idle"))).toBe(true);
+    expect(views.map((view) => view?.actors[0].name)).toEqual(Array(5).fill("Céleste"));
+    expect(views[1]!.actors[0].standard.xPercent).toBeGreaterThan(views[0]!.actors[0].standard.xPercent);
+    expect(views[4]!.actors.filter((actor) => actor.reaction === "impact").map((actor) => actor.name))
+      .toEqual(outcome === "defeat" ? ["Céleste"] : []);
+    // A room already finished does not replay the answer.
+    expect(project(record)?.enigmaPhase).toBeUndefined();
+    const timeline = createEncounterSceneTimeline(record, names);
+    expect(getEncounterPlaybackIntervals(timeline).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("leaves the pace and the device of the other challenges unchanged", () => {
+    const trap = challengeRecord("trap", "defeat");
+    expect(project(trap, 3)?.enigmaPhase).toBeUndefined();
+    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(trap, names)))).toEqual(new Set([800]));
   });
 
   it("keeps party damage, selected mana loss and negotiation gold loss exact", () => {

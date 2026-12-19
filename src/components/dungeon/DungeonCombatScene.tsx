@@ -28,6 +28,7 @@ import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
+import { EnigmaRunes } from "./EnigmaRunes";
 import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
@@ -804,6 +805,7 @@ export default function DungeonCombatScene({
         {boltCast && isElementalEffect(boltCast.effect) && (
           <SpellBolt key={`${view.actionKey}:bolt`} effect={boltCast.effect} missed={boltCast.missed} />
         )}
+        {view.enigmaPhase && <EnigmaRunes phase={view.enigmaPhase} />}
         {kind && <>
           <VisualAsset
             className={styles.accessory}
@@ -818,7 +820,7 @@ export default function DungeonCombatScene({
               <li
                 className={styles.nonCombatSummaryItem}
                 data-testid="dungeon-non-combat-summary-item"
-                key={`${view.actionKey}:summary:${index}`}
+                key={`${view.encounterId}:${index}:${detail}`}
                 style={{ "--summary-delay": `${index * DUNGEON_COMBAT_EFFECT_STAGGER_MS * timingScale}ms` } as SceneStyle}
               >
                 {detail}

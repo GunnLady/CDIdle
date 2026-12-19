@@ -21,10 +21,13 @@ export interface ReviewHero {
   hp: number;
   maxHp?: number;
   mana?: number;
+  maxMana?: number;
   power: number;
   defense?: number;
   critical?: number;
   dodge?: number;
+  /** Base statistics, which decide the challenges. */
+  stats?: Partial<Hero["baseStats"]>;
 }
 export interface ReviewFight {
   floor: number;
@@ -39,9 +42,10 @@ function reviewHero(hero: ReviewHero): Hero {
   const mana = hero.mana ?? 400;
   return makeHero({
     id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender ?? "Male", spriteIndex: hero.portrait ?? 1,
+    ...(hero.stats ? { baseStats: { ...makeHero().baseStats, ...hero.stats } } : {}),
     activeSkills: hero.skills ?? [], currentHp: hero.hp, currentMana: mana,
     calculatedStats: {
-      ...makeHero().calculatedStats, maxHp, hp: maxHp, maxMana: mana, mana,
+      ...makeHero().calculatedStats, maxHp, hp: maxHp, maxMana: hero.maxMana ?? mana, mana,
       physicalDamage: hero.power, magicDamage: hero.power, physicalDefense: hero.defense ?? 5, magicDefense: hero.defense ?? 5,
       speed: 0, criticalChance: hero.critical ?? 0, dodgeChance: hero.dodge ?? 0,
     },

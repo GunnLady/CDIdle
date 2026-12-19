@@ -52,6 +52,23 @@ la boucle de rendu. Leur provenance, leur prompt, leurs identifiants sources et
 leurs poids sont consignés dans
 `assets/design/dungeon-2d/dungeon-challenges-kit-v1.prompt.md`.
 
+## L'énigme — CDI-129
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `challenge.hero_selected` | 1 200 ms | le héros choisi s'avance vers le mécanisme ; sa place est réservée dès l'entrée |
+| `challenge.attempted` | 2 600 ms | quatre runes tournent au-dessus, puis se fixent une par une |
+| `challenge.succeeded` | 1 000 ms | les runes rejoignent le cristal, qui s'allume en bleu |
+| `challenge.enigma.resolved` | 2 000 ms | onde de mana à travers le groupe ; `+PM` de chaque héros |
+| `challenge.failed` | 1 000 ms | runes et cristal deviennent violets |
+| `challenge.enigma.consequence` | 2 000 ms | le mécanisme frappe l'esprit du seul héros choisi ; son `−PM` |
+
+- Le groupe est au repos : personne ne vise une énigme avec son arme.
+- `enigmaPhase` est préparé par `dungeonChallengeScene.ts` ; rendu dans `EnigmaRunes.tsx`. Une salle terminée ne
+  rejoue pas la réponse. Sans animation, texte, jauges et chiffres portent seuls le résultat.
+- Les deux places de devant, communes aux six épreuves, sont remontées : leurs chiffres de PM étaient coupés.
+- Revue sur de vraies énigmes : `status-effects=riddle`, avec `pack=solved` ou `pack=failed`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond

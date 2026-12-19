@@ -10,9 +10,9 @@ describe("combat reviews on real fights (CDI-159)", () => {
   it.each(fights)("%s/%s shows what it announces and follows the turn rules", (review, id, fight) => {
     const record = createReviewRecord(review, id);
     const seen = new Set(record.transcript.flatMap((event) => [event.type, event.skillId]));
-    expect(record.initialActors?.b).toBe(fight.formation);
+    expect(record.kind === "fight" ? record.initialActors?.b : record.kind).toBe(fight.formation);
     expect(fight.shows.filter((effect) => !seen.has(effect))).toEqual([]);
-    expect(findTurnRuleBreaches(record)).toEqual([]);
+    if (record.kind === "fight") expect(findTurnRuleBreaches(record)).toEqual([]);
   });
 
   it("follows the turn rules in the server status review", () => {

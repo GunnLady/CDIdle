@@ -98,6 +98,10 @@
   --actor-aura-glow: rgb(220 38 38 / 72%);
 }
 
+/* The chosen hero walks up to the riddle device (CDI-129). */
+.scene[data-encounter-kind="enigma"] .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
+.scene[data-encounter-kind="enigma"] .actor[data-active="true"] .sprite { animation: none; }
+
 /* The hero who levels up stands in front of the veil of the result (CDI-161). */
 .actor[data-level-up] { z-index: 61; }
 

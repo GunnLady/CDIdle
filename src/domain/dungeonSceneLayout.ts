@@ -62,10 +62,10 @@ const nonCombatSceneSlots = {
       { xPercent: 60, yPercent: 79, layer: 4 },
     ],
     challenge: [
-      { xPercent: 34, yPercent: 81, layer: 5 },
+      { xPercent: 34, yPercent: 76, layer: 5 },
       { xPercent: 20, yPercent: 65, layer: 2 },
       { xPercent: 76, yPercent: 65, layer: 1 },
-      { xPercent: 65, yPercent: 81, layer: 4 },
+      { xPercent: 65, yPercent: 76, layer: 4 },
     ],
   },
   zoomed: {

@@ -292,7 +292,9 @@ const challengeInitialParty = {
   e: [],
 } satisfies CanonicalDungeonInitialActors;
 
-const historicalHeroNames = new Map([
+const historicalHeroNames = new Map<string, string>([
+  // The trace of a room without a fight only names the chosen hero.
+  ...(combatReview?.fights.flatMap((fight) => fight.heroes.map(({ id, name }): [string, string] => [id, name])) ?? []),
   ["ariane", "Ariane"],
   ["pugilist-history", "Ariane"],
   ["mage-history", "Milo"],

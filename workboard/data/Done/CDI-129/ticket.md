@@ -1,7 +1,7 @@
 ---
 id: CDI-129
 title: Mettre en scène l’énigme et son contrecoup
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,9 +53,9 @@ enigma ; héros de challenge.hero_selected, dispositif existant, observation pui
 
 ## Criteres d'acceptation
 
-- [ ] Le bon héros intervient sur le dispositif, pas seulement à son apparition.
-- [ ] Succès et échec sont distincts ; les pertes/gains réels ont une bulle autonome et aucune fausse défaite de groupe.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Le bon héros intervient sur le dispositif, pas seulement à son apparition.
+- [x] Succès et échec sont distincts ; les pertes/gains réels ont une bulle autonome et aucune fausse défaite de groupe.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -86,3 +86,15 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture du 20 décembre 2026
+
+- **Verdict utilisateur** : trois versions comparées sur de vraies énigmes, réussies et ratées ; choix délégué
+  (« go with your pick ») : version C, quatre runes à aligner au-dessus du mécanisme. Écartées : runes en orbite (A) et
+  cercle au sol (B), trop proche d'un rituel.
+- **Réussie** : runes fixées une par une, cristal bleu, onde de mana sur tout le groupe, `+PM` réel de chacun.
+- **Ratée** : runes et cristal violets, contrecoup sur le seul héros choisi, `−PM` réel ; aucune défaite de groupe.
+- Héros au repos, aucun sprite ni image modifié, aucune règle ni tirage touché.
+- Corrigés au passage : chiffres de PM coupés en bas pour les deux héros de devant, et résultat qui réapparaissait à
+  chaque récompense lue.
+- Revue : `status-effects=riddle`, `pack=solved` ou `pack=failed`. Détail : `docs/development/dungeon-2d-challenges.md`.

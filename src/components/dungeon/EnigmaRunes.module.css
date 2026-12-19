@@ -1,0 +1,28 @@
+/* CDI-129: runes of the riddle device. Times follow the scene speed. */
+.layer { position: absolute; z-index: 30; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; --rune: #9beeff; --rune-dim: #4f93a8; }
+.layer[data-phase="failed"], .layer[data-phase="backlash"] { --rune: #cf8bff; }
+.back { z-index: 5; }
+.glyph, .glyphEdge { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.glyph { stroke: var(--rune); stroke-width: 2.6; transition: stroke calc(90ms * var(--timing-scale, 1)); }
+.glyphEdge { stroke: #07141a; stroke-width: 6; }
+.lock { animation: rune-lock calc(170ms * var(--timing-scale, 1)) ease-out calc(var(--start) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes rune-lock { 0% { opacity: 0; transform: scale(1.7); } 60% { opacity: 1; transform: scale(0.92); } 100% { opacity: 1; transform: none; } }
+.search { --cycle: calc(240ms * var(--timing-scale, 1));
+  animation: rune-search var(--cycle) step-end calc((var(--shift) - 1) * -80ms * var(--timing-scale, 1)) infinite, rune-found 1ms linear calc(var(--start) * 1ms * var(--timing-scale, 1)) forwards; }
+.search .glyph { stroke: var(--rune-dim); }
+@keyframes rune-search { 0% { opacity: 0.9; } 33.4%, 100% { opacity: 0; } }
+@keyframes rune-found { to { visibility: hidden; } }
+.layer[data-phase="solved"] .rune, .layer[data-phase="failed"] .rune { animation: rune-gather calc(420ms * var(--timing-scale, 1)) ease-in calc(60ms * var(--timing-scale, 1)) both; }
+@keyframes rune-gather { 0% { opacity: 1; transform: none; } 30% { opacity: 1; transform: translateY(-7px) scale(1.15); } 100% { opacity: 0; transform: translate(var(--home), 55px) scale(0.3); } }
+.crystal { fill: var(--rune); animation: crystal-flash calc(460ms * var(--timing-scale, 1)) ease-out calc(40ms * var(--timing-scale, 1)) both; }
+@keyframes crystal-flash { 0% { opacity: 0; transform: scale(0.6); } 45% { opacity: 1; transform: scale(1.7); } 100% { opacity: 0.85; transform: none; } }
+.wave { fill: none; stroke: var(--rune); stroke-width: 3; animation: mana-wave calc(620ms * var(--timing-scale, 1)) ease-out calc(var(--start) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes mana-wave { 0% { opacity: 0; transform: scale(0.06); } 12% { opacity: 1; } 70% { opacity: 0.9; } 100% { opacity: 0; transform: none; } }
+.bolt, .boltEdge { fill: none; stroke-linejoin: miter; stroke-dasharray: 100; animation: bolt-run calc(330ms * var(--timing-scale, 1)) ease-in both; }
+.bolt { stroke: #ecd0ff; stroke-width: 3; }
+.boltEdge { stroke: #8a3fd0; stroke-width: 7; }
+@keyframes bolt-run { 0% { stroke-dashoffset: 100; opacity: 1; } 35% { stroke-dashoffset: 0; opacity: 1; } 70% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 1; } }
+.mind { fill: none; stroke: var(--rune); stroke-width: 2.6; stroke-dasharray: 18 7; animation: mind-ring calc(420ms * var(--timing-scale, 1)) ease-in calc(var(--start) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes mind-ring { 0% { opacity: 0; transform: scale(1.35) rotate(0); } 25% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(0.4) rotate(50deg); } }
+:global([data-animations="disabled"]) .layer { display: none; }
+@media (prefers-reduced-motion: reduce) { .layer { display: none; } }

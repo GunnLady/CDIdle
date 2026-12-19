@@ -203,6 +203,8 @@ export interface DungeonCombatSceneView {
   groupShield?: DungeonCombatGroupShield;
   nonCombat?: "treasure" | "rest" | DungeonChallengeKind;
   nonCombatOutcome?: EncounterSceneResult | null;
+  /** What the riddle device does during this step (CDI-129). */
+  enigmaPhase?: "attempt" | "solved" | "failed" | "release" | "backlash";
   nonCombatDetails?: string[];
 }
 
@@ -249,7 +251,7 @@ function heroRole(actor: EncounterSceneActor): string {
   return classType || "Héros";
 }
 
-function actorVisualKey(actor: EncounterSceneActor, pose: HeroPortraitPose | null): string | null {
+export function actorVisualKey(actor: EncounterSceneActor, pose: HeroPortraitPose | null): string | null {
   if (actor.team === "heroes") {
     if (!actor.visualKey || !pose) return actor.visualKey;
     const identity = parseHeroPortraitCacheKey(actor.visualKey);

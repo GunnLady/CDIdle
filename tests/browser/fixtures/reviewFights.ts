@@ -10,7 +10,7 @@ import { resolveReviewFight, type ReviewFight } from "./resolverRecord";
 export interface ReviewFightEntry extends ReviewFight {
   id: string;
   label: string;
-  /** Enemy formation the resolver must draw. */
+  /** Enemy formation the resolver must draw, or the kind of room when nobody fights. */
   formation: string;
   /** Skills, or event types for basic attacks, that must happen. */
   shows: readonly string[];
@@ -29,6 +29,14 @@ const intents = (id: string, label: string, floor: number, room: number | "last"
     { id: "intent-warrior", name: "Borin", classType: "Guerrier", portrait: 1, hp: 900, mana: 0, power },
     { id: "intent-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, hp: 900, mana: 0, power },
   ],
+});
+const riddle = (id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => ({
+  id, label, formation: "enigma", shows, floor: 3, room: 2, seed, heroes: ([
+    ["riddle-warrior", "Borin", "Guerrier", "Male", 1, 5], ["riddle-archer", "Céleste", "Archer", "Female", 0, 5],
+    ["riddle-mage", "Maëlle", "Mage", "Female", 1, 9], ["riddle-acolyte", "Abel", "Acolyte", "Male", 1, 5],
+  ] as const).map(([hero, name, classType, gender, portrait, int]) => ({
+    id: hero, name, classType, gender, portrait, hp: 240, maxHp: 300, mana: 150, maxMana: 200, power: 20, stats: { int, wiz: 5, luk: 5 },
+  })),
 });
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
@@ -152,6 +160,11 @@ export const COMBAT_REVIEWS = {
         { id: "b", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
         { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
       ] },
+  ] },
+  /** CDI-129. */
+  riddle: { title: "Énigme", fights: [
+    riddle("solved", "Réussie", 2710938524, ["challenge.enigma.resolved", "reward.gold", "reward.material"]),
+    riddle("failed", "Ratée", 3633418953, ["challenge.enigma.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [

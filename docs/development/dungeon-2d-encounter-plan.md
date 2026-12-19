@@ -567,7 +567,7 @@ Nouveaux tickets du plan amélioré :
 | [CDI-126](../../workboard/data/Done/CDI-126/ticket.md) | E1 — Tracer et montrer les intentions et protections ennemies | Done | M / high | CDI-106, CDI-113, CDI-147 |
 | [CDI-127](../../workboard/data/Done/CDI-127/ticket.md) | E2 — Coordonner les gardes et les deux formes du Roi | Later | M / high | CDI-112, CDI-126 |
 | [CDI-128](../../workboard/data/Done/CDI-128/ticket.md) | R1 — Stabiliser réactions, KO et relèvement | Later | M / medium | CDI-102, CDI-113, CDI-148, CDI-149, CDI-150, CDI-151, CDI-152, CDI-153, CDI-154, CDI-155, CDI-156, CDI-157 |
-| [CDI-129](../../workboard/data/Later/CDI-129/ticket.md) | N1 — Mettre en scène l’énigme et son contrecoup | Later | M / medium | CDI-115, CDI-117 |
+| [CDI-129](../../workboard/data/Done/CDI-129/ticket.md) | N1 — Mettre en scène l’énigme et son contrecoup | Done | M / medium | CDI-115, CDI-117 |
 | [CDI-130](../../workboard/data/Later/CDI-130/ticket.md) | N2 — Mettre en scène l’alerte d’embuscade | Later | M / medium | CDI-115, CDI-117 |
 | [CDI-131](../../workboard/data/Later/CDI-131/ticket.md) | N3 — Mettre en scène l’activation du rituel | Later | M / medium | CDI-115, CDI-117 |
 | [CDI-132](../../workboard/data/Later/CDI-132/ticket.md) | N4 — Mettre en scène l’effort face à un obstacle | Later | M / medium | CDI-115, CDI-117 |
