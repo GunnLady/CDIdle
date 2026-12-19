@@ -98,6 +98,9 @@
   --actor-aura-glow: rgb(220 38 38 / 72%);
 }
 
+/* The hero who levels up stands in front of the veil of the result (CDI-161). */
+.actor[data-level-up] { z-index: 61; }
+
 .actor::after {
   position: absolute;
   z-index: -1;
@@ -191,8 +194,8 @@
 
 /* A status cast carries its own category outline: it replaces the generic
    active outline instead of stacking a second halo on the caster. */
-.actor[data-active="true"]:is([data-status-cast], [data-spell-cast]) .sprite,
-.actor[data-active="true"]:is([data-status-cast], [data-spell-cast]) .visualShell > span {
+.actor[data-active="true"]:is([data-status-cast], [data-spell-cast], [data-level-up]) .sprite,
+.actor[data-active="true"]:is([data-status-cast], [data-spell-cast], [data-level-up]) .visualShell > span {
   animation: none;
 }
 
@@ -1322,7 +1325,9 @@
   z-index: 60;
   inset: 0;
   display: grid;
-  place-content: center;
+  /* Above the teams: a hero who levels up never covers it (CDI-161). */
+  place-content: start center;
+  padding-top: 1rem;
   background: rgb(1 5 6 / 54%);
   color: #e7d7bc;
   text-align: center;

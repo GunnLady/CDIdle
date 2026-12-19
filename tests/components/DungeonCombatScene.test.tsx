@@ -238,6 +238,23 @@ describe("DungeonCombatScene", () => {
     expect(screen.queryByRole("progressbar", { name: /PM de Ariane/ })).not.toBeInTheDocument();
   });
 
+  it("celebrates the hero who levels up while the result stays on screen", () => {
+    const { rerender } = render(<DungeonCombatScene view={createDungeonCombatSceneView(state({
+      result: "victory",
+      activeStep: action({ type: "hero.level_up", sourceActorId: hero.id, targetActorIds: [], impacts: [], levelReached: 3 }),
+    }))} />);
+    expect(screen.getByTestId("dungeon-combat-level-up")).toHaveTextContent("Niveau 3");
+    expect(screen.getByTestId("dungeon-combat-level-up").closest("[data-actor-id]")).toHaveAttribute("data-actor-id", hero.id);
+    expect(screen.getByTestId("dungeon-combat-result")).toHaveTextContent("Victoire");
+
+    rerender(<DungeonCombatScene view={createDungeonCombatSceneView(state({
+      result: "victory",
+      activeStep: action({ type: "reward.xp", sourceActorId: null, targetActorIds: [], impacts: [] }),
+    }))} />);
+    expect(screen.queryByTestId("dungeon-combat-level-up")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dungeon-combat-result")).toHaveTextContent("Victoire");
+  });
+
   it("keeps an incomplete legacy actor neutral and explicit", () => {
     const legacyHero = {
       ...hero,

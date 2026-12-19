@@ -153,6 +153,16 @@ export const COMBAT_REVIEWS = {
         { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 900, mana: 400, power: 320, defense: 120, critical: 10, dodge: 10 },
       ] },
   ] },
+  /** CDI-135: every family in one fight. */
+  full: { title: "Combat complet", fights: [
+    { id: "full", label: "Quatre héros contre la garde de la Cour", formation: "court-guard", shows: ["heavy_blow", "cleaving_strike", "precise_shot", "crippling_shot", "fire_bolt", "lightning_bolt", "minor_heal", "benediction", "holy_smite", "enemy.support", "enemy.dodged", "hero.hit.critical"],
+      floor: 43, room: 1, seed: 1519, heroes: [
+        { id: "full-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow", "cleaving_strike"], hp: 645, maxHp: 688, mana: 400, power: 146, defense: 0, critical: 10, dodge: 20 },
+        { id: "full-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot", "crippling_shot"], hp: 284, maxHp: 688, mana: 400, power: 60, defense: 8, critical: 20, dodge: 20 },
+        { id: "full-mage", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt", "lightning_bolt"], hp: 593, maxHp: 688, mana: 400, power: 86, defense: 16, critical: 10, dodge: 20 },
+        { id: "full-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["minor_heal", "benediction", "holy_smite"], hp: 267, maxHp: 688, mana: 400, power: 52, defense: 16, critical: 10, dodge: 20 },
+      ] },
+  ] },
   /** CDI-160. */
   armed: { title: "Attaques des ennemis armés", fights: [
     armed("court-champion", "Champion de la Cour — coup lourd", 43, 1, 47, 320),

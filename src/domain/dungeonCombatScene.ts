@@ -168,6 +168,8 @@ export interface DungeonCombatSceneActorView {
   nextVisualKey?: string;
   /** Stance just left by a hero, shown until the new one is loaded. */
   standInVisualKey?: string;
+  /** Level just reached, celebrated on this hero (CDI-161). */
+  levelReached?: number;
   /** The enemy attacks during its round of assault. */
   empowered?: boolean;
   /** Intention of the round, for the accessible summary. */
@@ -413,7 +415,8 @@ function actionMode(scene: EncounterSceneState): DungeonCombatActionMode {
   const step = scene.activeStep;
   if (!step) return scene.visibleCount === 0 ? "entry" : "idle";
   if (ENTRY_EVENT_TYPES.includes(step.type)) return "entry";
-  if (step.result) return "result";
+  // The rewards follow the result: it stays on screen until the end (CDI-135).
+  if (scene.result) return "result";
   return getDungeonCombatActionProfile(step, scene.actors.find((actor) => actor.id === step.sourceActorId));
 }
 
@@ -678,6 +681,7 @@ export function createDungeonCombatSceneView(
         ? { transformedFrom: `undercity:${actor.contentKey}` } : {}),
       ...(visualPose === "neutral" ? { standInVisualKey: actorVisualKey(actor, "combat_idle") ?? undefined } : {}),
       ...(actor.contentKey === "rat-king:c" && !actor.visualVariant ? { nextVisualKey: "undercity:rat-king:c:monstrous" } : {}),
+      ...(step?.levelReached && step.sourceActorId === actor.id ? { levelReached: step.levelReached } : {}),
       ...(active && empowered ? { empowered } : {}),
       spellCast: spell === "shot-crippling"
         ? crippled ? { effect: spell, from: 0.5, to: 0.5 } : undefined

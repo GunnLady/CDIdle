@@ -306,6 +306,15 @@ Revue : `status-effects=king`.
 - Chaque action remonte ses acteurs. Une image déjà chargée est donc lue sans attendre (`peekEncounterVisualAsset`) :
   sinon le personnage disparaît pendant une image.
 
+## Fin de combat et gain de niveau — CDI-135 et CDI-161
+
+- Le résultat reste affiché, en haut de la scène, de la victoire ou de la défaite jusqu'à la fin des récompenses.
+- Un héros qui gagne un niveau passe devant le voile du résultat : éclat doré derrière lui, quelques étincelles et
+  « Niveau N » au-dessus de sa tête. Les héros se suivent, 2 000 ms chacun ; gagner seulement de l'XP n'affiche rien.
+- Le niveau vient du champ `levelAfter` de l'événement `hero.level_up`, jamais du message. Une ancienne trace sans ce
+  champ n'affiche aucun niveau. Sans animation, seul le texte reste.
+- Rendu : `src/components/dungeon/LevelUp.tsx` ; revue : `status-effects=full`.
+
 ## Provenance et poids
 
 Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`).

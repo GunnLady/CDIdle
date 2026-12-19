@@ -123,6 +123,8 @@ export interface EncounterSceneStep {
   intentChanges?: Array<{ actorId: string; intent: EncounterSceneIntent }>;
   effectApplications: EncounterSceneEffectApplication[];
   rewards: EncounterSceneReward[];
+  /** Level reached by the source hero after the fight (CDI-161). */
+  levelReached?: number;
   projection: "structured" | "summary";
   result: EncounterSceneResult | null;
 }
@@ -776,6 +778,8 @@ function buildSteps(
       ...(intentChanges.length ? { intentChanges } : {}),
       effectApplications,
       rewards,
+      ...(event.type === "hero.level_up" && sourceActorId && positiveInteger(event.levelAfter)
+        ? { levelReached: positiveInteger(event.levelAfter)! } : {}),
       projection: impacts.length || rewards.length
         ? "structured"
         : "summary",

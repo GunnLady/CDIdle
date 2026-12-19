@@ -28,6 +28,7 @@ import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
+import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -271,6 +272,7 @@ function CombatActor(props: {
       data-active={actor.active}
       data-actor-id={actor.id}
       data-state={displayedState}
+      data-level-up={actor.levelReached ? "" : undefined}
       data-status-cast={actor.statusCast?.category}
       data-spell-cast={actor.spellCast?.effect}
       data-spell-attack={actor.spellCast?.effect === "smite" || isElementalEffect(actor.spellCast?.effect) ? "" : undefined}
@@ -309,6 +311,7 @@ function CombatActor(props: {
           </div>
         </div>
       </div>
+      {actor.levelReached && <LevelUp key={`${props.actionKey}:level`} level={actor.levelReached} />}
       {actor.statusCast && (
         <StatusCastSparks key={`${actor.id}:${props.actionKey}:cast`} cast={actor.statusCast}
           timingScale={props.timingScale} />
