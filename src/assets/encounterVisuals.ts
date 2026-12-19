@@ -70,10 +70,6 @@ export const ENCOUNTER_VISUAL_KEYS = {
   },
   effects: {
     physicalImpact: "effect:physical-impact",
-    projectile: "effect:projectile",
-    magic: "effect:magic",
-    healing: "effect:healing",
-    support: "effect:support",
   },
   encounters: {
     trap: {
@@ -176,10 +172,6 @@ const undercityVisuals: StaticVisual[] = UNDERCITY_ZONE_VISUAL_PACKS.flatMap((pa
 const staticCatalog: Readonly<Record<string, EncounterVisualDescriptor>> = Object.fromEntries(([
   ...undercityVisuals,
   [ENCOUNTER_VISUAL_KEYS.effects.physicalImpact, "effect", "CDI-097 CSS impact profile", { x: 0.5, y: 0.2 }, 1, "✦"],
-  [ENCOUNTER_VISUAL_KEYS.effects.projectile, "effect", "CDI-113 CSS/SVG projectile profile", { x: 0, y: 0.5 }, 1, "➶"],
-  [ENCOUNTER_VISUAL_KEYS.effects.magic, "effect", "CDI-113 CSS/SVG magic profile", { x: 0, y: 0.5 }, 1, "✦"],
-  [ENCOUNTER_VISUAL_KEYS.effects.healing, "effect", "CDI-113 CSS/SVG allied healing profile", { x: 0, y: 0.5 }, 1, "+"],
-  [ENCOUNTER_VISUAL_KEYS.effects.support, "effect", "CDI-113 CSS/SVG enemy support profile", { x: 0, y: 0.5 }, 1, "+"],
   [ENCOUNTER_VISUAL_KEYS.encounters.trap.background, "background", "CDIdle ImageGen rest chamber v1 reused for CDI-115 challenges", { x: 0.5, y: 1 }, 1, "", restChamberBackgroundUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.trap.prop, "prop", "CDIdle ImageGen challenge trap v1", { x: 0.5, y: 0.94 }, 1, "△", challengeTrapUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.enigma.prop, "prop", "CDIdle ImageGen challenge enigma v1", { x: 0.5, y: 0.94 }, 1, "◇", challengeEnigmaUrl],

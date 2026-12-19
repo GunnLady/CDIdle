@@ -1,5 +1,6 @@
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
-import { isElementalEffect, type SpellCastView } from "../../domain/spellEffect";
+import { isElementalEffect, isShotEffect, type SpellCastView } from "../../domain/spellEffect";
+import { ShadowDrop } from "./ShadowDrop";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import styles from "./SpellCast.module.css";
 
@@ -142,10 +143,16 @@ function struck(body: Body, id: string, spriteUrl: string, glow: boolean): React
   return <OutlineLight id={id} body={body} spriteUrl={spriteUrl} reach={1} start={0.4} span={0.36} strength={0.8} />;
 }
 
-/** Drawing over the target's sprite, fitted to its visible body. */
-export function SpellCast({ cast, spriteLoaded, spriteUrl }: {
-  cast: SpellCastView; spriteLoaded: boolean; spriteUrl: string; key?: string;
-}) {
+type SpellCastProps = { cast: SpellCastView; spriteLoaded: boolean; spriteUrl: string; key?: string };
+
+/** Drawing on the target's sprite, fitted to its visible body. */
+export function SpellCast(props: SpellCastProps) {
+  if (props.cast.effect === "shot-crippling") return <ShadowDrop spriteLoaded={props.spriteLoaded} spriteUrl={props.spriteUrl} />;
+  // A shot brings no light of its own: the shared hit flash is enough.
+  return isShotEffect(props.cast.effect) ? null : <BodyCast {...props} />;
+}
+
+function BodyCast({ cast, spriteLoaded, spriteUrl }: SpellCastProps) {
   const anchor = useRef<SVGSVGElement>(null);
   const id = `spell-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const body = bodyUnits(useVisibleBody(anchor, spriteLoaded));

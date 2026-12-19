@@ -5,7 +5,7 @@ import {
   skillStatusEffectCategory,
   type StatusEffectCategory,
 } from "./statusEffectCategory";
-import { createSpellCastView, getSpellEffect, isDeviceStatus, type SpellCastView } from "./spellEffect";
+import { createSpellCastView, getSpellEffect, isDeviceStatus, isShotEffect, type SpellCastView } from "./spellEffect";
 import type { DungeonChallengeKind } from "../../shared/domain/dungeon-challenges";
 import {
   DUNGEON_SCENE_ENEMY_LIMIT,
@@ -43,7 +43,6 @@ export function getDungeonCombatEffectDurationMs(kind: DungeonCombatEffectKind):
   return kind === "skill" ? DUNGEON_COMBAT_EFFECT_DURATION_MS : kind === "critical" ? 500 : 400;
 }
 export const DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS = 720;
-export const DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS = 430;
 export const DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS = 430;
 /** Status cast by category (CDI-125): every recorded target reacts at once, after the cast gesture starts. */
 export const DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS = 150;
@@ -82,7 +81,6 @@ export function getDungeonCombatEffectPresentation(effect: Pick<DungeonCombatSce
     icon: effect.kind === "dodge" ? "↗" : effect.kind === "revival" ? "↑" : null,
   };
 }
-export type DungeonCombatActionEffectKind = "projectile" | "magic" | "healing" | "support";
 
 /** Action modes whose effect travels from the caster before reaching its targets. */
 const TRAVEL_ACTION_MODES: readonly DungeonCombatActionMode[] = [
@@ -166,16 +164,6 @@ export interface DungeonCombatSceneEffectView {
   contact?: { style: DungeonContactStyle; delayMs: number; reverse: boolean; pace: DungeonContactProfile["pace"] };
 }
 
-export interface DungeonCombatSceneActionEffectView {
-  id: string;
-  kind: DungeonCombatActionEffectKind;
-  sourceActorId: string;
-  targetActorId: string;
-  source: { xPercent: number; yPercent: number };
-  target: { xPercent: number; yPercent: number };
-  offset: number;
-}
-
 export interface DungeonCombatSceneView {
   encounterId: string;
   actionKey: string;
@@ -186,7 +174,6 @@ export interface DungeonCombatSceneView {
   environment: UndercityZoneId | "treasure-vault" | "rest-chamber" | "challenge-chamber" | "fallback";
   actors: DungeonCombatSceneActorView[];
   effects: DungeonCombatSceneEffectView[];
-  actionEffects: DungeonCombatSceneActionEffectView[];
   result: EncounterSceneResult | null;
   nonCombat?: "treasure" | "rest" | DungeonChallengeKind;
   nonCombatOutcome?: EncounterSceneResult | null;
@@ -403,7 +390,7 @@ function actionMode(scene: EncounterSceneState): DungeonCombatActionMode {
   if (!step) return scene.visibleCount === 0 ? "entry" : "idle";
   if (ENTRY_EVENT_TYPES.includes(step.type)) return "entry";
   if (step.result) return "result";
-  return getDungeonCombatActionProfile(step);
+  return getDungeonCombatActionProfile(step, scene.actors.find((actor) => actor.id === step.sourceActorId));
 }
 
 function impactReaction(
@@ -488,7 +475,8 @@ function statusCastFor(
 ): { statusCast?: DungeonCombatStatusCastView } {
   if (!step || actorState(actor) === "ko") return {};
   const category = skillStatusEffectCategory(step.skillId);
-  if (!category) return {};
+  // The crippling shot draws its own debuff (ShadowDrop).
+  if (!category || isShotEffect(getSpellEffect(step))) return {};
   if (step.effectApplications.some((application) => application.targetActorId === actor.id)) {
     return { statusCast: {
       category, delayMs: DUNGEON_COMBAT_STATUS_CAST_TARGET_DELAY_MS, ...(isDeviceStatus(step.skillId) ? { device: true } : {}),
@@ -497,19 +485,13 @@ function statusCastFor(
   return {};
 }
 
-function actorMotion(mode: DungeonCombatActionMode, active: boolean): DungeonCombatActorMotion {
+function actorMotion(mode: DungeonCombatActionMode, active: boolean, shot: boolean): DungeonCombatActorMotion {
   if (mode === "entry") return "enter";
   if (!active) return "idle";
   if (mode === "melee") return "melee";
-  if (mode === "projectile") return "ranged";
+  if (mode === "projectile" || shot) return "ranged";
   if (mode === "magic" || mode === "healing" || mode === "support" || mode === "status") return "cast";
   return "focus";
-}
-
-function actionEffectKind(mode: DungeonCombatActionMode): DungeonCombatActionEffectKind | null {
-  return TRAVEL_ACTION_MODES.includes(mode)
-    ? mode as DungeonCombatActionEffectKind
-    : null;
 }
 
 function effectDelayMs(
@@ -543,14 +525,6 @@ function actorResourceDelayMs(
   return baseDelay + ((changes.length - 1) * DUNGEON_COMBAT_EFFECT_STAGGER_MS);
 }
 
-function actionEffectPoint(actor: DungeonCombatSceneActorView): { xPercent: number; yPercent: number } {
-  const lift = Math.max(8, Math.min(17, 10 * Math.sqrt(actor.standard.scale)));
-  return {
-    xPercent: actor.standard.xPercent,
-    yPercent: actor.standard.yPercent - lift,
-  };
-}
-
 export function createDungeonCombatSceneView(
   scene: EncounterSceneState,
   enemyRoles: readonly DungeonCombatEnemyRole[] = [],
@@ -565,7 +539,7 @@ export function createDungeonCombatSceneView(
   const visibleImpacts = step
     ? step.impacts.filter((impact) => selectedIds.has(impact.targetActorId))
     : [];
-  const spell = getSpellEffect(step);
+  const spell = getSpellEffect(step, scene.actors.find((actor) => actor.id === step?.sourceActorId));
   const contact = mode === "melee" ? getDungeonContactProfile(step, activeActor) : null;
   const contactImpacts = visibleImpacts.filter((impact) => impact.kind === "damage"
     || impact.kind === "defeat" || impact.kind === "dodge");
@@ -605,6 +579,9 @@ export function createDungeonCombatSceneView(
     }
     const active = actor.id === activeActor?.id;
     const visualPose = actor.team === "heroes" ? heroVisualPose(mode) : null;
+    // The crippling shot deals no damage: its target is the one that receives the debuff, and it still feels the hit.
+    const crippled = spell === "shot-crippling" && actorState(actor) !== "ko"
+      && Boolean(step?.effectApplications.some((application) => application.targetActorId === actor.id));
     const received = contactImpacts.filter((impact) => impact.targetActorId === actor.id);
     const healthChanges = contact ? received.flatMap((impact) => impact.hp
       ? [{ value: impact.hp.after, delayMs: contactTime(impact) }] : []) : undefined;
@@ -627,7 +604,7 @@ export function createDungeonCombatSceneView(
       manaDelayMs: actorResourceDelayMs(impactsByActorId.get(actor.id) ?? [], mode, "mana"),
       state: actorState(actor),
       active,
-      motion: actorMotion(mode, active),
+      motion: actorMotion(mode, active, isShotEffect(spell)),
       contact: active && contact ? contact : undefined,
       reactionContact: received.length ? {
         delayMs: contact ? contactTime(received[0]) : effectDelayMs(mode, "damage"),
@@ -635,18 +612,20 @@ export function createDungeonCombatSceneView(
         intervalMs: received.length > 1
           ? contact ? contactTime(received[1]) - contactTime(received[0]) : DUNGEON_COMBAT_EFFECT_STAGGER_MS
           : 150,
-      } : undefined,
-      hitFlashes: received.flatMap((impact, index) => impact.kind === "dodge" ? [] : [{
+      } : crippled ? { delayMs: DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS, count: 1, intervalMs: 150 } : undefined,
+      hitFlashes: crippled ? [{ delayMs: DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS, critical: false }] : received.flatMap((impact, index) => impact.kind === "dodge" ? [] : [{
         delayMs: contact ? contactTime(impact) : effectDelayMs(mode, "damage") + index * DUNGEON_COMBAT_EFFECT_STAGGER_MS,
         critical: impact.critical === true || step?.type === "hero.hit.critical",
       }]),
-      reaction: impactReaction(actor, impactsByActorId.get(actor.id) ?? []),
+      reaction: crippled ? "impact" : impactReaction(actor, impactsByActorId.get(actor.id) ?? []),
       idleDurationMs: idleRhythm[0],
       idleDelayMs: idleRhythm[1],
       metaOffsetYPercent: actor.contentKey ? actorMetaOffsetsYPercent[actor.contentKey] ?? 0 : 0,
       statusMarkers: statusMarkers(actor, scene.activeEffects, step, mode),
       ...statusCastFor(actor, step),
-      spellCast: createSpellCastView(spell, impactsByActorId.get(actor.id) ?? []),
+      spellCast: spell === "shot-crippling"
+        ? crippled ? { effect: spell, from: 0.5, to: 0.5 } : undefined
+        : createSpellCastView(spell, impactsByActorId.get(actor.id) ?? []),
       standard,
       zoomed,
     }];
@@ -661,37 +640,11 @@ export function createDungeonCombatSceneView(
     offset: 0,
     delayMs: 0,
   }] : [];
-  const actionEffects: DungeonCombatSceneActionEffectView[] = [];
-  // Spells with their own rendering replace the generic travelling effect.
-  const travelKind = spell ? null : actionEffectKind(mode);
   let visualEffectCount = effects.length;
   for (const impact of visibleImpacts) {
     const target = actorsById.get(impact.targetActorId);
     if (!target) continue;
     let offset = targetOffsets.get(target.id) ?? 0;
-    const source = impact.sourceActorId ? actorsById.get(impact.sourceActorId) : undefined;
-    const carriesAction = impact.kind === "damage"
-      || impact.kind === "defeat"
-      || impact.kind === "healing"
-      || impact.kind === "recovery";
-    if (
-      visualEffectCount < DUNGEON_COMBAT_EFFECT_LIMIT
-      && travelKind
-      && source
-      && source.id !== target.id
-      && carriesAction
-    ) {
-      actionEffects.push({
-        id: `${impact.id}:action`,
-        kind: travelKind,
-        sourceActorId: source.id,
-        targetActorId: target.id,
-        source: actionEffectPoint(source),
-        target: actionEffectPoint(target),
-        offset,
-      });
-      visualEffectCount += 1;
-    }
     for (const [idSuffix, kind, label] of effectDetails(step!, impact)) {
       if (visualEffectCount >= DUNGEON_COMBAT_EFFECT_LIMIT) break;
       const paired = (contact?.pace === "double" || contact?.pace === "combo") && contactImpacts.includes(impact);
@@ -733,7 +686,6 @@ export function createDungeonCombatSceneView(
     environment: environment ?? "fallback",
     actors,
     effects,
-    actionEffects,
     result: scene.result,
   };
 }

@@ -5,12 +5,14 @@ import { getSpellEffect } from "../../src/domain/spellEffect";
 import { deviceRecord } from "../browser/fixtures/deviceRecord";
 import { elementalRecord } from "../browser/fixtures/elementalRecord";
 import { sacredNatureRecord } from "../browser/fixtures/sacredNatureRecord";
+import { shotRecord } from "../browser/fixtures/shotRecord";
 
-describe("spell effects (CDI-122 to CDI-124)", () => {
+describe("spell effects (CDI-121 to CDI-124)", () => {
   it("reads structured identifiers only", () => {
     expect(getSpellEffect(null)).toBeNull();
     expect(getSpellEffect({ type: "hero.skill.heal", skillId: "soothing_song" })).toBe("heal-song");
-    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "precise_shot" })).toBeNull();
+    expect(getSpellEffect({ type: "hero.skill.damage", skillId: "precise_shot" })).toBe("shot-precise");
+    expect(getSpellEffect({ type: "hero.skill.debuff", skillId: "crippling_shot" })).toBe("shot-crippling");
     expect(getSpellEffect({ type: "hero.skill.damage", skillId: "fire_bolt" })).toBe("fire");
     // The identifier alone is not enough: the recorded action must be an attack.
     expect(getSpellEffect({ type: "hero.skill.buff", skillId: "fire_bolt" })).toBeNull();
@@ -20,12 +22,60 @@ describe("spell effects (CDI-122 to CDI-124)", () => {
     expect(getSpellEffect({ type: "hero.skill.heal", skillId: "constructor" })).toBe("heal");
   });
 
+  it("shoots the basic attack of archers and named shooters, never of anyone else", () => {
+    const attack = (type: string, source: { visualKey: string | null; contentKey: string | null }) => getSpellEffect({ type, skillId: null }, source);
+    for (const variant of [0, 4, 5, 13, 19]) {
+      expect(attack("hero.hit", { visualKey: `Archer_Female_${variant}`, contentKey: null })).toBe("shot");
+    }
+    expect(attack("enemy.hit", { visualKey: null, contentKey: "court-guard:b" })).toBe("shot");
+    expect(attack("hero.hit", { visualKey: "Guerrier_Male_1", contentKey: null })).toBeNull();
+    expect(attack("enemy.hit", { visualKey: null, contentKey: "exile-patrol:a" })).toBeNull();
+    expect(attack("enemy.hit", { visualKey: null, contentKey: "smuggler-captain:b" })).toBeNull();
+    expect(getSpellEffect({ type: "hero.hit", skillId: null })).toBeNull();
+  });
+
+  it("draws the CDI-121 shots on their recorded target, with their damage at the impact", () => {
+    const timeline = createEncounterSceneTimeline(shotRecord);
+    const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
+    const shots = timeline.steps.flatMap((_step, index) => {
+      const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
+      const caster = view.actors.find((actor) => actor.active);
+      const damage = view.effects.filter((effect) => ["damage", "critical", "defeat", "dodge"].includes(effect.kind)).map((effect) => [effect.kind, effect.delayMs]);
+      return view.actors.flatMap((actor) => actor.spellCast ? [[
+        view.actionMode, caster?.motion, sources.get(caster!.id), actor.spellCast.effect, sources.get(actor.id), actor.spellCast.missed ?? false, damage,
+      ]] : []);
+    });
+    expect(shots).toEqual([
+      ["projectile", "ranged", "archer-a", "shot", "guard", false, [["damage", 430]]],
+      ["projectile", "ranged", "archer-b", "shot-precise", "crossbow", false, [["damage", 430]]],
+      ["projectile", "ranged", "crossbow", "shot", "archer-a", false, [["damage", 430]]],
+      // No damage is invented for the crippling shot.
+      ["status", "ranged", "archer-a", "shot-crippling", "guard", false, []],
+      ["projectile", "ranged", "archer-b", "shot-piercing", "guard", false, [["damage", 430]]],
+      ["projectile", "ranged", "crossbow", "shot", "archer-b", true, [["dodge", 430]]],
+      ["projectile", "ranged", "archer-b", "shot", "medic", false, [["critical", 430]]],
+      ["projectile", "ranged", "archer-a", "shot-piercing", "crossbow", false, [["defeat", 430]]],
+    ]);
+  });
+
+  it("makes the target of the crippling shot feel the hit, without a mana shield or any damage", () => {
+    const timeline = createEncounterSceneTimeline(shotRecord);
+    const index = timeline.steps.findIndex((step) => step.skillId === "crippling_shot");
+    const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
+    const struck = view.actors.filter((actor) => actor.reaction !== "none");
+    expect(struck.map((actor) => timeline.actors.find((entry) => entry.id === actor.id)?.sourceId)).toEqual(["guard"]);
+    expect(struck[0]).toMatchObject({
+      reaction: "impact", reactionContact: { delayMs: 430, count: 1 }, hitFlashes: [{ delayMs: 430, critical: false }],
+      spellCast: { effect: "shot-crippling" }, statusMarkers: [{ name: "Tir handicapant" }],
+    });
+    expect(view.actors.every((actor) => actor.statusCast === undefined)).toBe(true);
+  });
+
   it("draws each action on its recorded target, including oneself and a lethal smite", () => {
     const timeline = createEncounterSceneTimeline(sacredNatureRecord);
     const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
     const casts = timeline.steps.flatMap((step, index) => {
       const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
-      expect(view.actionEffects).toEqual([]);
       return view.actors.flatMap((actor) => {
         const effect = actor.spellCast?.effect ?? actor.statusCast?.category;
         return effect ? [[step.skillId ?? step.type, effect, sources.get(actor.id)]] : [];
@@ -60,7 +110,6 @@ describe("spell effects (CDI-122 to CDI-124)", () => {
     const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
     const casts = timeline.steps.flatMap((_step, index) => {
       const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
-      expect(view.actionEffects).toEqual([]);
       const caster = view.actors.find((actor) => actor.active);
       return view.actors.flatMap((actor) => actor.spellCast
         ? [[view.actionMode, sources.get(caster!.id), actor.spellCast.effect, sources.get(actor.id), actor.healthDelayMs, actor.state === "ko"]] : []);
@@ -80,7 +129,6 @@ describe("spell effects (CDI-122 to CDI-124)", () => {
     const sources = new Map(timeline.actors.map((actor) => [actor.id, actor.sourceId]));
     const casts = timeline.steps.flatMap((step, index) => {
       const view = createDungeonCombatSceneView(projectEncounterScene(timeline, { visibleCount: index + 1, complete: false }));
-      expect(view.actionEffects).toEqual([]);
       const targets = view.actors.filter((actor) => actor.spellCast || actor.statusCast);
       return targets.length ? [[
         step.skillId, view.actionMode, targets[0].spellCast?.effect ?? targets[0].statusCast,

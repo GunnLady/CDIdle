@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { ElementalEffect } from "../../domain/spellEffect";
+import { isShotEffect, type ElementalEffect } from "../../domain/spellEffect";
 import { AT_FEET, HIT, n, Paints, TRAVEL, type BoltStyle, type Point } from "./spellBoltArt";
 import { measureVisibleBody, type BodyBox } from "./visibleBody";
 import styles from "./SpellBolt.module.css";
+
+/** Chest height of a standing shooter, as a share of the actor box from its bottom. */
+const SHOT_HEIGHT = 0.58;
 
 /** Stage pixels; `unit` scales the drawings with the size of the actors. */
 interface Flight { width: number; height: number; source: Point; targets: (Point & { feet: number; size: number })[]; unit: number }
@@ -11,7 +14,7 @@ interface Flight { width: number; height: number; source: Point; targets: (Point
  * Elemental attacks (CDI-122, CDI-123): one rhythm (gather in the hand, reach the
  * target at the impact, dissipate), one silhouette and one speed per element.
  */
-export function SpellBolt({ effect }: { effect: ElementalEffect; key?: string }) {
+export function SpellBolt({ effect, missed = false }: { effect: ElementalEffect; missed?: boolean; key?: string }) {
   const anchor = useRef<SVGSVGElement>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
 
@@ -50,10 +53,13 @@ export function SpellBolt({ effect }: { effect: ElementalEffect; key?: string })
         width: stage.offsetWidth, height: stage.offsetHeight, unit,
         // Device attacks gather in front of the body, away from the weapon. Spells leave
         // from the raised staff or hand on the side of the target, at chest height when nothing is raised there.
-        source: effect === "arc" || effect === "flame-jet" ? { x: caster.shell.left - stage.getBoundingClientRect().left + caster.shell.width / 2 + side * 34 * unit, y: caster.y + caster.height * 0.52 }
+        // Shots form at a fixed place of the actor box: neither the pose nor the weapon moves them.
+        source: isShotEffect(effect) ? { x: caster.shell.left - stage.getBoundingClientRect().left + caster.shell.width / 2 + side * 56 * unit, y: caster.shell.bottom - stage.getBoundingClientRect().top - caster.shell.height * SHOT_HEIGHT }
+          : effect === "arc" || effect === "flame-jet" ? { x: caster.shell.left - stage.getBoundingClientRect().left + caster.shell.width / 2 + side * 34 * unit, y: caster.y + caster.height * 0.52 }
           : caster.point && caster.point.y < caster.y + caster.height * 0.4
           ? caster.point : { x: caster.x + side * caster.width * 0.42, y: caster.y + caster.height * 0.36 },
-        targets: bodies.map((body) => ({ x: body.x, y: body.y + body.height * 0.45, feet: body.y + body.height - 3,
+        targets: bodies.map((body) => ({
+          x: body.x, y: body.y + body.height * 0.45, feet: body.y + body.height - 3,
           // Rock and flames follow the height of the target: low for a rat, tall for a boss.
           size: Math.min(1.45, Math.max(0.5, body.height / unit / 105)) })),
       });
@@ -73,7 +79,7 @@ export function SpellBolt({ effect }: { effect: ElementalEffect; key?: string })
     drawing = <>
       <Paints />
       <g transform={`translate(${n(source.x)} ${n(source.y)}) rotate(${n(angle)}) scale(${unit.toFixed(3)})`}
-        style={{ "--distance": `${n(distance)}px` } as BoltStyle}>{TRAVEL[effect](distance)}</g>
+        style={{ "--distance": `${n(distance)}px` } as BoltStyle}>{TRAVEL[effect](distance, missed)}</g>
       {/* The hits stay upright: fire rises, blades fall. They only mirror with the side of the caster. */}
       {targets.map((target, index) => {
         const [y, scale] = AT_FEET.includes(effect) ? [target.feet, unit * target.size] : [target.y, unit];

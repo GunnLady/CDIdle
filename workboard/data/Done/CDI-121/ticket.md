@@ -1,7 +1,7 @@
 ---
 id: CDI-121
 title: Animer les tirs à l’arc et à l’arbalète
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -54,10 +54,10 @@ Bases des sprites équipés visuellement d’arc/arbalète ; precise_shot, pierc
 
 ## Criteres d'acceptation
 
-- [ ] Visée/décoche ou départ mécanique se lisent ; projectile part de l’arme, suit la direction et atteint la vraie cible.
-- [ ] Perforante reste monocible ; handicapant applique son debuff sans inventer de dégâts.
-- [ ] Esquive manque réellement la cible ; PV/impact/nombre suivent le même contact et le tireur reprend son attente.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Visée/décoche ou départ mécanique se lisent ; le tir se forme devant l’acteur, à un endroit indépendant de la pose et de l’arme (décision du 19 décembre 2026), suit la direction et atteint la vraie cible.
+- [x] Perforante reste monocible ; handicapant applique son debuff sans inventer de dégâts.
+- [x] Esquive manque réellement la cible ; PV/impact/nombre suivent le même contact et le tireur reprend son attente.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -88,3 +88,24 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture au 19 décembre 2026
+
+- Première version (flèche dessinée qui se plante) refusée par l'utilisateur ; « trait de vent » retenu
+  parmi trois pistes, avec un départ mélangeant fil tendu et souffle.
+- Demande de l'utilisateur : les compétences ne dépendent pas du sprite. Cette décision remplace
+  « projectile part de l'arme ».
+- `precise_shot` refait autour de la visée ; `crippling_shot` : tir de base, puis ombre violette qui tombe, choisie
+  après refus du bouclier de mana, des morceaux d'armure et du rouge. Une couleur par tir spécial.
+- Rendus validés par l'utilisateur le 19 décembre 2026. Détail : « Tirs à l'arc et à l'arbalète »
+  dans `docs/development/dungeon-2d-combat-effects.md`.
+- Clés couvertes : attaques de base des Archers et des ennemis `smuggler-escort:b`, `exile-patrol:b`,
+  `bastion-defenders:b`, `court-guard:b` ; `precise_shot`, `piercing_arrow`, `crippling_shot`.
+- Aucune image ajoutée, aucun ticket artistique, aucun déploiement. Projectile générique de CDI-113 supprimé.
+- Revue : `status-effects=shots` et `status-effects=solo`.
+
+Contrôles : typecheck, lint, déterminisme, secrets, journaux, migrations, visuels du donjon, workboard,
+build et bundle sans erreur ; 1 229 tests unitaires et seuils de couverture atteints ; 146 tests navigateur
+de mise en page réussis. Trois échouent : « loads all available UnderCity packs » (1024, 1280, 1440 px) se bloque au
+chargement de `king-herald`. Ils échouaient déjà sur le commit `24e079a`, avant ce lot ; à traiter à part.
+Le test navigateur avec Supabase local (`npm run test:browser`) réussit aussi.

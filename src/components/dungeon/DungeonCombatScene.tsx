@@ -5,7 +5,6 @@ import { getUndercityBackgroundVisualKey } from "../../assets/undercityVisualMan
 import {
   DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS,
   DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS,
-  DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS,
   DUNGEON_COMBAT_CONTACT_TIMELINE,
   DUNGEON_COMBAT_EFFECT_DURATION_MS,
   DUNGEON_COMBAT_EFFECT_LIMIT,
@@ -13,7 +12,6 @@ import {
   DUNGEON_COMBAT_STATUS_MARKER_LIMIT,
   getDungeonCombatEffectDurationMs,
   getDungeonCombatEffectPresentation,
-  type DungeonCombatSceneActionEffectView,
   type DungeonCombatSceneActorView,
   type DungeonCombatSceneEffectView,
   type DungeonCombatSceneView,
@@ -160,7 +158,7 @@ function VisualAsset({ className, testId, visualKey, cast }: {
         <ManaShield key={castReady.actionKey} motion={shield} spriteLoaded={ratio !== null} />
       )}
       {castReady?.spell && (
-        <Fragment key={castReady.actionKey}>
+        <Fragment key={`${castReady.actionKey}:spell`}>
           <SpellCast cast={castReady.spell} spriteLoaded={ratio !== null} spriteUrl={url ?? ""} />
         </Fragment>
       )}
@@ -706,83 +704,6 @@ function CombatEffect({ actorName, effect }: {
   );
 }
 
-function actionEffectVisualKey(kind: DungeonCombatSceneActionEffectView["kind"]): string {
-  return ENCOUNTER_VISUAL_KEYS.effects[kind];
-}
-
-function ActionEffectGlyph({ kind }: { kind: DungeonCombatSceneActionEffectView["kind"] }) {
-  return kind === "projectile"
-    ? <path className={styles.actionEffectPayloadGlyph} d="M -1.8 -0.7 L 1.8 0 L -1.8 0.7 L -1.05 0 Z" />
-    : <circle className={styles.actionEffectPayloadGlyph} cx="0" cy="0" r="1.05" />;
-}
-
-function CombatActionEffect({ effect }: { effect: TimedEffect<DungeonCombatSceneActionEffectView>; key?: string }) {
-  const deltaX = effect.target.xPercent - effect.source.xPercent;
-  const deltaY = effect.target.yPercent - effect.source.yPercent;
-  const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
-  const control = {
-    x: effect.source.xPercent + (deltaX * 0.5),
-    y: Math.min(effect.source.yPercent, effect.target.yPercent) - Math.min(7, Math.max(2.5, Math.abs(deltaX) * 0.09)),
-  };
-  const path = `M ${effect.source.xPercent} ${effect.source.yPercent} Q ${control.x} ${control.y} ${effect.target.xPercent} ${effect.target.yPercent}`;
-  const midpoint = {
-    x: (0.25 * effect.source.xPercent) + (0.5 * control.x) + (0.25 * effect.target.xPercent),
-    y: (0.25 * effect.source.yPercent) + (0.5 * control.y) + (0.25 * effect.target.yPercent),
-  };
-  const timingScale = effect.timingScale;
-  const effectDelayMs = effect.delayMs;
-  const style = {
-    "--effect-delay": `${effectDelayMs}ms`,
-    "--effect-impact-delay": `${effectDelayMs + DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
-    "--combat-impact-delay": `${DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
-    "--action-effect-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS * timingScale}ms`,
-    "--action-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`,
-  } as SceneStyle;
-  return (
-    <g
-      data-kind={effect.kind}
-      data-source-actor-id={effect.sourceActorId}
-      data-target-actor-id={effect.targetActorId}
-      data-testid="dungeon-combat-action-effect"
-      data-visual-key={actionEffectVisualKey(effect.kind)}
-      style={style}
-    >
-      <path
-        className={styles.actionEffectTrail}
-        d={path}
-        vectorEffect="non-scaling-stroke"
-      />
-      <g className={styles.actionEffectPayload} data-testid="dungeon-combat-action-payload">
-        <g
-          className={styles.actionEffectPayloadAnimated}
-        >
-          <animateMotion
-            begin={`${effectDelayMs}ms`}
-            dur={`${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`}
-            fill="freeze"
-            path={path}
-            rotate={effect.kind === "projectile" ? "auto" : undefined}
-          />
-          <ActionEffectGlyph kind={effect.kind} />
-        </g>
-        <g
-          className={styles.actionEffectPayloadStatic}
-          transform={`translate(${midpoint.x} ${midpoint.y}) rotate(${angle})`}
-        >
-          <ActionEffectGlyph kind={effect.kind} />
-        </g>
-      </g>
-      <circle
-        className={styles.actionEffectImpact}
-        cx={effect.target.xPercent}
-        cy={effect.target.yPercent}
-        r={0.9}
-        vectorEffect="non-scaling-stroke"
-      />
-    </g>
-  );
-}
-
 export default function DungeonCombatScene({
   view,
   animationsEnabled = true,
@@ -797,13 +718,13 @@ export default function DungeonCombatScene({
   const background = useEncounterVisualAsset(backgroundKey);
   const resultLabel = view.result === "victory" ? "Victoire" : view.result === "defeat" ? "Défaite" : null;
   const kind = view.nonCombat;
-  const streamedEffects = useDungeonCombatEffectStream({
+  const labelEffects = useDungeonCombatEffectStream({
     scopeKey: view.encounterId,
     actionKey: view.actionKey,
-    effects: [...view.actionEffects, ...view.effects].map((effect) => ({
+    effects: view.effects.map((effect) => ({
       ...effect,
       timingScale,
-      delayMs: (("delayMs" in effect ? effect.delayMs : 0) + effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS) * timingScale,
+      delayMs: (effect.delayMs + effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS) * timingScale,
     })),
     animationsEnabled,
     durationMs: DUNGEON_COMBAT_EFFECT_DURATION_MS * timingScale,
@@ -811,9 +732,7 @@ export default function DungeonCombatScene({
     limit: DUNGEON_COMBAT_EFFECT_LIMIT,
     clearPrevious: view.actionMode === "entry" || view.actionMode === "result",
   });
-  const boltEffect = view.actors.map((actor) => actor.spellCast?.effect).find(isElementalEffect);
-  const labelEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneEffectView> => "label" in effect);
-  const actionEffects = streamedEffects.filter((effect): effect is TimedEffect<DungeonCombatSceneActionEffectView> => !("label" in effect));
+  const boltCast = view.actors.map((actor) => actor.spellCast).find((cast) => isElementalEffect(cast?.effect));
 
   return (
     <section
@@ -830,7 +749,6 @@ export default function DungeonCombatScene({
         "--combat-action-duration": `${DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS * timingScale}ms`,
         "--combat-contact-duration": `${DUNGEON_COMBAT_CONTACT_TIMELINE.idleMs * timingScale}ms`,
         "--combat-impact-delay": `${DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS * timingScale}ms`,
-        "--combat-travel-duration": `${DUNGEON_COMBAT_ACTION_TRAVEL_DURATION_MS * timingScale}ms`,
       } as SceneStyle}
       tabIndex={0}
     >
@@ -854,18 +772,8 @@ export default function DungeonCombatScene({
         {view.actors.some((actor) => actor.spellCast?.effect === "heal-song") && (
           <TeamSong key={`${view.actionKey}:song`} />
         )}
-        {boltEffect && <SpellBolt key={`${view.actionKey}:bolt`} effect={boltEffect} />}
-        {actionEffects.length > 0 && (
-          <svg
-            aria-hidden="true"
-            className={styles.actionEffects}
-            preserveAspectRatio="none"
-            viewBox="0 0 100 100"
-          >
-            {actionEffects.map((effect) => (
-              <CombatActionEffect effect={effect} key={effect.id} />
-            ))}
-          </svg>
+        {boltCast && isElementalEffect(boltCast.effect) && (
+          <SpellBolt key={`${view.actionKey}:bolt`} effect={boltCast.effect} missed={boltCast.missed} />
         )}
         {kind && <>
           <VisualAsset

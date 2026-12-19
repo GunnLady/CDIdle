@@ -8,10 +8,11 @@ export const CREWS: readonly UndercityEncounterBlueprint[] = UNDERCITY_ZONES.fla
 const ATTACKS = [
   ["mage", "fire_bolt", "fire"], ["mage", "ice_shard", "ice"], ["mage", "lightning_bolt", "lightning"], ["mage", "water_lance", "water"],
   ["mage", "stone_spike", "earth"], ["mage", "wind_blade", "wind"], ["gunner", "lightning_arc", "lightning"],
+  ["archer", "precise_shot", "physical"], ["archer", "piercing_arrow", "physical"],
 ] as const;
 
-/** The elemental and device attacks against one formation, by the given mage and artificer portraits. */
-export function createCrewRecord(crew: UndercityEncounterBlueprint, mage: string, gunner: string): CanonicalDungeonEncounterRecord {
+/** The elemental and device attacks against one formation, by the given mage, artificer and archer portraits. */
+export function createCrewRecord(crew: UndercityEncounterBlueprint, mage: string, gunner: string, archer: string): CanonicalDungeonEncounterRecord {
   const enemies = crew.members.map((member) => ({ id: `crew-${member.key}`, name: member.name, hp: 900, maxHp: 900 }));
   const hit = { type: "hero.skill.damage" as const, category: "combat-hero" as const, round: 1, damage: 10 };
   const life = enemies.map((enemy) => enemy.maxHp);
@@ -30,7 +31,7 @@ export function createCrewRecord(crew: UndercityEncounterBlueprint, mage: string
     ...deviceRecord, encounterId: `crew-${crew.id}`, enemies, transcript,
     initialActors: {
       v: 1, b: crew.id, e: crew.members.map((member) => [member.key, 900, 900] as [string, number, number]),
-      h: [["gunner", gunner, 50, 50, 120, 120, 0], ["mage", mage, 44, 44, 120, 120, 0]],
+      h: [["gunner", gunner, 50, 50, 120, 120, 0], ["mage", mage, 44, 44, 120, 120, 0], ["archer", archer, 50, 50, 120, 120, 0]],
     },
   };
 }

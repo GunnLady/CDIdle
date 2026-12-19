@@ -81,6 +81,44 @@
 .blaze { opacity: 0; animation: blaze calc(var(--spell-time) * 0.42) ease-out calc(var(--impact) * 0.96 + var(--order) * 24ms); }
 .flash { opacity: 0; animation: strike-fade calc(var(--flicker) * 1.5) ease-in calc(var(--impact) - var(--flicker) * 0.4 + var(--flicker) * 1.15 * var(--order)); }
 
+/* Shots: a thread is pulled back, snaps and kicks the air, then a streak cuts the target. */
+.thread { opacity: 0; animation: thread-pull calc(var(--impact) * (var(--start) - 0.14)) calc(var(--impact) * 0.14); }
+.tension { opacity: 0; animation: tension calc(var(--impact) * (var(--start) - 0.14)) calc(var(--impact) * 0.14); }
+.snap { opacity: 0; animation: snap calc(var(--impact) * 0.24) ease-in calc(var(--impact) * (var(--start) - 0.04)); }
+.kick { --shard-at: calc(var(--impact) * (var(--start) - 0.04)); --shard-time: calc(var(--impact) * 0.3); }
+.recoil { --shard-at: var(--impact); --shard-time: calc(var(--spell-time) * 0.22); }
+.airShard { opacity: 0; animation: air-shard var(--shard-time) var(--shard-at); }
+.streak { opacity: 0; animation: pour calc(var(--impact) * (1 - var(--start)) * var(--past)) linear calc(var(--impact) * var(--start)); }
+.gash { opacity: 0; animation: gash calc(var(--spell-time) * 0.24) var(--impact); }
+.airRing { opacity: 0; animation: air-ring calc(var(--spell-time) * 0.1) ease-out var(--impact); }
+
+/* Precise shot: the aim holds, then one line and one bright point. */
+.threadHeld { opacity: 0; animation: thread-hold calc(var(--impact) * (var(--start) - 0.1)) calc(var(--impact) * 0.1); }
+.aimGlint { opacity: 0; animation: aim-glint calc(var(--impact) * 0.3) calc(var(--impact) * (var(--start) - 0.28)); }
+.sightline { opacity: 0; animation: sightline calc(var(--impact) * (1 - var(--start)) + var(--spell-time) * 0.26) calc(var(--impact) * var(--start)); }
+.star { opacity: 0; animation: star calc(var(--spell-time) * 0.28) var(--impact); }
+
+@keyframes thread-hold {
+  0% { opacity: 1; transform: scaleX(0); animation-timing-function: cubic-bezier(0.15, 0.7, 0.3, 1); }
+  45%, 94% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: scaleX(0); }
+}
+@keyframes aim-glint { 0% { opacity: 1; transform: scale(0); } 60% { opacity: 1; transform: none; } 90% { opacity: 1; transform: scale(0.8); } 100% { opacity: 1; transform: scale(0); } }
+/* The line reaches the target with the damage: 43 ms of its 323 ms. */
+@keyframes sightline { 0% { opacity: 1; transform: scaleX(0); } 13.3%, 40% { opacity: 1; transform: none; animation-timing-function: ease-in; } 100% { opacity: 0.4; transform: scaleY(0); } }
+@keyframes star { 0% { opacity: 1; transform: scale(0.3); animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); } 25%, 45% { opacity: 1; transform: none; animation-timing-function: ease-in; } 100% { opacity: 1; transform: scale(0.7, 0); } }
+
+@keyframes thread-pull {
+  0% { opacity: 1; transform: scaleX(0); animation-timing-function: cubic-bezier(0.15, 0.7, 0.3, 1); }
+  90% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: scaleX(0); }
+}
+@keyframes tension { 0% { opacity: 1; transform: scale(0); } 90% { opacity: 1; transform: none; } 100% { opacity: 1; transform: scale(1.4, 0.6); } }
+@keyframes snap { 0% { opacity: 1; transform: none; } 100% { opacity: 0.6; transform: scale(0.5, 0); } }
+@keyframes air-shard { 0% { opacity: 1; transform: scale(0.4, 1); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); } 55% { opacity: 1; transform: translateX(calc(var(--reach) * 0.85)); animation-timing-function: ease-in; } 100% { opacity: 0.5; transform: translateX(var(--reach)) scale(0.9, 0); } }
+@keyframes gash { 0% { opacity: 1; transform: scaleX(0.5); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); } 45% { opacity: 1; transform: scale(1.05, 0.85); } 100% { opacity: 0.4; transform: scale(1.1, 0); } }
+@keyframes air-ring { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: none; } }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes disc-leave { from { opacity: 1; transform: translateX(var(--distance)); } to { opacity: 0; transform: translateX(var(--past)); } }
 @keyframes pour { from { opacity: 1; } to { opacity: 1; transform: translateX(var(--end)); } }

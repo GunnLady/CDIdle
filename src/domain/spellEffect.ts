@@ -1,11 +1,13 @@
-import type { EncounterSceneImpact, EncounterSceneStep } from "./encounterSceneProjection";
+import type { EncounterSceneActor, EncounterSceneImpact, EncounterSceneStep } from "./encounterSceneProjection";
+import { parseHeroPortraitCacheKey } from "./heroPortrait";
 
 /**
  * Spell rendering rule (CDI-124): what the action does sets the movement, its
  * origin the colour and matter, its strength the size. Every heal brings light
  * into the body; heroes and enemies share the basic one.
  */
-const ELEMENTAL_EFFECTS = ["fire", "ice", "lightning", "water", "stone", "wind", "flame-jet", "arc"] as const;
+const ELEMENTAL_EFFECTS = ["fire", "ice", "lightning", "water", "stone", "wind", "flame-jet", "arc",
+  "shot", "shot-precise", "shot-piercing", "shot-crippling"] as const;
 export type ElementalEffect = typeof ELEMENTAL_EFFECTS[number];
 export type SpellEffect = "heal" | "heal-nature" | "heal-song" | "smite" | ElementalEffect;
 
@@ -14,6 +16,8 @@ export interface SpellCastView {
   effect: SpellEffect;
   from: number;
   to: number;
+  /** Every attack was dodged: the projectile flies past. */
+  missed?: boolean;
 }
 
 /** Heals with their own matter; any other heal uses the basic one. */
@@ -30,10 +34,26 @@ const ATTACK_SPELLS: Readonly<Record<string, SpellEffect>> = {
   water_lance: "water",
   stone_spike: "stone",
   wind_blade: "wind",
-  // Artificer devices: fired from the weapon, never cast.
+  // Artificer devices.
   flame_thrower: "flame-jet",
   lightning_arc: "arc",
+  precise_shot: "shot-precise",
+  piercing_arrow: "shot-piercing",
 };
+
+/** Shots (CDI-121): they carry their own tension and release, whatever the pose or weapon of the sprite. */
+export const isShotEffect = (effect: SpellEffect | null | undefined): boolean => effect?.startsWith("shot") ?? false;
+
+const BASIC_ATTACK_EVENT_TYPES: readonly string[] = ["hero.hit", "hero.hit.critical", "enemy.hit", "enemy.dodged", "hero.defeated"];
+/** Enemies named as shooters by the game content. */
+const SHOOTER_CONTENT_KEYS: readonly string[] = ["smuggler-escort:b", "exile-patrol:b", "bastion-defenders:b", "court-guard:b"];
+export type EffectSource = Pick<EncounterSceneActor, "visualKey" | "contentKey">;
+
+function isShooter(source: EffectSource | undefined): boolean {
+  if (!source) return false;
+  return source.visualKey !== null && parseHeroPortraitCacheKey(source.visualKey)?.classType === "Archer"
+    || source.contentKey !== null && SHOOTER_CONTENT_KEYS.includes(source.contentKey);
+}
 
 /** Attacks drawn between the caster and its targets; holy smite comes from above. */
 export function isElementalEffect(effect: SpellEffect | undefined): effect is ElementalEffect {
@@ -44,8 +64,13 @@ export function isElementalEffect(effect: SpellEffect | undefined): effect is El
 const DEVICE_STATUS_SKILL_IDS: readonly string[] = ["overcharged_core", "static_trap"];
 export const isDeviceStatus = (skillId: string | null): boolean => skillId !== null && DEVICE_STATUS_SKILL_IDS.includes(skillId);
 
-export function getSpellEffect(step: Pick<EncounterSceneStep, "type" | "skillId"> | null): SpellEffect | null {
+export function getSpellEffect(
+  step: Pick<EncounterSceneStep, "type" | "skillId"> | null,
+  source?: EffectSource,
+): SpellEffect | null {
   if (!step) return null;
+  if (BASIC_ATTACK_EVENT_TYPES.includes(step.type)) return isShooter(source) ? "shot" : null;
+  if (step.type === "hero.skill.debuff" && step.skillId === "crippling_shot") return "shot-crippling";
   if (step.type === "enemy.support") return "heal";
   if (step.type === "hero.skill.heal") {
     return step.skillId && Object.hasOwn(HEAL_MATTERS, step.skillId) ? HEAL_MATTERS[step.skillId] : "heal";
@@ -70,5 +95,6 @@ export function createSpellCastView(
     effect,
     from: first ? share(first.before, first.maximum) : 0.5,
     to: last ? share(last.after, last.maximum) : 0.5,
+    ...(received.every((impact) => impact.kind === "dodge") ? { missed: true } : {}),
   };
 }

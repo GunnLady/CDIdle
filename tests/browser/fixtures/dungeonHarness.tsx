@@ -35,6 +35,7 @@ import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
 import { createCrewRecord, CREWS } from "./crewRecord";
 import { deviceRecord } from "./deviceRecord";
+import { shotRecord } from "./shotRecord";
 import { elementalRecord } from "./elementalRecord";
 import { sacredNatureRecord } from "./sacredNatureRecord";
 import { supportRecipesRecord } from "./supportRecipesRecord";
@@ -94,6 +95,8 @@ const sacredNatureReview = harnessParams.get("status-effects") === "sacred";
 /** CDI-122: fire, ice and lightning. */
 const elementalReview = harnessParams.get("status-effects") === "elements";
 const deviceReview = harnessParams.get("status-effects") === "devices";
+/** CDI-121: bow and crossbow shots. */
+const shotReview = harnessParams.get("status-effects") === "shots";
 // CDI-125 review of one status effect at a time, looped on a single target.
 const soloEffectReview = harnessParams.get("status-effects") === "solo";
 const contactFamilies = harnessParams.get("contact-families") === "1";
@@ -635,7 +638,8 @@ const serverStatusEffectsReview = serverStatusEffects
   : supportRecipesReview ? createReaderReview(supportRecipesRecord)
   : sacredNatureReview ? createReaderReview(sacredNatureRecord)
   : elementalReview ? createReaderReview(elementalRecord)
-  : deviceReview ? createReaderReview(deviceRecord) : null;
+  : deviceReview ? createReaderReview(deviceRecord)
+  : shotReview ? createReaderReview(shotRecord) : null;
 
 const statusEffectsRecord = {
   encounterId: "status-effects-harness",
@@ -866,8 +870,10 @@ const SOLO_EFFECTS = [
   ["water_lance", "Lance d’eau"], ["stone_spike", "Pointe de pierre"], ["wind_blade", "Lame de vent"],
   ["flame_thrower", "Lance-flammes"], ["lightning_arc", "Arc électrique"],
   ["overcharged_core", "Noyau surchargé"], ["static_trap", "Piège statique"],
+  ["hero.hit", "Tir de base"], ["precise_shot", "Tir précis"], ["piercing_arrow", "Flèche perforante"],
+  ["crippling_shot", "Tir handicapant"], ["enemy.hit", "Tir ennemi"], ["enemy.dodged", "Tir esquivé"],
 ] as const;
-const SOLO_TIMELINES = [supportRecipesRecord, sacredNatureRecord, elementalRecord, deviceRecord]
+const SOLO_TIMELINES = [shotRecord, supportRecipesRecord, sacredNatureRecord, elementalRecord, deviceRecord]
   .map((record) => createEncounterSceneTimeline(record, historicalHeroNames));
 
 function SoloEffectReview() {
@@ -882,7 +888,7 @@ function SoloEffectReview() {
   const matches = (candidate: { type: string; skillId: string | null }) => (candidate.skillId ?? candidate.type) === skillId;
   const formation = CREWS.find((candidate) => candidate.id === crew);
   const crewTimeline = formation
-    && createEncounterSceneTimeline(createCrewRecord(formation, `Mage_${portrait}`, `Artificier_${portrait}`), historicalHeroNames);
+    && createEncounterSceneTimeline(createCrewRecord(formation, `Mage_${portrait}`, `Artificier_${portrait}`, `Archer_${portrait}`), historicalHeroNames);
   const timeline = crewTimeline?.steps.some(matches) ? crewTimeline
     : SOLO_TIMELINES.find((candidate) => candidate.steps.some(matches)) ?? SOLO_TIMELINES[0];
   const step = timeline.steps.findIndex(matches);
@@ -911,7 +917,7 @@ function SoloEffectReview() {
       actionKey: `${view.actionKey}:solo-${loop}`,
       effects: [],
       // A group song covers the team and a bolt needs its caster; the others are judged on one target.
-      actors: skillId === "soothing_song" || view.actionMode === "magic" || view.actionMode === "projectile" ? view.actors
+      actors: skillId === "soothing_song" || skillId === "crippling_shot" || view.actionMode === "magic" || view.actionMode === "projectile" ? view.actors
         : view.actors.filter((actor) => actor.statusCast || actor.spellCast).slice(0, 1),
     }} />
   </main>;
@@ -1045,7 +1051,7 @@ function Harness() {
           data-testid="server-status-effects-controls"
         >
           <span>
-            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
+            {supportRecipesReview ? "Buffs et debuffs par catégorie" : sacredNatureReview ? "Soins, sacré et nature" : elementalReview ? "Feu, glace et foudre" : deviceReview ? "Eau, pierre, vent et appareils" : shotReview ? "Tirs à l’arc et à l’arbalète" : "Combat produit par le résolveur serveur"} · étape {contactPilotPlayback?.visibleCount ?? 0}/{scenarioLabels.length}
           </span>
           <div className="flex gap-2">
             <button

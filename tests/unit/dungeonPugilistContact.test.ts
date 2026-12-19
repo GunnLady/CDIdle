@@ -65,7 +65,6 @@ describe("CDI-119 contact actions", () => {
       const scene = createEncounterSceneProjection(pugilistPilotRecord, new Map(), { visibleCount: count, complete: false });
       const view = createDungeonCombatSceneView(scene);
       expect(view.actionMode).toBe("melee");
-      expect(view.actionEffects).toEqual([]);
       expect(view.actors.find((actor) => actor.active)?.contact?.pace).toBe(pace);
       expect(view.effects.filter((effect) => effect.contact)).toHaveLength(marks);
       expect(view.effects.filter((effect) => effect.kind === "skill")).toHaveLength(1);

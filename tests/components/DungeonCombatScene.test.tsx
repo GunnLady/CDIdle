@@ -328,7 +328,7 @@ describe("DungeonCombatScene", () => {
     }
   });
 
-  it("renders a structured projectile path from the exact source to the exact target", () => {
+  it("draws one streak for a shot, on its exact target", () => {
     const view = createDungeonCombatSceneView(state({
       activeStep: action({
         type: "hero.skill.damage",
@@ -338,12 +338,8 @@ describe("DungeonCombatScene", () => {
     }));
     render(<DungeonCombatScene view={view} animationsEnabled={false} />);
 
-    const path = screen.getByTestId("dungeon-combat-action-effect");
-    expect(path).toHaveAttribute("data-kind", "projectile");
-    expect(path).toHaveAttribute("data-source-actor-id", hero.id);
-    expect(path).toHaveAttribute("data-target-actor-id", enemy.id);
-    expect(path).toHaveAttribute("data-visual-key", "effect:projectile");
-    expect(screen.getByTestId("dungeon-combat-action-payload")).toBeInTheDocument();
+    expect(screen.getByTestId("dungeon-combat-spell-bolt")).toHaveAttribute("data-spell-layer", "shot-precise");
+    expect(document.querySelector("[data-spell-cast='shot-precise']")).toHaveAttribute("data-actor-id", enemy.id);
     expect(screen.getByLabelText("\u22126, Rat des canaux")).toBeInTheDocument();
   });
 

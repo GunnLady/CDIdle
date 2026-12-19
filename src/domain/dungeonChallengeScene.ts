@@ -100,7 +100,6 @@ export function createDungeonChallengeSceneView(
   base.actionSummary = scene.activeStep?.summary || waitingDetail;
   base.environment = "challenge-chamber";
   base.result = null;
-  base.actionEffects = [];
   base.nonCombat = record.kind;
   base.nonCombatOutcome = scene.result;
   base.nonCombatDetails = details.length > 0 ? details : [waitingDetail];

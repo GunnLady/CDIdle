@@ -33,6 +33,8 @@ taille.**
 - Une lueur est fine, en mouvement, et laisse voir les ombres du sprite. Pas de halo épais ni
   de teinte opaque.
 - Vocabulaire médiéval-fantasy en HD net : ni gros pixels, ni forme de HUD ou de viseur.
+- Un effet vaut par lui-même : il ne dépend ni de la pose ni de l'arme dessinée sur le sprite.
+- Ne jamais écraser ni déformer le personnage, ni faire tomber des morceaux d'armure ou des débris.
 
 **Méthode**
 
@@ -60,7 +62,7 @@ choisi par `dungeonCombatActionProfile.ts` :
 | Profil | Preuve structurée | Présentation |
 |---|---|---|
 | Mêlée | événement de frappe direct, ou identifiant stable de geste de contact (`heavy_blow`, `cleaving_strike`, `quick_shiv`, `double_cut`, `earthen_fist`, `zephyr_strike`, `rapid_combo`) | déplacement court existant, réaction et nombre |
-| Projectile | identifiant stable de tir ou d'appareil (`precise_shot`, `piercing_arrow`, `flame_thrower`, `lightning_arc`) | recul léger, preuve de trajet source → cible, impact et nombre |
+| Projectile | identifiant stable de tir ou d'appareil (`precise_shot`, `piercing_arrow`, `flame_thrower`, `lightning_arc`), ou attaque de base d'un Archer ou d'un ennemi tireur nommé | recul léger, trajet source → cible, impact et nombre |
 | Magie offensive | identifiant stable de sort de dégâts (`fire_bolt`, `ice_shard`, `water_lance`, `stone_spike`, `wind_blade`, `lightning_bolt`, `holy_smite`) | concentration, preuve de trajet source → cible, impact et nombre |
 | Soin allié | `hero.skill.heal` | concentration, flux or/vert vers la cible, gain de PV rouge et coût de PM bleu |
 | Soutien ennemi | `enemy.support` | aura rouge de l'auteur, flux vert sombre vers la cible et gain de PV |
@@ -87,7 +89,7 @@ lanceur vers la cible ; seules les cibles de `effectApplications` réagissent.
 | Protection | défense ou esquive en hausse | bouclier de mana en nid d'abeille : les éclats montent du sol, s'assemblent, une lumière le traverse |
 | Provocation | `forcedTarget` | bandes chaudes dans la silhouette du lanceur, projection agrandie de lui-même derrière lui, braises |
 | Affaiblissement | dégâts, vitesse ou critique en baisse | anneaux violets qui descendent, chevrons vers le bas |
-| Vulnérabilité | défense ou esquive en baisse | bouclier de mana en nid d'abeille autour du corps visible, qui se fissure puis s'effondre en éclats |
+| Vulnérabilité (sauf `crippling_shot`, voir CDI-121) | défense ou esquive en baisse | bouclier de mana en nid d'abeille autour du corps visible, qui se fissure puis s'effondre en éclats |
 
 Puissance, Affaiblissement et Provocation partagent deux couches posées sur le sprite de la cible :
 une lumière colorée qui parcourt sa silhouette (fusion `overlay`, ombres du sprite
@@ -181,23 +183,44 @@ de l'Artificier se forment devant lui, jamais au bout de son arme.
 - **Taille :** la roche et les flammes suivent la hauteur de la cible, du rat au boss.
 - **Lance-flammes :** le résolveur écrit un événement par cible ; ils forment une seule action,
   comme `cleaving_strike`.
-- **Projectile générique :** seuls `precise_shot` et `piercing_arrow` l'utilisent encore. Le lot
-  de tir pourra supprimer ses variantes magie, soin et soutien, devenues sans usage.
 
 Revue : `status-effects=devices` (combat complet, coups létaux) et `status-effects=solo`, dont les
 listes « Adversaires » et « Héros » rejouent les attaques sur toutes les formations et tous les portraits.
 
+## Tirs à l'arc et à l'arbalète — CDI-121
+
+Un tir est de l'air sous tension, pas une flèche dessinée : un fil de lumière se tire, claque et
+chasse l'air derrière lui, puis un trait droit entaille la cible. Il se forme à un endroit fixe
+devant l'acteur, quels que soient sa pose et son arme. Mêmes composants que CDI-122 (`SHOTS` dans
+`spellBoltArt.tsx`), impact à 430 ms.
+
+| Tir | Couleur | Ce qui le distingue |
+|---|---|---|
+| Base : Archers, et ennemis tireurs listés par `contentKey` dans `spellEffect.ts` | bleu-vert pâle, neutre | rapide et discret : c'est le plus fréquent |
+| `precise_shot` | or | visée tenue, une ligne presque instantanée, une étoile au point touché |
+| `piercing_arrow` | carmin | plus grand, ressort derrière la cible ; reste monocible |
+| `crippling_shot` | violet | trait du tir de base, puis l'ombre de la cible tombe (`ShadowDrop`) |
+
+- **Esquive :** le trait passe à côté et continue, sans entaille.
+- **Ombre du tir handicapant :** le coup la fait sortir du corps ; elle reste un instant derrière, tombe à
+  plat suivie de deux échos et de fins filets, s'étale au sol puis se retire avant 1 100 ms. La cible
+  tressaille comme à un vrai coup, sans nombre de dégâts puisque la compétence n'en inflige pas.
+- **Refusés par l'utilisateur :** flèche dessinée qui se plante et vibre, bouclier de mana (trop magique
+  pour un tir), plaques ou morceaux d'armure qui tombent, lumière rouge, personnage écrasé.
+- **Références :** aperçus publics de packs de pimen, ELV Games et Admurin (violet presque noir à liseré clair,
+  flaque au sol). Aucun de leurs pixels n'est intégré.
+- Le projectile générique de CDI-113 n'avait plus d'usage : il est supprimé.
+
+Revue : `status-effects=shots` (combat complet, esquive, critique, coup létal) et `status-effects=solo`.
+
 ## Provenance et poids
 
-Les quatre nouveaux profils utilisent uniquement SVG et CSS du composant
-`DungeonCombatScene`. Ils ajoutent donc **0 octet d'image téléchargée**. Ils sont
-enregistrés dans `encounterVisuals.ts` avec les clés `effect:projectile`,
-`effect:magic`, `effect:healing` et `effect:support`. Le fallback est le résumé
+Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`).
+Ils ajoutent donc **0 octet d'image téléchargée**. Le fallback est le résumé
 HTML accessible et la bulle chiffrée ; aucune image distante ni dépendance n'est
 requise à l'exécution.
 
-Les trajectoires prennent comme ancrages les positions PC calculées des acteurs,
-avec un point relevé et borné vers leur centre visuel. Les nombres restent
+Les trajectoires prennent comme ancrages la boîte et le corps visible mesurés des acteurs. Les nombres restent
 ancrés à la cible. Les commandes demeurent hors du calque d'effets, qui ignore
 les événements de pointeur.
 
@@ -244,7 +267,7 @@ insuffisant avec le mouvement simple.
   de PM reste visible dès le lancement ;
 - bulle : 1 000 ms ;
 - impacts successifs sur une même cible : départs espacés de 600 ms ;
-- trajectoires et bulles partagent une limite stricte de 16 éléments visibles ;
+- les bulles ont une limite stricte de 16 éléments visibles ;
 - le flux conserve brièvement les bulles entre les pas de lecture de 400 ms,
   déduplique les identifiants, conserve leur nœud de rendu et supprime chaque
   entrée après sa durée visuelle ;
@@ -256,7 +279,7 @@ insuffisant avec le mouvement simple.
   la valeur affichée ;
 - masquer l'onglet vide le flux ; le démontage annule le minuteur courant ;
 - `prefers-reduced-motion` et `animationsEnabled=false` suppriment animations et
-  transitions tout en laissant les valeurs et liens source/cible visibles.
+  transitions tout en laissant les valeurs visibles.
 
 La progression, les commandes réseau et la cadence du moteur ne dépendent
 jamais de la fin d'une animation CSS.

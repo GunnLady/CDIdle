@@ -649,20 +649,12 @@ describe("dungeon combat scene presentation", () => {
 
     expect(ranged.actionMode).toBe("projectile");
     expect(ranged.actors.find((actor) => actor.id === "hero-0")?.motion).toBe("ranged");
-    expect(ranged.actionEffects).toEqual([
-      expect.objectContaining({
-        kind: "projectile",
-        sourceActorId: "hero-0",
-        targetActorId: "enemy-0",
-        offset: 0,
-      }),
-    ]);
+    expect(ranged.actors.find((actor) => actor.id === "enemy-0")?.spellCast?.effect).toBe("shot-precise");
     expect(ranged.effects.find((effect) => effect.kind === "damage")).toMatchObject({ kind: "damage", delayMs: 430 });
     expect(ranged.actors.find((actor) => actor.id === "enemy-0")?.healthDelayMs).toBe(430);
     expect(magic.actionMode).toBe("magic");
     expect(magic.actors.find((actor) => actor.id === "hero-0")?.motion).toBe("cast");
     // Every spell has its own rendering: no generic travelling effect.
-    expect(magic.actionEffects).toEqual([]);
     expect(magic.actors.find((actor) => actor.id === "enemy-0")?.spellCast?.effect).toBe("water");
   });
 
@@ -711,7 +703,6 @@ describe("dungeon combat scene presentation", () => {
 
     expect(healing.actionMode).toBe("healing");
     // CDI-124: the spell appears on its target, nothing travels.
-    expect(healing.actionEffects).toEqual([]);
     expect(healing.actors.filter((actor) => actor.spellCast).map((actor) => [actor.id, actor.spellCast?.effect]))
       .toEqual([["hero-1", "heal"]]);
     expect(healing.effects).toEqual([
@@ -725,7 +716,6 @@ describe("dungeon combat scene presentation", () => {
     expect(healing.actors.find((actor) => actor.id === "hero-3")?.manaDelayMs).toBe(0);
     expect(support.actionMode).toBe("support");
     expect(support.actors.find((actor) => actor.id === "enemy-2")?.motion).toBe("cast");
-    expect(support.actionEffects).toEqual([]);
     expect(support.actors.filter((actor) => actor.spellCast).map((actor) => [actor.id, actor.spellCast?.effect]))
       .toEqual([["enemy-1", "heal"]]);
   });
@@ -790,7 +780,6 @@ describe("dungeon combat scene presentation", () => {
     }));
 
     expect(view.actionMode).toBe("melee");
-    expect(view.actionEffects).toEqual([]);
     expect(view.effects).toEqual([
       expect.objectContaining({ targetActorId: "hero-0", kind: "skill", delayMs: 0 }),
       expect.objectContaining({ targetActorId: "enemy-0", kind: "damage", label: "\u22123", offset: 0 }),
@@ -805,10 +794,10 @@ describe("dungeon combat scene presentation", () => {
     expect(view.actors.find((actor) => actor.id === "enemy-1")?.reaction).toBe("none");
   });
 
-  it("keeps the combined path and number stream within sixteen effects", () => {
-    const impacts = Array.from({ length: 12 }, (_, index) => impact(`magic-${index}`, "enemy-0", {
+  it("keeps the number stream of a shot within sixteen effects", () => {
+    const impacts = Array.from({ length: 20 }, (_, index) => impact(`magic-${index}`, "enemy-0", {
       hit: index + 1,
-      hitCount: 12,
+      hitCount: 20,
       critical: false,
       knockedOutAfter: false,
     }));
@@ -821,9 +810,7 @@ describe("dungeon combat scene presentation", () => {
       }),
     }));
 
-    expect(view.actionEffects.length + view.effects.length).toBe(DUNGEON_COMBAT_EFFECT_LIMIT);
-    expect(view.actionEffects).toHaveLength(8);
-    expect(view.effects).toHaveLength(8);
+    expect(view.effects).toHaveLength(DUNGEON_COMBAT_EFFECT_LIMIT);
   });
 
   it("caps temporary effects and exposes the limitation", () => {

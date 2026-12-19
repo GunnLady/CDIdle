@@ -548,14 +548,112 @@ const arc = (distance: number): ReactNode => <>
 </>;
 const arcHit = (): ReactNode => <g className={styles.core}><Spark size={1.15} /></g>;
 
+/** Sharp sliver along x, thickest at the share `middle` of its length. */
+const lens = (from: number, to: number, half: number, middle = 0.5) => {
+  const x = n(from + (to - from) * middle);
+  return `M${n(from)} 0Q${x} ${(-half).toFixed(2)} ${n(to)} 0Q${x} ${half.toFixed(2)} ${n(from)} 0Z`;
+};
+const AIR = { deep: "#8fd0cb", wake: "#d6f3ee", pale: "#cdeee8", light: "#ffffff", ring: "#f4fffc" };
+/** One colour per special shot, to tell them apart at a glance; the basic one stays neutral. */
+const GOLD: typeof AIR = { deep: "#d99a2b", wake: "#ffd978", pale: "#ffe49a", light: "#fffbe8", ring: "#fff0c2" };
+const CRIMSON: typeof AIR = { deep: "#c4203a", wake: "#ff7a7f", pale: "#ff9a98", light: "#fff0ec", ring: "#ffc9c4" };
+/** The colours of the shadow that the crippling shot knocks out (ShadowDrop). */
+const SHADE: typeof AIR = { deep: "#7a4fd0", wake: "#b08af2", pale: "#b796f5", light: "#f1e9ff", ring: "#d9c6ff" };
+/** Pieces of air thrown along x, inside a cone of the given half angle. */
+const AirShards = ({ count, cone, reach, length, air }: { count: number; cone: number; reach: number; length: number; air: typeof AIR }) => <>
+  {Array.from({ length: count }, (_, index) => {
+    const long = length * (0.7 + noise(index * 5) * 0.6);
+    return (
+      <g key={index} transform={`rotate(${n((((index + 0.5) / count) * 2 - 1) * cone + (noise(index * 7) - 0.5) * 14)})`}>
+        <path className={styles.airShard} style={{ "--reach": `${n(reach * (0.55 + noise(index * 3) * 0.6))}px` } as BoltStyle}
+          fill={[air.light, air.pale, air.deep][index % 3]} d={`M5 0L${n(5 + long * 0.35)} -1.5L${n(5 + long)} 0L${n(5 + long * 0.3)} 1.1Z`} />
+      </g>
+    );
+  })}
+</>;
+/** Strength sets the length of the thread, the size and the moment of the release. */
+const SHOTS = {
+  shot: { start: 0.74, size: 0.9, thread: 34, air: AIR },
+  "shot-precise": { start: 0.9, size: 1, thread: 52, air: GOLD },
+  "shot-piercing": { start: 0.81, size: 1.3, thread: 44, air: CRIMSON },
+  // The basic shot, in other colours.
+  "shot-crippling": { start: 0.74, size: 0.9, thread: 34, air: SHADE },
+} as const;
+/**
+ * A shot is air under tension, whatever the weapon: a thread of light is pulled
+ * back, snaps and kicks the air behind it, then one straight streak cuts the
+ * target. A piercing one comes out behind it; a dodged one flies past. The
+ * precise one is exact instead of quick: a held aim, one line, one bright point.
+ */
+const shot = (kind: keyof typeof SHOTS) => (distance: number, missed: boolean): ReactNode => {
+  const { start, size, thread, air } = SHOTS[kind];
+  const piercing = kind === "shot-piercing";
+  const precise = kind === "shot-precise";
+  const end = distance + (missed ? 150 : 0);
+  return (
+    <g style={{ "--start": start, "--end": `${n(end)}px`, "--past": (end / distance).toFixed(3) } as BoltStyle}>
+      <clipPath id="bolt-shot-lane"><rect x="-6" y="-40" width={n(end + 26)} height="80" /></clipPath>
+      {precise ? (
+        <g className={styles.sightline}>
+          <path fill={air.deep} opacity="0.5" d={lens(-4, end + 5, 2.6, 0.8)} /><path fill={air.light} d={lens(-2, end + 3, 1.2, 0.85)} />
+        </g>
+      ) : <g clipPath="url(#bolt-shot-lane)">
+        <g className={styles.streak}><g transform={`scale(${size})`}>
+          <path fill={air.deep} opacity="0.45" d={lens(-96, 16, 4.6, 0.8)} />
+          <path fill={air.wake} opacity="0.9" d={lens(-74, 15, 2.5, 0.82)} />
+          <path fill={air.light} d={lens(-42, 14, 1.3, 0.85)} />
+          <path fill="none" stroke={air.pale} strokeWidth="0.7" opacity="0.7" d="M-30 -7Q-54 -10 -84 -6M-38 7Q-62 10 -78 8" />
+        </g></g>
+      </g>}
+      <g transform={`scale(${size})`}>
+        <g className={precise ? styles.threadHeld : styles.thread}>
+          <path fill={air.deep} opacity="0.55" d={lens(-thread, 5, 1.9, 0.9)} /><path fill={air.light} d={lens(-thread * 0.92, 4, 0.8, 0.9)} />
+        </g>
+        <g className={precise ? styles.aimGlint : styles.tension}><g transform={precise ? "scale(2)" : undefined}>
+          <path fill={air.light} d={lens(-5, 6, 1.5)} /><path fill={air.light} transform="rotate(90)" d={lens(-7, 7, 0.9)} />
+        </g></g>
+        <g className={styles.snap}>
+          <path fill={air.deep} opacity="0.6" d={lens(-11, 20, 4.6, 0.35)} /><path fill={air.light} d={lens(-8, 17, 2.5, 0.35)} />
+        </g>
+        <g className={styles.kick} transform="scale(-1 1)"><AirShards air={air} count={piercing ? 6 : 4} cone={44} reach={12} length={piercing ? 17 : 13} /></g>
+      </g>
+      {!missed && precise && (
+        <g transform={`translate(${n(distance)} 0)`}><g className={styles.star}>
+          {[[0, 34, 3.4], [90, 25, 3], [45, 12, 2], [-45, 12, 2]].map(([angle, length, half]) => (
+            <g key={angle} transform={`rotate(${angle})`}>
+              <path fill={air.deep} opacity="0.55" d={lens(-length, length, half * 1.9)} /><path fill={air.light} d={lens(-length * 0.86, length * 0.86, half)} />
+            </g>
+          ))}
+        </g></g>
+      )}
+      {!missed && !precise && (
+        <g transform={`translate(${n(distance)} 0) scale(${size})`}>
+          <g className={styles.gash}>
+            <path fill={air.deep} opacity="0.6" d={lens(piercing ? -62 : -58, piercing ? 94 : 44, 4.4)} />
+            <path fill={air.light} d={lens(piercing ? -50 : -46, piercing ? 80 : 34, 2.2)} />
+          </g>
+          <ellipse className={styles.airRing} rx="4" ry="14" fill="none" stroke={air.ring} strokeWidth="1.2" />
+          <g className={styles.recoil}>
+            <g transform="scale(-1 1)"><AirShards air={air} count={piercing ? 7 : 5} cone={40} reach={22} length={15} /></g>
+            {piercing && <AirShards air={air} count={7} cone={24} reach={46} length={22} />}
+          </g>
+        </g>
+      )}
+    </g>
+  );
+};
+
 /** From the caster along x. */
-export const TRAVEL: Record<ElementalEffect, (distance: number) => ReactNode> = {
+export const TRAVEL: Record<ElementalEffect, (distance: number, missed: boolean) => ReactNode> = {
+  shot: shot("shot"), "shot-precise": shot("shot-precise"), "shot-piercing": shot("shot-piercing"), "shot-crippling": shot("shot-crippling"),
   fire, ice, lightning, water, wind, arc, "flame-jet": flameJet, stone: () => null,
 };
 /** Around the body of each target, or at its feet (see AT_FEET). */
 export const HIT: Record<ElementalEffect, () => ReactNode> = {
   fire: fireHit, ice: iceHit, lightning: lightningHit, water: waterHit, stone: stoneHit, wind: windHit,
   "flame-jet": flameHit, arc: arcHit,
+  // The cut follows the line of the shot: see TRAVEL.
+  shot: () => null, "shot-precise": () => null, "shot-piercing": () => null, "shot-crippling": () => null,
 };
 /** Hits that rise from the ground. */
 export const AT_FEET: readonly ElementalEffect[] = ["stone", "flame-jet"];

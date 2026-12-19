@@ -18,10 +18,8 @@ for (const width of [640, 1024, 1280, 1440]) {
     await expect(scene.getByTestId("dungeon-contact-mark")).toHaveCount(3);
     await page.clock.runFor(1200);
     await expect(scene.locator('[data-contact-pace="earth"]')).toHaveCount(1);
-    await expect(scene.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
     await page.clock.runFor(1200);
     await expect(scene.locator('[data-contact-pace="wind"]')).toHaveCount(1);
-    await expect(scene.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
     await page.clock.runFor(1200);
     await expect(reader).toHaveAttribute("data-playback-visible-count", "5");
     const target = scene.locator('[data-testid="dungeon-combat-actor"][data-actor-id*="rat-b"]');

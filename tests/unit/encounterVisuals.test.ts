@@ -577,7 +577,7 @@ describe("encounter visual catalog", () => {
       (total, pack) => total + 1 + pack.enemies.length + pack.variants.length,
       0,
     );
-    expect(manifest).toHaveLength(undercityEntryCount + 16);
+    expect(manifest).toHaveLength(undercityEntryCount + 12);
     expect(manifest.filter((entry) => entry.load)).toHaveLength(undercityEntryCount + 11);
 
     const [first, duplicate] = await Promise.all([

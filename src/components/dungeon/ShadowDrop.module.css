@@ -1,0 +1,61 @@
+/* Crippling shot on its target. Same clock as SpellCast: the hit lands at
+   430 ms; the shadow stands until 595 ms, lies flat at 780 ms, and everything
+   has drawn back at 1 100 ms, within the 1 200 ms of the action. */
+.layer {
+  --ms: calc(1ms * var(--timing-scale, 1));
+  position: absolute;
+  z-index: -1; /* Behind the sprite: the shell isolates its layers. */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shadow { opacity: 0; animation: shadow-drop calc(365 * var(--ms)) calc(430 * var(--ms)); }
+.echo { opacity: 0; animation: echo-drop calc(200 * var(--ms)) calc((595 + var(--lag)) * var(--ms)); }
+.thread { opacity: 0; animation: thread-fall calc(var(--fall) * var(--ms)) calc((630 + var(--wait)) * var(--ms)); }
+.threadEdge { fill: #8d63dc; opacity: 0.85; }
+.threadCore { fill: #24123f; }
+.pool { fill: #170b2e; opacity: 0; animation: pool-open calc(375 * var(--ms)) calc(725 * var(--ms)); }
+.spill {
+  fill: #170b2e;
+  stroke: #8d63dc;
+  stroke-width: 0.7;
+  opacity: 0;
+  animation: pool-spill calc(345 * var(--ms)) calc(740 * var(--ms));
+}
+
+@keyframes shadow-drop {
+  0% { opacity: 0; transform: scale(1.03, 1.05); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  26% { opacity: 0.94; transform: translateX(var(--aside)) scale(1.03, 1.05); }
+  45% { opacity: 0.94; transform: translateX(var(--aside)) scale(1.03, 1.05); animation-timing-function: cubic-bezier(0.55, 0.08, 0.68, 0.53); }
+  88% { opacity: 0.94; }
+  96% { transform: translateX(var(--aside)) scale(1.17, 0.13); }
+  100% { opacity: 0; transform: translateX(var(--aside)) scale(1.17, 0.13); }
+}
+@keyframes echo-drop {
+  0% { opacity: 0; transform: translateX(var(--aside)) scale(1.03, 1.05); animation-timing-function: cubic-bezier(0.55, 0.08, 0.68, 0.53); }
+  25%, 80% { opacity: var(--strength); }
+  100% { opacity: 0; transform: translateX(var(--aside)) scale(1.17, 0.13); }
+}
+@keyframes thread-fall {
+  0% { opacity: 0; transform: translateY(var(--from)) scaleY(0.4); animation-timing-function: cubic-bezier(0.55, 0.08, 0.68, 0.53); }
+  18%, 75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-3px) scaleY(1.2); }
+}
+@keyframes pool-open {
+  0% { opacity: 1; transform: scale(0); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  30%, 50% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(0); }
+}
+/* Spills past the pool, then withdraws under it. */
+@keyframes pool-spill {
+  0% { opacity: 1; transform: scale(0.1); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  34%, 44% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: scale(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer { display: none; }
+}

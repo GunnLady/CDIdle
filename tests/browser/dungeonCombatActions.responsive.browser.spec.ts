@@ -16,16 +16,9 @@ test("maps projectile, magic, healing and enemy support onto their exact actors"
 
   const projectile = await openAdvancedStep(page, 2);
   await expect(projectile).toHaveAttribute("data-action-mode", "projectile");
-  await expect(projectile.getByTestId("dungeon-combat-action-effect")).toHaveAttribute("data-kind", "projectile");
-  await expect(projectile.getByTestId("dungeon-combat-action-effect")).toHaveAttribute(
-    "data-source-actor-id",
-    /archer-history/,
-  );
-  await expect(projectile.getByTestId("dungeon-combat-action-effect")).toHaveAttribute(
-    "data-target-actor-id",
-    /rat-a/,
-  );
-  await expect(projectile.getByTestId("dungeon-combat-action-payload")).toBeVisible();
+  await expect(projectile.locator("[data-active='true']")).toHaveAttribute("data-actor-id", /archer-history/);
+  await expect(projectile.locator("[data-spell-cast]")).toHaveCount(1);
+  await expect(projectile.locator("[data-spell-cast='shot-precise']")).toHaveAttribute("data-actor-id", /rat-a/);
   await expect(projectile.getByLabel(/PM de Céleste : 4 sur 8/)).toBeVisible();
   await expect(
     projectile.locator("[data-actor-id*='archer-history'] [data-idle-motion='true']"),
@@ -33,14 +26,12 @@ test("maps projectile, magic, healing and enemy support onto their exact actors"
 
   const magic = await openAdvancedStep(page, 3);
   await expect(magic).toHaveAttribute("data-action-mode", "magic");
-  await expect(magic.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
   await expect(magic.locator("[data-spell-cast]")).toHaveCount(1);
   await expect(magic.locator("[data-spell-cast='water']")).toHaveAttribute("data-actor-id", /rat-b/);
   await expect(magic.getByLabel(/PM de Milo : 6 sur 12/)).toBeVisible();
 
   const healing = await openAdvancedStep(page, 4);
   await expect(healing).toHaveAttribute("data-action-mode", "healing");
-  await expect(healing.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
   await expect(healing.locator("[data-spell-cast]")).toHaveCount(1);
   await expect(healing.locator("[data-spell-cast='heal']")).toHaveAttribute("data-actor-id", /pugilist-history/);
   // Without animations the numbers alone tell the heal.
@@ -50,7 +41,6 @@ test("maps projectile, magic, healing and enemy support onto their exact actors"
 
   const support = await openAdvancedStep(page, 5);
   await expect(support).toHaveAttribute("data-action-mode", "support");
-  await expect(support.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
   await expect(support.locator("[data-spell-cast]")).toHaveCount(1);
   await expect(support.locator("[data-spell-cast='heal']")).toHaveAttribute("data-actor-id", /rat-b/);
 });
@@ -84,11 +74,10 @@ test("keeps advanced effects readable with reduced motion", async ({ page }) => 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 1000 });
   const scene = await openAdvancedStep(page, 2, true);
-  const trail = scene.locator("path").first();
   const number = scene.getByTestId("dungeon-combat-effect").first();
 
   await expect(scene).toHaveAttribute("data-action-mode", "projectile");
-  await expect(trail).toHaveCSS("animation-name", "none");
+  await expect(scene.getByTestId("dungeon-combat-spell-bolt")).toBeHidden();
   await expect(number).toHaveCSS("animation-name", "none");
   await expect(number).toBeVisible();
 
@@ -134,16 +123,15 @@ test("provides a preloaded, replayable visual-review scenario", async ({ page })
   await expect(step).toHaveText("Étape 2/8");
   await expect(scene).toHaveAttribute("data-action-mode", "projectile");
   expect(await targetActorHandle?.evaluate((node) => node.isConnected)).toBe(true);
-  const payload = scene.getByTestId("dungeon-combat-action-payload");
-  await expect(payload).toHaveCSS("animation-name", /action-effect-payload/);
-  await expect(payload).toHaveCSS("animation-duration", "0.86s");
+  const payload = scene.getByTestId("dungeon-combat-spell-bolt");
+  await expect(payload).toHaveAttribute("data-spell-layer", "shot-precise");
   await expect(scene.locator("[data-kind='damage']")).toHaveCSS("animation-delay", "0.86s");
   await expect(scene.locator("[data-kind='mana-spent']")).toHaveCSS("animation-delay", "0s");
   await expect(targetActor.locator("[data-resource='health'] > span")).toHaveCSS("transition-delay", "0.86s");
 
   const payloadHandle = await payload.elementHandle();
   await controls.getByRole("button", { name: "Rejouer" }).click();
-  await expect(scene.getByTestId("dungeon-combat-action-payload")).toBeAttached();
+  await expect(payload).toBeAttached();
   await expect.poll(() => payloadHandle?.evaluate((node) => node.isConnected)).toBe(false);
 });
 
@@ -309,7 +297,6 @@ test("plays every CDI-125 status category on its real targets", async ({ page })
     if (categories.length === 0) continue;
     seen.push(`${categories[0]}:${categories.length}`);
     await expect(scene).toHaveAttribute("data-action-mode", "status");
-    await expect(scene.getByTestId("dungeon-combat-action-effect")).toHaveCount(0);
     await expect(scene.getByTestId("dungeon-combat-neutral-action")).toHaveCount(0);
     await expect(scene.locator("[data-testid='dungeon-combat-effect'][data-kind='damage']")).toHaveCount(0);
     // The shapes really animate: a lost keyframe name would leave them invisible.
@@ -334,6 +321,8 @@ for (const [review, expected] of [
   // One jet for all its targets; the static trap has a single layer.
   ["devices", ["water", "water", "flame-jet", "flame-jet", "flame-jet", "flame-jet", "trap", "stone", "stone", "arc", "arc",
     "wind", "wind", "arc", "arc", "flame-jet", "flame-jet", "flame-jet"]],
+  // A shot has one layer; the crippling one also drops the shadow of its target.
+  ["shots", ["shot", "shot-precise", "shot", "shot-crippling", "shot-crippling", "shot-piercing", "shot", "shot", "shot-piercing"]],
 ] as const) test(`lets every ${review} spell and status cast finish before the next action`, async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
@@ -362,6 +351,31 @@ for (const [review, expected] of [
   const read = () => page.evaluate(() => (window as unknown as { casts: Array<{ name: string; finished: boolean }> }).casts
     .map((cast) => `${cast.name}:${cast.finished}`));
   await expect.poll(read, { timeout: 45_000 }).toEqual(expected.map((name) => `${name}:true`));
+});
+
+test("draws the same shot at the same place whatever the pose or weapon of the archer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=solo");
+  await page.getByRole("button", { name: "Tir précis", exact: true }).click();
+  await page.getByLabel("Adversaires").selectOption("smuggler-escort");
+  const places = [];
+  // Drawn bow, lowered bow, crossbow, crouching, bow held behind.
+  for (const portrait of ["Female_1", "Female_4", "Female_5", "Female_8", "Male_3"]) {
+    await page.getByLabel("Héros").selectOption(portrait);
+    await expect(page.locator(`[data-active='true'] [data-visual-key*='Archer_${portrait}']`)).toHaveCount(1);
+    const read = () => page.evaluate(() => {
+      const bolt = document.querySelector("[data-testid='dungeon-combat-spell-bolt']");
+      const shell = document.querySelector("[data-active='true'] img")?.parentElement?.getBoundingClientRect();
+      const place = /translate\((\S+) (\S+)\)/.exec(bolt?.querySelector(":scope > g")?.getAttribute("transform") ?? "");
+      if (!bolt || !shell || !place) return null;
+      const frame = bolt.getBoundingClientRect();
+      return [(frame.left + Number(place[1]) - shell.left - shell.width / 2) / shell.height, (shell.bottom - frame.top - Number(place[2])) / shell.height]
+        .map((share) => Math.round(share * 20) / 20);
+    });
+    await expect.poll(read).not.toBeNull();
+    places.push(await read());
+  }
+  expect(new Set(places.map(String)).size).toBe(1);
 });
 
 test("sings the CDI-124 group heal as one staff over the whole team", async ({ page }) => {
