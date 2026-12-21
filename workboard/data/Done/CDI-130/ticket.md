@@ -1,7 +1,7 @@
 ---
 id: CDI-130
 title: Mettre en scène l’alerte d’embuscade
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,9 +53,9 @@ ambush ; héros choisi, accessoire d’alerte existant, mouvement bref d’atten
 
 ## Criteres d'acceptation
 
-- [ ] Le héros sélectionné réagit au bon instant ; succès et surprise se comprennent.
-- [ ] Aucun ennemi ou tour supplémentaire n’est créé ; conséquences fidèles, sans wipe fictif.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Le héros sélectionné réagit au bon instant ; succès et surprise se comprennent.
+- [x] Aucun ennemi ou tour supplémentaire n’est créé ; conséquences fidèles, sans wipe fictif.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -86,3 +86,15 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture du 21 décembre 2026
+
+- **Verdict utilisateur** : version « yeux et griffes » validée. Refusée avant elle : la corde à cloches avec une volée
+  de flèches (flèches vilaines, objet qui n'évoque pas une embuscade).
+- **Alerte** : la salle s'assombrit, huit paires d'yeux s'ouvrent autour du groupe, sans annoncer l'issue.
+- **Éventée** : la lumière revient, les yeux s'éteignent un à un.
+- **Surprise** : les yeux bondissent, les griffes de CDI-120 frappent les quatre héros, `−PV` réel de chacun en même temps ;
+  aucune défaite de groupe.
+- Écart au périmètre, accepté par l'utilisateur : l'accessoire d'alerte existant est retiré du jeu au lieu d'être réutilisé.
+- Aucun ennemi, tour, tirage ni image ajouté ; aucun ticket artistique nécessaire.
+- Revue : `status-effects=ambush`, `pack=solved` ou `pack=failed`. Détail : `docs/development/dungeon-2d-challenges.md`.

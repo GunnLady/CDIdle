@@ -42,7 +42,6 @@ import restCampUrl from "./images/dungeon/encounters/rest-camp-v2.png";
 import restChamberBackgroundUrl from "./images/dungeon/encounters/rest-chamber-background-v1.jpg";
 import treasureChestOpenUrl from "./images/dungeon/encounters/treasure-chest-open-v3.png";
 import treasureVaultBackgroundUrl from "./images/dungeon/encounters/treasure-vault-background-v2.jpg";
-import challengeAmbushUrl from "./images/dungeon/encounters/challenge-ambush-v1.png";
 import challengeEnigmaUrl from "./images/dungeon/encounters/challenge-enigma-v1.png";
 import challengeNegotiationUrl from "./images/dungeon/encounters/challenge-negotiation-v1.png";
 import challengeObstacleUrl from "./images/dungeon/encounters/challenge-obstacle-v1.png";
@@ -82,7 +81,6 @@ export const ENCOUNTER_VISUAL_KEYS = {
     },
     ambush: {
       background: "undercity:challenge-chamber:background",
-      prop: "encounter:challenge:ambush",
     },
     ritual: {
       background: "undercity:challenge-chamber:background",
@@ -175,7 +173,6 @@ const staticCatalog: Readonly<Record<string, EncounterVisualDescriptor>> = Objec
   [ENCOUNTER_VISUAL_KEYS.encounters.trap.background, "background", "CDIdle ImageGen rest chamber v1 reused for CDI-115 challenges", { x: 0.5, y: 1 }, 1, "", restChamberBackgroundUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.trap.prop, "prop", "CDIdle ImageGen challenge trap v1", { x: 0.5, y: 0.94 }, 1, "△", challengeTrapUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.enigma.prop, "prop", "CDIdle ImageGen challenge enigma v1", { x: 0.5, y: 0.94 }, 1, "◇", challengeEnigmaUrl],
-  [ENCOUNTER_VISUAL_KEYS.encounters.ambush.prop, "prop", "CDIdle ImageGen challenge ambush v1", { x: 0.5, y: 0.94 }, 1, "!", challengeAmbushUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.ritual.prop, "prop", "CDIdle ImageGen challenge ritual v1", { x: 0.5, y: 0.94 }, 1, "✦", challengeRitualUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.obstacle.prop, "prop", "CDIdle ImageGen challenge obstacle v1", { x: 0.5, y: 0.94 }, 1, "▰", challengeObstacleUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.negotiation.prop, "prop", "CDIdle ImageGen challenge negotiation v1", { x: 0.5, y: 0.94 }, 1, "§", challengeNegotiationUrl],

@@ -40,9 +40,9 @@ l'accessoire.
 
 ## Direction visuelle
 
-Les six accessoires partagent le décor de repos existant, chargé une seule
+Les accessoires (tous sauf l'embuscade depuis CDI-130) partagent le décor de repos existant, chargé une seule
 fois, mais possèdent une silhouette et une arrivée CSS propres : détente du
-piège, rotation de l'énigme, oscillation de l'alerte d'embuscade, éveil lumineux
+piège, rotation de l'énigme, éveil lumineux
 du rituel, choc de l'obstacle et pose de la table de négociation. Les animations
 sont ponctuelles, ne pilotent aucune commande et sont supprimées par
 `prefers-reduced-motion` ou `animationsEnabled=false`.
@@ -87,11 +87,30 @@ leurs poids sont consignés dans
   (`trapSettled`) sans rejouer la morsure. Sans animation, les mâchoires montrent seulement l'état final.
 - Revue sur de vrais pièges : `status-effects=trap`, avec `pack=solved` ou `pack=failed`.
 
+## L'embuscade — CDI-130
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `challenge.hero_selected` | 1 200 ms | le héros choisi s'avance |
+| `challenge.attempted` | 2 600 ms | la salle s'assombrit, huit paires d'yeux s'ouvrent une à une autour du groupe ; il regarde autour de lui |
+| `challenge.succeeded` | 1 000 ms | il fait un pas vers elles, la lumière revient, les yeux s'éteignent un à un |
+| `challenge.ambush.resolved` | 2 000 ms | la salle est éclairée pendant la lecture |
+| `challenge.failed` | 1 000 ms | les yeux se plissent, puis bondissent |
+| `challenge.ambush.consequence` | 2 000 ms | des griffes frappent les quatre héros ; tous perdent leurs PV au même moment |
+
+- Aucun ennemi ni tour n'est ajouté. Rien n'annonce l'issue pendant la tentative.
+- Pas d'accessoire : l'image de la corde d'alarme est retirée du jeu. Yeux dans `AmbushAttack.tsx` ; griffes de CDI-120
+  réutilisées telles quelles, posées par `dungeonChallengeScene.ts`.
+- Une salle terminée ne rejoue pas l'attaque. Sans animation, texte, jauges et chiffres portent seuls le résultat.
+- **Refusés par l'utilisateur :** flèches dessinées (vilaines, déjà refusées pour CDI-121), corde à cloches (elle ne dit
+  pas « embuscade »). Référence des yeux : illustration « Shadows Through the Wood », Paizo ; aucun pixel intégré.
+- Revue sur de vraies embuscades : `status-effects=ambush`, avec `pack=solved` ou `pack=failed`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond
 réellement transparent, les coins alpha et le plafond de 2 MiB par scène. Les
-scènes mesurées vont de 577 508 octets (`ambush`) à 902 858 octets
+scènes mesurées vont de 284 551 octets (`ambush`, décor seul) à 902 858 octets
 (`obstacle`), décor compris.
 
 Les tests du modèle couvrent les six types, le héros choisi, les pertes de PV,

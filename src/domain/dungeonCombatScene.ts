@@ -207,6 +207,8 @@ export interface DungeonCombatSceneView {
   enigmaPhase?: "attempt" | "solved" | "failed" | "release" | "backlash";
   /** What the trap does during this step (CDI-115). */
   trapPhase?: "attempt" | "solved" | "failed" | "release" | "strike";
+  /** CDI-130: what the ambush is doing, while it plays. */
+  ambushPhase?: "attempt" | "solved" | "failed" | "release" | "strike";
   /** The room is finished: the trap keeps its state without replaying its effects. */
   trapSettled?: boolean;
   nonCombatDetails?: string[];

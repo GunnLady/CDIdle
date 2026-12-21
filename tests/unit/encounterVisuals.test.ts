@@ -577,8 +577,8 @@ describe("encounter visual catalog", () => {
       (total, pack) => total + 1 + pack.enemies.length + pack.variants.length,
       0,
     );
-    expect(manifest).toHaveLength(undercityEntryCount + 12);
-    expect(manifest.filter((entry) => entry.load)).toHaveLength(undercityEntryCount + 11);
+    expect(manifest).toHaveLength(undercityEntryCount + 11);
+    expect(manifest.filter((entry) => entry.load)).toHaveLength(undercityEntryCount + 10);
 
     const [first, duplicate] = await Promise.all([
       loadEncounterVisualAsset(ENCOUNTER_VISUAL_KEYS.sewers.ratPack.a),
@@ -610,6 +610,11 @@ describe("encounter visual catalog", () => {
 
   it("registers dedicated props and the shared challenge chamber without duplicate downloads", async () => {
     for (const [kind, keys] of Object.entries(ENCOUNTER_VISUAL_KEYS.encounters)) {
+      // The enemies of an ambush hide in the dark: this room has no prop (CDI-130).
+      if (!("prop" in keys)) {
+        expect(kind).toBe("ambush");
+        continue;
+      }
       expect(resolveEncounterVisualDescriptor(keys.prop)).toMatchObject({
         key: keys.prop,
         kind: "prop",

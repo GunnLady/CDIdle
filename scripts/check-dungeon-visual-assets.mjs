@@ -16,7 +16,6 @@ const combatHeroLimit = 4;
 const encounterManifest = [
   { file: "challenge-trap-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-enigma-v1.png", width: 768, height: 512, alpha: true },
-  { file: "challenge-ambush-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-ritual-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-obstacle-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-negotiation-v1.png", width: 768, height: 512, alpha: true },
@@ -31,7 +30,7 @@ const encounterScenes = {
   rest: ["rest-chamber-background-v1.jpg", "rest-camp-v2.png"],
   trap: ["rest-chamber-background-v1.jpg", "challenge-trap-v1.png"],
   enigma: ["rest-chamber-background-v1.jpg", "challenge-enigma-v1.png"],
-  ambush: ["rest-chamber-background-v1.jpg", "challenge-ambush-v1.png"],
+  ambush: ["rest-chamber-background-v1.jpg"],
   ritual: ["rest-chamber-background-v1.jpg", "challenge-ritual-v1.png"],
   obstacle: ["rest-chamber-background-v1.jpg", "challenge-obstacle-v1.png"],
   negotiation: ["rest-chamber-background-v1.jpg", "challenge-negotiation-v1.png"],

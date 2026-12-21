@@ -1,0 +1,30 @@
+/* CDI-130: the ambush. Times follow the scene speed. The eyes stay behind the group. */
+.ambush { position: absolute; z-index: 9; inset: 0; overflow: hidden; pointer-events: none; }
+.ambush::before { position: absolute; inset: 0; content: ""; background: radial-gradient(ellipse 48% 62% at 50% 74%, rgb(2 4 8 / 12%), rgb(2 4 8 / 84%)); }
+.ambush[data-phase="attempt"]::before { animation: dark-in calc(620ms * var(--timing-scale, 1)) ease-in both; }
+.ambush[data-phase="solved"]::before { animation: dark-out calc(420ms * var(--timing-scale, 1)) ease-out both; }
+.ambush[data-phase="release"]::before { display: none; }
+.ambush[data-phase="strike"]::before { animation: dark-out calc(420ms * var(--timing-scale, 1)) ease-out calc(420ms * var(--timing-scale, 1)) both; }
+@keyframes dark-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dark-out { from { opacity: 1; } to { opacity: 0; } }
+
+.eyes { position: absolute; width: calc(4.4cqi * var(--size)); overflow: visible; translate: -50% -50%; }
+.rim { fill: #3b0f05; }
+.iris { fill: #e8751a; }
+.core { fill: #ffd66b; }
+.slit { fill: #1a0703; }
+/* They open one after the other, and blink once. */
+.ambush[data-phase="attempt"] .eye { animation: eye-open calc(300ms * var(--timing-scale, 1)) ease-out calc(var(--opens) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes eye-open { 0% { transform: scaleY(0); } 30%, 52% { transform: scaleY(1); } 64% { transform: scaleY(.08); } 78%, 100% { transform: scaleY(1); } }
+/* Found out: they widen, then shut one by one. */
+.ambush[data-phase="solved"] .eye { animation: eye-shut calc(190ms * var(--timing-scale, 1)) ease-in calc((60 + var(--order) * 34) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes eye-shut { 0% { transform: none; } 45% { transform: scale(1.18); } 100% { transform: scaleY(0); } }
+.ambush:is([data-phase="release"], [data-phase="strike"]) .eyes { display: none; }
+/* Surprise: they narrow, then leap at the group. */
+.ambush[data-phase="failed"] .eye { animation: eye-narrow calc(200ms * var(--timing-scale, 1)) ease-in-out calc(60ms * var(--timing-scale, 1)) both; }
+.ambush[data-phase="failed"] .eyes { animation: eyes-leap calc(190ms * var(--timing-scale, 1)) ease-in calc((300 + var(--order) * 4) * 1ms * var(--timing-scale, 1)) both; }
+@keyframes eye-narrow { to { transform: scaleY(.62); } }
+@keyframes eyes-leap { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--leap), 5cqi) scale(2.3); opacity: 0; } }
+
+:global([data-animations="disabled"]) .ambush { display: none; }
+@media (prefers-reduced-motion: reduce) { .ambush { display: none; } }

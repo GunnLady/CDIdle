@@ -30,7 +30,7 @@ chibi, ni ultra-HD. Le chroma ne doit apparaître dans aucun élément du sujet.
 |---|---|---|---|---:|
 | Piège | dalle de pression fendue, mâchoires de fer relevées et pointes courtes ; mécanisme désamorcé mais menaçant | `exec-3a4b2e06-4c99-4c81-8252-a3b1501facd1.png` | `challenge-trap-v1.png` | 537 317 |
 | Énigme | piédestal de pierre, trois anneaux imbriqués bronze/pierre et cristal cyan contenu | `exec-726c3061-4dc6-40f1-a92c-79e5fc8ac97b.png` | `challenge-enigma-v1.png` | 322 940 |
-| Embuscade | portique de fil d'alerte, corde, deux cloches, trois carreaux fichés et fanion sombre déchiré ; aucun ennemi | `exec-e5157295-b1bd-420b-b4a8-a0f145415bfe.png` | `challenge-ambush-v1.png` | 292 957 |
+| Embuscade (retirée du jeu, CDI-130) | portique de fil d'alerte, corde, deux cloches, trois carreaux fichés et fanion sombre déchiré ; aucun ennemi | `exec-e5157295-b1bd-420b-b4a8-a0f145415bfe.png` | `challenge-ambush-v1.png` | 292 957 |
 | Rituel | autel bas en basalte, quatre ailettes liées et flamme magique violette/bleue contenue ; aucun symbole horrifique | `exec-8c042620-a6a2-43ef-918f-0c98a8f776a0.png` | `challenge-ritual-v1.png` | 344 496 |
 | Obstacle | blocs de maçonnerie liés par une poutre éclatée et deux renforts de fer tordus ; aucun gravat détaché | `exec-c8e40423-a7c7-4037-92b1-06d0a8c6fb88.png` | `challenge-obstacle-v1.png` | 618 307 |
 | Négociation | table ronde, deux tabourets vides, accord scellé sans texte, encrier et deux piles modestes de pièces | `exec-6d70bc22-a30c-46c4-a568-a2b7b41d3c45.png` | `challenge-negotiation-v1.png` | 543 799 |

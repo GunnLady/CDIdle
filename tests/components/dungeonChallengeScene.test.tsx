@@ -37,7 +37,7 @@ const names = new Map([
 const expectedMotion = {
   trap: "idle",
   enigma: "idle",
-  ambush: "ranged",
+  ambush: "idle",
   ritual: "cast",
   obstacle: "melee",
   negotiation: "focus",
@@ -183,10 +183,39 @@ describe("dungeon challenge scene", () => {
   });
 
   it("leaves the pace and the device of the other challenges unchanged", () => {
-    const ambush = challengeRecord("ambush", "defeat");
-    expect(project(ambush, 3)?.enigmaPhase).toBeUndefined();
-    expect(project(ambush, 3)?.trapPhase).toBeUndefined();
-    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(ambush, names)))).toEqual(new Set([800]));
+    const obstacle = challengeRecord("obstacle", "defeat");
+    expect(project(obstacle, 3)?.enigmaPhase).toBeUndefined();
+    expect(project(obstacle, 3)?.trapPhase).toBeUndefined();
+    expect(project(obstacle, 3)?.ambushPhase).toBeUndefined();
+    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(obstacle, names)))).toEqual(new Set([800]));
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the ambush step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("ambush", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.ambushPhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    expect(views.every((view) => view?.actors.length === 4 && view.actors.every((actor) => actor.team === "heroes" && actor.visualPose === "neutral" && actor.motion === "idle"))).toBe(true);
+    expect(views[3]!.actors.some((actor) => actor.reaction === "impact")).toBe(false);
+    expect(views[4]!.actors.every((actor) => actor.reaction === "impact")).toBe(outcome === "defeat");
+    expect(views[4]!.effects.every((effect) => effect.offset === 0)).toBe(true);
+    // A room already finished does not replay the attack.
+    expect(project(record)?.ambushPhase).toBeUndefined();
+    expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("opens eyes around the group without a device, then claws everybody only when surprised", () => {
+    const record = challengeRecord("ambush", "defeat");
+    const { container, rerender, unmount } = render(<DungeonCombatScene view={project(record, 3)!} />);
+    expect(container.querySelectorAll("[data-ambush-eyes]")).toHaveLength(8);
+    expect(screen.queryByTestId("dungeon-non-combat-accessory")).toBeNull();
+    expect(screen.queryAllByTestId("dungeon-creature-strike")).toHaveLength(0);
+    rerender(<DungeonCombatScene view={project(record, 5)!} />);
+    const strikes = screen.getAllByTestId("dungeon-creature-strike");
+    expect(strikes.map((strike) => strike.dataset.contactStyle)).toEqual(Array(4).fill("claw"));
+    rerender(<DungeonCombatScene view={project(record)!} />);
+    expect(screen.queryByTestId("dungeon-ambush-effects")).toBeNull();
+    unmount();
+    expect(project(challengeRecord("ambush", "victory"), 5)!.effects.some((effect) => effect.contact)).toBe(false);
   });
 
   it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the trap step by step (%s)", (outcome, answer, end) => {
@@ -278,10 +307,6 @@ describe("dungeon challenge scene", () => {
 
     expect(screen.queryByTestId("dungeon-combat-result")).not.toBeInTheDocument();
     expect(screen.getByText("Épreuve échouée · progression maintenue")).toBeVisible();
-    expect(screen.getByTestId("dungeon-non-combat-accessory")).toHaveAttribute(
-      "data-visual-key",
-      "encounter:challenge:ambush",
-    );
     expect(screen.getByRole("list", { name: "Embuscade" })).toBeVisible();
   });
 });

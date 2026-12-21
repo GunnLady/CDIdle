@@ -30,6 +30,7 @@ import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import { EnigmaRunes } from "./EnigmaRunes";
 import { TRAP_PARTS, TrapBite } from "./TrapDevice";
+import { AmbushAttack } from "./AmbushAttack";
 import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
@@ -776,6 +777,7 @@ export default function DungeonCombatScene({
       data-animations={animationsEnabled ? "enabled" : "disabled"}
       data-encounter-kind={kind}
       data-trap-phase={view.trapPhase}
+      data-ambush-phase={view.ambushPhase}
       data-encounter-outcome={view.nonCombatOutcome ?? undefined}
       data-testid="dungeon-combat-scene"
       style={{
@@ -812,6 +814,7 @@ export default function DungeonCombatScene({
         )}
         {view.enigmaPhase && <EnigmaRunes phase={view.enigmaPhase} />}
         {view.trapPhase === "strike" && !view.trapSettled && <TrapBite />}
+        {view.ambushPhase && <AmbushAttack phase={view.ambushPhase} />}
         {kind === "trap" && TRAP_PARTS.map((part) => (
           <VisualAsset
             key={part.id}
@@ -822,7 +825,7 @@ export default function DungeonCombatScene({
           />
         ))}
         {kind && <>
-          {kind !== "trap" && <VisualAsset
+          {kind !== "trap" && kind !== "ambush" && <VisualAsset
             className={styles.accessory}
             testId="dungeon-non-combat-accessory"
             visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}

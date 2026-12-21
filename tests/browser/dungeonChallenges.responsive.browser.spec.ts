@@ -36,7 +36,7 @@ async function openChallenge(
   return scene;
 }
 
-test("stages all six successful challenges with distinct props and animations", async ({ page }) => {
+test("stages all six successful challenges with their own device and animation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   const animationNames = new Set<string>();
 
@@ -44,15 +44,17 @@ test("stages all six successful challenges with distinct props and animations", 
     const scene = await openChallenge(page, kind, "victory", true);
     const accessory = scene.getByTestId("dungeon-non-combat-accessory");
     const selected = scene.locator("[data-testid='dungeon-combat-actor'][data-active='true']");
-    await expect(accessory).toHaveAttribute("data-visual-key", `encounter:challenge:${kind}`);
+    // An ambush has no device: its enemies hide in the dark.
+    if (kind === "ambush") await expect(accessory).toHaveCount(0);
+    else await expect(accessory).toHaveAttribute("data-visual-key", `encounter:challenge:${kind}`);
     await expect(selected).toHaveCount(1);
     await expect(selected).toHaveAccessibleName(/Céleste/);
     await expect(scene.getByRole("list", { name: challengeLabels[kind] })).toBeVisible();
     await expect(scene.getByText("Épreuve réussie")).toBeVisible();
-    animationNames.add(await accessory.evaluate((element) => getComputedStyle(element).animationName));
+    if (kind !== "ambush") animationNames.add(await accessory.evaluate((element) => getComputedStyle(element).animationName));
   }
 
-  expect(animationNames.size).toBe(challengeKinds.length);
+  expect(animationNames.size).toBe(challengeKinds.length - 1);
 });
 
 test("shows exact failed consequences without presenting a party wipe", async ({ page }) => {
@@ -91,7 +93,7 @@ test("keeps the challenge outcome readable with reduced motion", async ({ page }
   await expect(summary).toBeVisible();
 });
 
-test("keeps every challenge keyboard-focusable and loads one background plus its own prop", async ({ browser }) => {
+test("keeps every challenge keyboard-focusable and loads one background plus its own prop, if any", async ({ browser }) => {
   for (const kind of challengeKinds) {
     const page = await browser.newPage();
     const imageRequests: string[] = [];
@@ -101,11 +103,11 @@ test("keeps every challenge keyboard-focusable and loads one background plus its
 
     const scene = await openChallenge(page, kind, "victory");
     const accessoryImage = scene.getByTestId("dungeon-non-combat-accessory").locator("img");
-    await expect(accessoryImage).toBeVisible();
+    if (kind !== "ambush") await expect(accessoryImage).toBeVisible();
     await scene.focus();
     await expect(scene).toBeFocused();
     expect(imageRequests.filter((url) => url.includes("rest-chamber-background-v1.jpg"))).toHaveLength(1);
-    expect(imageRequests.filter((url) => url.includes(`challenge-${kind}-v1.png`))).toHaveLength(1);
+    expect(imageRequests.filter((url) => url.includes(`challenge-${kind}-v1.png`))).toHaveLength(kind === "ambush" ? 0 : 1);
     expect(imageRequests.filter((url) => url.includes("/challenge-") && !url.includes(`challenge-${kind}-v1.png`))).toHaveLength(0);
     await page.close();
   }

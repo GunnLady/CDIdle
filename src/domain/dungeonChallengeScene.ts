@@ -34,7 +34,7 @@ const challengeLabels: Readonly<Record<DungeonChallengeKind, string>> = {
 const challengeMotions: Readonly<Record<DungeonChallengeKind, DungeonCombatActorMotion>> = {
   trap: "idle",
   enigma: "idle",
-  ambush: "ranged",
+  ambush: "idle",
   ritual: "cast",
   obstacle: "melee",
   negotiation: "focus",
@@ -72,6 +72,16 @@ const TRAP_PHASES: Readonly<Record<string, DungeonCombatSceneView["trapPhase"]>>
   "challenge.trap.consequence": "strike",
 };
 
+const AMBUSH_PHASES: Readonly<Record<string, DungeonCombatSceneView["ambushPhase"]>> = {
+  "challenge.attempted": "attempt",
+  "challenge.succeeded": "solved",
+  "challenge.failed": "failed",
+  "challenge.ambush.resolved": "release",
+  "challenge.ambush.consequence": "strike",
+};
+
+const AMBUSH_CLAWS = { style: "claw", size: 1 } as const;
+
 /** The device keeps its last state while the rewards are read. */
 function devicePhase<Phase>(phases: Readonly<Record<string, Phase>>, steps: EncounterSceneTimeline["steps"]): Phase | undefined {
   return steps.reduce<Phase | undefined>((phase, step) => phases[step.type] ?? phase, undefined);
@@ -88,7 +98,7 @@ export function createDungeonChallengeSceneView(
   const focusActorId = selectedStep?.sourceActorId ?? null;
   const base = createDungeonCombatSceneView({ ...scene, complete: false });
   const focus = focusActorId ? base.actors.find((actor) => actor.id === focusActorId) ?? null : null;
-  const staged = record.kind === "enigma" || record.kind === "trap";
+  const staged = record.kind === "enigma" || record.kind === "trap" || record.kind === "ambush";
   // These rooms keep the place of the chosen hero from the start: nobody swaps places when the name is revealed.
   const placedId = staged
     ? timeline.steps.find((step) => step.type === "challenge.hero_selected")?.sourceActorId : focusActorId;
@@ -112,12 +122,20 @@ export function createDungeonChallengeSceneView(
   if (staged) {
     const enigmaPhase = record.kind === "enigma" ? devicePhase(ENIGMA_PHASES, visibleSteps) : undefined;
     const trapPhase = record.kind === "trap" ? devicePhase(TRAP_PHASES, visibleSteps) : undefined;
+    const ambushPhase = record.kind === "ambush" ? devicePhase(AMBUSH_PHASES, visibleSteps) : undefined;
     // A finished room shows its outcome, it does not replay the answer of the device.
     if (enigmaPhase && !scene.complete) base.enigmaPhase = enigmaPhase;
     if (trapPhase) Object.assign(base, { trapPhase, trapSettled: scene.complete });
-    const hit = scene.activeStep?.type === "challenge.enigma.consequence" || scene.activeStep?.type === "challenge.trap.consequence";
-    // A trap hurts everybody at once: each number belongs to its own hero.
-    if (trapPhase) base.effects = base.effects.map((effect) => ({ ...effect, offset: 0 }));
+    if (ambushPhase && !scene.complete) base.ambushPhase = ambushPhase;
+    // What was hiding in the dark hits like the creatures with claws (CDI-120); nobody joins the scene.
+    if (base.ambushPhase === "strike") {
+      base.effects = base.effects.map((effect) => ({ ...effect, contact: { style: "claw" as const, creature: AMBUSH_CLAWS, delayMs: 0, reverse: false, pace: "normal" as const } }));
+    }
+    const hit = scene.activeStep?.type === "challenge.enigma.consequence"
+      || scene.activeStep?.type === "challenge.trap.consequence" || scene.activeStep?.type === "challenge.ambush.consequence";
+    const everybody = record.kind !== "enigma";
+    // A trap or an ambush hurts everybody at once: each number belongs to its own hero.
+    if (everybody) base.effects = base.effects.map((effect) => ({ ...effect, offset: 0 }));
     // Nobody fights a device: the group rests while the chosen hero walks up to it.
     base.actors = base.actors.map((actor) => {
       const source = scene.actors.find(({ id }) => id === actor.id);
@@ -130,7 +148,7 @@ export function createDungeonChallengeSceneView(
           standard: { ...actor.standard, xPercent: actor.standard.xPercent + 5 },
           zoomed: { ...actor.zoomed, xPercent: actor.zoomed.xPercent + 2 },
         } : {}),
-        ...(actor.active || trapPhase ? { reaction: hit ? "impact" as const : "none" as const } : {}),
+        ...(actor.active || everybody ? { reaction: hit ? "impact" as const : "none" as const } : {}),
       };
     });
   }

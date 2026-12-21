@@ -99,8 +99,8 @@
 }
 
 /* The chosen hero walks up to the device (CDI-129, CDI-115). */
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"]) .actor[data-active="true"] .sprite { animation: none; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"]) .actor[data-active="true"] .sprite { animation: none; }
 
 /* The chosen hero leans in at each notch of the trap, then steps back if it springs (CDI-115). */
 .scene[data-trap-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: trap-lean calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
@@ -110,6 +110,12 @@
   62%, 92% { translate: 8% 0; rotate: 5deg; } 100% { translate: 6% 0; rotate: 4deg; }
 }
 @keyframes trap-step-back { 0%, 35% { translate: 6% 0; rotate: 4deg; } 65% { translate: -9% 0; rotate: -4deg; } 100% { translate: 0; rotate: 0deg; } }
+
+/* The chosen hero looks around while eyes open in the dark, then steps towards them if found out (CDI-130). */
+.scene[data-ambush-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: ambush-watch calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
+.scene[data-ambush-phase="solved"] .actor[data-active="true"] .reactionLayer { animation: ambush-face calc(480ms * var(--timing-scale, 1)) ease-out both; }
+@keyframes ambush-watch { 0%, 22% { translate: 0; rotate: 0deg; } 38%, 58% { translate: -4% 0; rotate: -3deg; } 74%, 100% { translate: 3% 0; rotate: 2deg; } }
+@keyframes ambush-face { 0% { translate: 3% 0; rotate: 2deg; } 35%, 65% { translate: 12% 0; rotate: 4deg; } 100% { translate: 0; rotate: 0deg; } }
 
 /* The hero who levels up stands in front of the veil of the result (CDI-161). */
 .actor[data-level-up] { z-index: 61; }
@@ -1218,7 +1224,6 @@
 
 .scene[data-encounter-kind="trap"] .accessory,
 .scene[data-encounter-kind="enigma"] .accessory,
-.scene[data-encounter-kind="ambush"] .accessory,
 .scene[data-encounter-kind="ritual"] .accessory,
 .scene[data-encounter-kind="obstacle"] .accessory,
 .scene[data-encounter-kind="negotiation"] .accessory {
@@ -1230,14 +1235,12 @@
 
 .scene[data-encounter-kind="trap"] .accessory { animation: challenge-trap-arrival calc(620ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="enigma"] .accessory { width: clamp(8rem, 15cqi, 11rem); animation: challenge-enigma-arrival calc(720ms * var(--timing-scale, 1)) ease-out both; }
-.scene[data-encounter-kind="ambush"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-ambush-arrival calc(680ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="ritual"] .accessory { width: clamp(9rem, 18cqi, 13rem); animation: challenge-ritual-arrival calc(760ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="obstacle"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-obstacle-arrival calc(600ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="negotiation"] .accessory { width: clamp(11rem, 21cqi, 15rem); animation: challenge-negotiation-arrival calc(700ms * var(--timing-scale, 1)) ease-out both; }
 
 .scene[data-encounter-kind="trap"] .accessory::before,
 .scene[data-encounter-kind="enigma"] .accessory::before,
-.scene[data-encounter-kind="ambush"] .accessory::before,
 .scene[data-encounter-kind="ritual"] .accessory::before,
 .scene[data-encounter-kind="obstacle"] .accessory::before,
 .scene[data-encounter-kind="negotiation"] .accessory::before {
@@ -1594,13 +1597,6 @@
 @keyframes challenge-enigma-arrival {
   0% { opacity: 0; transform: translateY(0.4rem) rotate(-6deg) scale(0.86); }
   72% { opacity: 1; transform: rotate(1deg) scale(1.02); }
-  100% { opacity: 1; transform: none; }
-}
-
-@keyframes challenge-ambush-arrival {
-  0% { opacity: 0; transform: translateX(-0.8rem) rotate(-2deg); }
-  48% { opacity: 1; transform: translateX(0.2rem) rotate(1deg); }
-  72% { transform: translateX(-0.08rem) rotate(-0.4deg); }
   100% { opacity: 1; transform: none; }
 }
 

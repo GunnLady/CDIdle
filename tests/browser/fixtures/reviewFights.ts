@@ -46,6 +46,10 @@ const trap = (id: string, label: string, seed: number, shows: readonly string[])
     id: hero, name, classType, gender: classType === "Mage" ? "Female" : "Male", portrait, hp: 240, maxHp: 300, mana: 150, maxMana: 200, power: 20, stats: { agi, dex: 5, luk: 5 },
   })),
 });
+const ambush = (id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => {
+  const room = trap(id, label, seed, shows);
+  return { ...room, formation: "ambush", heroes: room.heroes.map((hero) => ({ ...hero, id: hero.id.replace("trap", "ambush") })) };
+};
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -178,6 +182,11 @@ export const COMBAT_REVIEWS = {
   trap: { title: "Piège", fights: [
     trap("solved", "Désamorcé", 1013904226, ["challenge.trap.resolved", "reward.material"]),
     trap("failed", "Déclenché", 3781345303, ["challenge.trap.consequence"]),
+  ] },
+  /** CDI-130. */
+  ambush: { title: "Embuscade", fights: [
+    ambush("solved", "Éventée", 3576916120, ["challenge.ambush.resolved", "reward.gold", "reward.material"]),
+    ambush("failed", "Surprise", 4112119562, ["challenge.ambush.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [
