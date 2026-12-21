@@ -32,7 +32,7 @@ const challengeLabels: Readonly<Record<DungeonChallengeKind, string>> = {
 };
 
 const challengeMotions: Readonly<Record<DungeonChallengeKind, DungeonCombatActorMotion>> = {
-  trap: "ranged",
+  trap: "idle",
   enigma: "idle",
   ambush: "ranged",
   ritual: "cast",
@@ -64,9 +64,17 @@ const ENIGMA_PHASES: Readonly<Record<string, DungeonCombatSceneView["enigmaPhase
   "challenge.enigma.consequence": "backlash",
 };
 
+const TRAP_PHASES: Readonly<Record<string, DungeonCombatSceneView["trapPhase"]>> = {
+  "challenge.attempted": "attempt",
+  "challenge.succeeded": "solved",
+  "challenge.failed": "failed",
+  "challenge.trap.resolved": "release",
+  "challenge.trap.consequence": "strike",
+};
+
 /** The device keeps its last state while the rewards are read. */
-function enigmaPhase(steps: EncounterSceneTimeline["steps"]): DungeonCombatSceneView["enigmaPhase"] {
-  return steps.reduce<DungeonCombatSceneView["enigmaPhase"]>((phase, step) => ENIGMA_PHASES[step.type] ?? phase, undefined);
+function devicePhase<Phase>(phases: Readonly<Record<string, Phase>>, steps: EncounterSceneTimeline["steps"]): Phase | undefined {
+  return steps.reduce<Phase | undefined>((phase, step) => phases[step.type] ?? phase, undefined);
 }
 
 export function createDungeonChallengeSceneView(
@@ -80,8 +88,9 @@ export function createDungeonChallengeSceneView(
   const focusActorId = selectedStep?.sourceActorId ?? null;
   const base = createDungeonCombatSceneView({ ...scene, complete: false });
   const focus = focusActorId ? base.actors.find((actor) => actor.id === focusActorId) ?? null : null;
-  // The riddle keeps the place of the chosen hero from the start: nobody swaps places when the name is revealed.
-  const placedId = record.kind === "enigma"
+  const staged = record.kind === "enigma" || record.kind === "trap";
+  // These rooms keep the place of the chosen hero from the start: nobody swaps places when the name is revealed.
+  const placedId = staged
     ? timeline.steps.find((step) => step.type === "challenge.hero_selected")?.sourceActorId : focusActorId;
   const placed = base.actors.find((actor) => actor.id === placedId);
   const orderedActors = placed
@@ -100,11 +109,16 @@ export function createDungeonChallengeSceneView(
     };
   });
 
-  if (record.kind === "enigma") {
-    const phase = enigmaPhase(visibleSteps);
+  if (staged) {
+    const enigmaPhase = record.kind === "enigma" ? devicePhase(ENIGMA_PHASES, visibleSteps) : undefined;
+    const trapPhase = record.kind === "trap" ? devicePhase(TRAP_PHASES, visibleSteps) : undefined;
     // A finished room shows its outcome, it does not replay the answer of the device.
-    if (phase && !scene.complete) base.enigmaPhase = phase;
-    // Nobody fights a riddle: the group rests while the chosen hero walks up to the device.
+    if (enigmaPhase && !scene.complete) base.enigmaPhase = enigmaPhase;
+    if (trapPhase) Object.assign(base, { trapPhase, trapSettled: scene.complete });
+    const hit = scene.activeStep?.type === "challenge.enigma.consequence" || scene.activeStep?.type === "challenge.trap.consequence";
+    // A trap hurts everybody at once: each number belongs to its own hero.
+    if (trapPhase) base.effects = base.effects.map((effect) => ({ ...effect, offset: 0 }));
+    // Nobody fights a device: the group rests while the chosen hero walks up to it.
     base.actors = base.actors.map((actor) => {
       const source = scene.actors.find(({ id }) => id === actor.id);
       return {
@@ -115,8 +129,8 @@ export function createDungeonChallengeSceneView(
         ...(actor.active ? {
           standard: { ...actor.standard, xPercent: actor.standard.xPercent + 5 },
           zoomed: { ...actor.zoomed, xPercent: actor.zoomed.xPercent + 2 },
-          reaction: phase === "backlash" && scene.activeStep?.type === "challenge.enigma.consequence" ? "impact" as const : "none" as const,
         } : {}),
+        ...(actor.active || trapPhase ? { reaction: hit ? "impact" as const : "none" as const } : {}),
       };
     });
   }

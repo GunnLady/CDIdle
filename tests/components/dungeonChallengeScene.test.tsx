@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type {
   CanonicalDungeonEncounterRecord,
@@ -35,7 +35,7 @@ const names = new Map([
 ]);
 
 const expectedMotion = {
-  trap: "ranged",
+  trap: "idle",
   enigma: "idle",
   ambush: "ranged",
   ritual: "cast",
@@ -183,9 +183,43 @@ describe("dungeon challenge scene", () => {
   });
 
   it("leaves the pace and the device of the other challenges unchanged", () => {
-    const trap = challengeRecord("trap", "defeat");
-    expect(project(trap, 3)?.enigmaPhase).toBeUndefined();
-    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(trap, names)))).toEqual(new Set([800]));
+    const ambush = challengeRecord("ambush", "defeat");
+    expect(project(ambush, 3)?.enigmaPhase).toBeUndefined();
+    expect(project(ambush, 3)?.trapPhase).toBeUndefined();
+    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(ambush, names)))).toEqual(new Set([800]));
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the trap step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("trap", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.trapPhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    expect(views.every((view) => view?.actors.every((actor) => actor.visualPose === "neutral" && actor.motion === "idle"))).toBe(true);
+    expect(views.map((view) => view?.actors[0].name)).toEqual(Array(5).fill("Céleste"));
+    expect(views[1]!.actors[0].standard.xPercent).toBeGreaterThan(views[0]!.actors[0].standard.xPercent);
+    // A sprung trap hurts the whole group at the same moment, and nobody before.
+    expect(views[3]!.actors.some((actor) => actor.reaction === "impact")).toBe(false);
+    expect(views[4]!.actors.every((actor) => actor.reaction === "impact")).toBe(outcome === "defeat");
+    expect(views[4]!.effects.every((effect) => effect.offset === 0)).toBe(true);
+    // A room already finished keeps the trap shut or open, without playing its effects again.
+    expect(project(record)).toMatchObject({ trapPhase: end, trapSettled: true });
+    const timeline = createEncounterSceneTimeline(record, names);
+    expect(getEncounterPlaybackIntervals(timeline).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("draws the jaws of the trap apart, and bites the group only when the damage lands", async () => {
+    const record = challengeRecord("trap", "defeat");
+    const { container, rerender, unmount } = render(<DungeonCombatScene view={project(record, 3)!} />);
+    // Nothing announces the outcome while the hero works on the trap, nor when the jaws snap.
+    expect(screen.queryByTestId("dungeon-trap-effects")).toBeNull();
+    rerender(<DungeonCombatScene view={project(record, 4)!} />);
+    expect(screen.queryByTestId("dungeon-trap-effects")).toBeNull();
+    rerender(<DungeonCombatScene view={project(record, 5)!} />);
+    expect(container.querySelectorAll('[data-visual-key="encounter:challenge:trap"]')).toHaveLength(3);
+    expect(screen.getAllByTestId("dungeon-non-combat-accessory")).toHaveLength(1);
+    await waitFor(() => expect(container.querySelectorAll("[data-trap-bite]")).toHaveLength(4));
+    rerender(<DungeonCombatScene view={project(record)!} />);
+    expect(screen.queryByTestId("dungeon-trap-effects")).toBeNull();
+    unmount();
   });
 
   it("keeps party damage, selected mana loss and negotiation gold loss exact", () => {

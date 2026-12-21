@@ -547,7 +547,7 @@ pas leur contenu actuel.
 | [CDI-112](../../workboard/data/Done/CDI-112/ticket.md) | Produire les assets de la Cour du Roi des Rats | Done | M / medium | CDI-099 |
 | [CDI-113](../../workboard/data/Done/CDI-113/ticket.md) | Fiabiliser la chronologie et le pilote de contact | Done | M / high | CDI-103, CDI-106, CDI-117, CDI-136, CDI-148 |
 | [CDI-114](../../workboard/data/Later/CDI-114/ticket.md) | Tracer et représenter le cycle des buffs et debuffs | Later | M / high | CDI-113 |
-| [CDI-115](../../workboard/data/Paused/CDI-115/ticket.md) | Mettre en scène le piège et le socle des épreuves | Paused | M / medium | CDI-102 |
+| [CDI-115](../../workboard/data/Done/CDI-115/ticket.md) | Mettre en scène le piège et le socle des épreuves | Done | M / medium | CDI-102 |
 | [CDI-116](../../workboard/data/Later/CDI-116/ticket.md) | Mesurer et stabiliser les performances des scènes complètes | Later | M / high | CDI-108, CDI-109, CDI-110, CDI-111, CDI-112, CDI-114, CDI-115, CDI-129, CDI-130, CDI-131, CDI-132, CDI-133, CDI-134, CDI-135 |
 
 

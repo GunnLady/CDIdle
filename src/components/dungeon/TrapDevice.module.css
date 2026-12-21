@@ -1,0 +1,39 @@
+/* CDI-115: the trap at work. Times follow the scene speed. */
+.left::before, .right::before { display: none; }
+.left img { transform-origin: calc(19.5% - var(--visual-anchor-x)) calc(56% + 100% - var(--visual-anchor-y)); }
+.right img { transform-origin: calc(81% - var(--visual-anchor-x)) calc(62% + 100% - var(--visual-anchor-y)); }
+.left { --turn: 1; }
+.right { --turn: -1; }
+/* Trying: the jaws close notch by notch, then are held back each time. */
+:global([data-trap-phase="attempt"]) :is(.left, .right) img { animation: jaw-strain calc(1240ms * var(--timing-scale, 1)) linear both; }
+@keyframes jaw-strain {
+  0%, 10% { rotate: 0deg; } 13% { rotate: calc(9deg * var(--turn)); } 17%, 32% { rotate: calc(6deg * var(--turn)); }
+  35% { rotate: calc(15deg * var(--turn)); } 39%, 55% { rotate: calc(11deg * var(--turn)); }
+  58% { rotate: calc(21deg * var(--turn)); } 62%, 78% { rotate: calc(16deg * var(--turn)); }
+  81% { rotate: calc(18deg * var(--turn)); } 85% { rotate: calc(15deg * var(--turn)); } 89% { rotate: calc(18deg * var(--turn)); } 93% { rotate: calc(15deg * var(--turn)); } 100% { rotate: calc(16deg * var(--turn)); }
+}
+/* Disarmed: the jaws fall open and stay down. */
+:global([data-trap-phase="solved"]) :is(.left, .right) img { animation: jaw-fall calc(460ms * var(--timing-scale, 1)) both; }
+:global([data-trap-phase="release"]) :is(.left, .right) img { rotate: calc(-62deg * var(--turn)); }
+@keyframes jaw-fall {
+  0% { rotate: calc(16deg * var(--turn)); animation-timing-function: ease-in; } 45% { rotate: calc(-62deg * var(--turn)); animation-timing-function: ease-out; }
+  62% { rotate: calc(-51deg * var(--turn)); animation-timing-function: ease-in; } 80%, 100% { rotate: calc(-62deg * var(--turn)); }
+}
+/* Sprung: the jaws snap shut and stay shut. */
+:global([data-trap-phase="failed"]) :is(.left, .right) img { animation: jaw-snap calc(300ms * var(--timing-scale, 1)) both; }
+:global([data-trap-phase="strike"]) :is(.left, .right) img { rotate: calc(36deg * var(--turn)); scale: 1.28; }
+@keyframes jaw-snap {
+  0% { rotate: calc(16deg * var(--turn)); scale: 1; } 35% { rotate: calc(4deg * var(--turn)); scale: 1; animation-timing-function: ease-in; }
+  55% { rotate: calc(40deg * var(--turn)); scale: 1.3; } 72% { rotate: calc(32deg * var(--turn)); scale: 1.26; } 100% { rotate: calc(36deg * var(--turn)); scale: 1.28; }
+}
+.layer { position: absolute; z-index: 30; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+/* The bite: the jaws shut at once, hold their grip, then let go. */
+.bite { transform-origin: 0 0; animation: bite calc(760ms * var(--timing-scale, 1)) both; }
+@keyframes bite {
+  0% { transform: rotate(calc(62deg * var(--side))); opacity: 0; } 4% { opacity: 1; animation-timing-function: ease-in; }
+  14% { transform: rotate(calc(-7deg * var(--side))); } 22%, 62% { transform: rotate(calc(0deg * var(--side))); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: rotate(calc(40deg * var(--side))); opacity: 0; }
+}
+:global([data-animations="disabled"]) .layer { display: none; }
+:global([data-animations="disabled"]) :is(.left, .right) img { animation: none; }
+@media (prefers-reduced-motion: reduce) { .layer { display: none; } .left img, .right img { animation: none !important; } }

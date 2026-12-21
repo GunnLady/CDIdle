@@ -38,6 +38,14 @@ const riddle = (id: string, label: string, seed: number, shows: readonly string[
     id: hero, name, classType, gender, portrait, hp: 240, maxHp: 300, mana: 150, maxMana: 200, power: 20, stats: { int, wiz: 5, luk: 5 },
   })),
 });
+const trap = (id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => ({
+  id, label, formation: "trap", shows, floor: 3, room: 2, seed, heroes: ([
+    ["trap-warrior", "Borin", "Guerrier", 1, 5], ["trap-rogue", "Silas", "Voleur", 1, 9],
+    ["trap-mage", "Maëlle", "Mage", 1, 5], ["trap-acolyte", "Abel", "Acolyte", 1, 5],
+  ] as const).map(([hero, name, classType, portrait, agi]) => ({
+    id: hero, name, classType, gender: classType === "Mage" ? "Female" : "Male", portrait, hp: 240, maxHp: 300, mana: 150, maxMana: 200, power: 20, stats: { agi, dex: 5, luk: 5 },
+  })),
+});
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -165,6 +173,11 @@ export const COMBAT_REVIEWS = {
   riddle: { title: "Énigme", fights: [
     riddle("solved", "Réussie", 2710938524, ["challenge.enigma.resolved", "reward.gold", "reward.material"]),
     riddle("failed", "Ratée", 3633418953, ["challenge.enigma.consequence"]),
+  ] },
+  /** CDI-115. */
+  trap: { title: "Piège", fights: [
+    trap("solved", "Désamorcé", 1013904226, ["challenge.trap.resolved", "reward.material"]),
+    trap("failed", "Déclenché", 3781345303, ["challenge.trap.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [

@@ -29,6 +29,7 @@ import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
 import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import { EnigmaRunes } from "./EnigmaRunes";
+import { TRAP_PARTS, TrapBite } from "./TrapDevice";
 import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
@@ -101,8 +102,10 @@ function useDelayedPresentationValue<T>(value: T, delayMs: number, animationsEna
   return displayedValue;
 }
 
-function VisualAsset({ className, testId, visualKey, cast, assault, transformedFrom, nextVisualKey, standInVisualKey }: {
+function VisualAsset({ className, clip, testId, visualKey, cast, assault, transformedFrom, nextVisualKey, standInVisualKey }: {
   className: string;
+  /** Part of the image to draw, when the parts move separately. */
+  clip?: string;
   testId?: string;
   visualKey: string;
   /** Cast drawn on the sprite itself, replayed per action: status category or CDI-124 spell. */
@@ -111,6 +114,7 @@ function VisualAsset({ className, testId, visualKey, cast, assault, transformedF
   transformedFrom?: string;
   nextVisualKey?: string;
   standInVisualKey?: string;
+  key?: string;
 }) {
   const requested = useEncounterVisualAsset(visualKey);
   const standIn = requested.loading && standInVisualKey ? peekEncounterVisualAsset(standInVisualKey) : null;
@@ -162,7 +166,7 @@ function VisualAsset({ className, testId, visualKey, cast, assault, transformedF
               if (image.naturalHeight) setLoaded({ url, ratio: image.naturalWidth / image.naturalHeight });
             }}
             src={url}
-            style={style}
+            style={clip ? { ...style, clipPath: clip } : style}
           />
         : <span aria-hidden="true">{visual.descriptor.fallbackGlyph || "?"}</span>}
       {transformedFrom && <FormChange from={transformedFrom} placement={style} url={url} />}
@@ -771,6 +775,7 @@ export default function DungeonCombatScene({
       data-playback-speed={playbackSpeed}
       data-animations={animationsEnabled ? "enabled" : "disabled"}
       data-encounter-kind={kind}
+      data-trap-phase={view.trapPhase}
       data-encounter-outcome={view.nonCombatOutcome ?? undefined}
       data-testid="dungeon-combat-scene"
       style={{
@@ -806,12 +811,22 @@ export default function DungeonCombatScene({
           <SpellBolt key={`${view.actionKey}:bolt`} effect={boltCast.effect} missed={boltCast.missed} />
         )}
         {view.enigmaPhase && <EnigmaRunes phase={view.enigmaPhase} />}
-        {kind && <>
+        {view.trapPhase === "strike" && !view.trapSettled && <TrapBite />}
+        {kind === "trap" && TRAP_PARTS.map((part) => (
           <VisualAsset
+            key={part.id}
+            className={`${styles.accessory} ${part.className}`}
+            clip={part.clip}
+            testId={part.id === "base" ? "dungeon-non-combat-accessory" : undefined}
+            visualKey={ENCOUNTER_VISUAL_KEYS.encounters.trap.prop}
+          />
+        ))}
+        {kind && <>
+          {kind !== "trap" && <VisualAsset
             className={styles.accessory}
             testId="dungeon-non-combat-accessory"
             visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}
-          />
+          />}
           <ul
             aria-label={nonCombatLabels[kind]}
             className={styles.nonCombatSummary}

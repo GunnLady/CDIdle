@@ -69,6 +69,24 @@ leurs poids sont consignés dans
 - Les deux places de devant, communes aux six épreuves, sont remontées : leurs chiffres de PM étaient coupés.
 - Revue sur de vraies énigmes : `status-effects=riddle`, avec `pack=solved` ou `pack=failed`.
 
+## Le piège — CDI-115
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `challenge.hero_selected` | 1 200 ms | le héros choisi s'avance vers le piège |
+| `challenge.attempted` | 2 600 ms | les mâchoires se referment cran par cran, il se penche dessus ; rien n'annonce l'issue |
+| `challenge.succeeded` | 1 000 ms | les mâchoires retombent ouvertes |
+| `challenge.trap.resolved` | 2 000 ms | le piège reste ouvert pendant la lecture |
+| `challenge.failed` | 1 000 ms | les mâchoires claquent, le héros recule |
+| `challenge.trap.consequence` | 2 000 ms | les mâchoires du piège, reprises de son image, mordent les quatre héros ; tous perdent leurs PV au même moment |
+
+- L'échec retire 5 % des PV actuels de tout le groupe : l'effet touche donc chaque héros, pas seulement celui choisi.
+- Aucune image nouvelle : `TrapDevice.tsx` découpe les deux mâchoires dans l'image existante. Un changement de cette
+  image demande de reprendre les contours `LEFT` et `RIGHT`, et les axes de rotation du fichier CSS.
+- `trapPhase` est préparé par `dungeonChallengeScene.ts`. Une salle terminée garde le piège ouvert ou fermé
+  (`trapSettled`) sans rejouer la morsure. Sans animation, les mâchoires montrent seulement l'état final.
+- Revue sur de vrais pièges : `status-effects=trap`, avec `pack=solved` ou `pack=failed`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond

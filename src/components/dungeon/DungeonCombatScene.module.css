@@ -98,9 +98,18 @@
   --actor-aura-glow: rgb(220 38 38 / 72%);
 }
 
-/* The chosen hero walks up to the riddle device (CDI-129). */
-.scene[data-encounter-kind="enigma"] .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
-.scene[data-encounter-kind="enigma"] .actor[data-active="true"] .sprite { animation: none; }
+/* The chosen hero walks up to the device (CDI-129, CDI-115). */
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"]) .actor[data-active="true"] .sprite { animation: none; }
+
+/* The chosen hero leans in at each notch of the trap, then steps back if it springs (CDI-115). */
+.scene[data-trap-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: trap-lean calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
+.scene[data-trap-phase="failed"] .actor[data-active="true"] .reactionLayer { animation: trap-step-back calc(340ms * var(--timing-scale, 1)) ease-out both; }
+@keyframes trap-lean {
+  0%, 10% { translate: 0; rotate: 0deg; } 17%, 32% { translate: 3% 0; rotate: 2deg; } 39%, 55% { translate: 5% 0; rotate: 3.5deg; }
+  62%, 92% { translate: 8% 0; rotate: 5deg; } 100% { translate: 6% 0; rotate: 4deg; }
+}
+@keyframes trap-step-back { 0%, 35% { translate: 6% 0; rotate: 4deg; } 65% { translate: -9% 0; rotate: -4deg; } 100% { translate: 0; rotate: 0deg; } }
 
 /* The hero who levels up stands in front of the veil of the result (CDI-161). */
 .actor[data-level-up] { z-index: 61; }

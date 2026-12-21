@@ -1,7 +1,7 @@
 ---
 id: CDI-115
 title: Mettre en scène le piège et le socle des épreuves
-status: Paused
+status: Done
 area: ui
 priority: P1
 size: M
@@ -55,11 +55,11 @@ trap : sélection réelle du héros, mouvement simple d’intervention, réactio
 
 ## Criteres d'acceptation
 
-- [ ] trap est intégré avec intervention lisible, réussite et échec, dispositif et conséquences synchronisés.
+- [x] trap est intégré avec intervention lisible, réussite et échec, dispositif et conséquences synchronisés.
 - [x] Acquis conservé : héros sélectionné, mana, or, pertes et récompenses proviennent des données structurées exactes.
 - [x] Acquis conservé : les six accessoires ont manifeste, provenance/poids, fallback et chargement utile.
-- [ ] Les conséquences ne montrent aucun wipe fictif ; commandes, clavier, texte et mode sans animation restent corrects pour le piège.
-- [ ] L’utilisateur valide les deux branches du piège ; les cinq autres familles restent ouvertes chez leurs propriétaires.
+- [x] Les conséquences ne montrent aucun wipe fictif ; commandes, clavier, texte et mode sans animation restent corrects pour le piège.
+- [x] L’utilisateur valide les deux branches du piège ; les cinq autres familles restent ouvertes chez leurs propriétaires.
 
 ## Tests
 
@@ -92,3 +92,18 @@ Présenter uniquement le piège en succès/échec, en scène intégrée rejouabl
 ## Handoff
 
 Fournir les phases et ancrages réutilisables, les preuves du piège V07/V14/V18 et le transfert des cinq accessoires vers CDI-129–133. Documenter/tester la livraison après validation de cet écran.
+
+### Clôture du 21 décembre 2026
+
+- **Verdict utilisateur** : trois versions comparées sur de vrais pièges, désamorcé et déclenché ; choix délégué
+  (« Do what you think is best ») : version C, les pointes. Écartées : onde de poussière (A), lien moins net avec les
+  dégâts, et traits (B), trop proches des tirs de combat.
+- **Correction demandée** : les trous des pointes annonçaient l'issue avant l'heure ; l'utilisateur a demandé un autre
+  affichage des dégâts. Trous et pointes sont retirés ; les mâchoires du piège mordent chaque héros au moment du coup.
+  L’utilisateur a validé la version désamorcée, puis la morsure (« niquel »).
+- **Désamorcé** : les mâchoires cèdent cran par cran, puis retombent ouvertes.
+- **Déclenché** : les mâchoires claquent, puis mordent les quatre héros, `−PV` réel de chacun en même temps ;
+  aucune défaite de groupe.
+- Héros au repos, aucune image ajoutée ni modifiée, aucune règle ni tirage touché.
+- Phases réutilisables pour CDI-130–133 : `devicePhase` et la durée des étapes dans `encounterPlayback.ts`.
+- Revue : `status-effects=trap`, `pack=solved` ou `pack=failed`. Détail : `docs/development/dungeon-2d-challenges.md`.

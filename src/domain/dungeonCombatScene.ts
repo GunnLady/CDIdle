@@ -205,6 +205,10 @@ export interface DungeonCombatSceneView {
   nonCombatOutcome?: EncounterSceneResult | null;
   /** What the riddle device does during this step (CDI-129). */
   enigmaPhase?: "attempt" | "solved" | "failed" | "release" | "backlash";
+  /** What the trap does during this step (CDI-115). */
+  trapPhase?: "attempt" | "solved" | "failed" | "release" | "strike";
+  /** The room is finished: the trap keeps its state without replaying its effects. */
+  trapSettled?: boolean;
   nonCombatDetails?: string[];
 }
 
