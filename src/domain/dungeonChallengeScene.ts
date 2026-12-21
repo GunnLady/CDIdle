@@ -35,7 +35,7 @@ const challengeMotions: Readonly<Record<DungeonChallengeKind, DungeonCombatActor
   trap: "idle",
   enigma: "idle",
   ambush: "idle",
-  ritual: "cast",
+  ritual: "idle",
   obstacle: "melee",
   negotiation: "focus",
 };
@@ -80,6 +80,14 @@ const AMBUSH_PHASES: Readonly<Record<string, DungeonCombatSceneView["ambushPhase
   "challenge.ambush.consequence": "strike",
 };
 
+const RITUAL_PHASES: Readonly<Record<string, DungeonCombatSceneView["ritualPhase"]>> = {
+  "challenge.attempted": "attempt",
+  "challenge.succeeded": "solved",
+  "challenge.failed": "failed",
+  "challenge.ritual.resolved": "release",
+  "challenge.ritual.consequence": "drain",
+};
+
 const AMBUSH_CLAWS = { style: "claw", size: 1 } as const;
 
 /** The device keeps its last state while the rewards are read. */
@@ -98,7 +106,7 @@ export function createDungeonChallengeSceneView(
   const focusActorId = selectedStep?.sourceActorId ?? null;
   const base = createDungeonCombatSceneView({ ...scene, complete: false });
   const focus = focusActorId ? base.actors.find((actor) => actor.id === focusActorId) ?? null : null;
-  const staged = record.kind === "enigma" || record.kind === "trap" || record.kind === "ambush";
+  const staged = ["enigma", "trap", "ambush", "ritual"].includes(record.kind);
   // These rooms keep the place of the chosen hero from the start: nobody swaps places when the name is revealed.
   const placedId = staged
     ? timeline.steps.find((step) => step.type === "challenge.hero_selected")?.sourceActorId : focusActorId;
@@ -123,19 +131,20 @@ export function createDungeonChallengeSceneView(
     const enigmaPhase = record.kind === "enigma" ? devicePhase(ENIGMA_PHASES, visibleSteps) : undefined;
     const trapPhase = record.kind === "trap" ? devicePhase(TRAP_PHASES, visibleSteps) : undefined;
     const ambushPhase = record.kind === "ambush" ? devicePhase(AMBUSH_PHASES, visibleSteps) : undefined;
+    const ritualPhase = record.kind === "ritual" ? devicePhase(RITUAL_PHASES, visibleSteps) : undefined;
     // A finished room shows its outcome, it does not replay the answer of the device.
     if (enigmaPhase && !scene.complete) base.enigmaPhase = enigmaPhase;
     if (trapPhase) Object.assign(base, { trapPhase, trapSettled: scene.complete });
     if (ambushPhase && !scene.complete) base.ambushPhase = ambushPhase;
+    if (ritualPhase) Object.assign(base, { ritualPhase, ritualSettled: scene.complete });
     // What was hiding in the dark hits like the creatures with claws (CDI-120); nobody joins the scene.
     if (base.ambushPhase === "strike") {
       base.effects = base.effects.map((effect) => ({ ...effect, contact: { style: "claw" as const, creature: AMBUSH_CLAWS, delayMs: 0, reverse: false, pace: "normal" as const } }));
     }
-    const hit = scene.activeStep?.type === "challenge.enigma.consequence"
-      || scene.activeStep?.type === "challenge.trap.consequence" || scene.activeStep?.type === "challenge.ambush.consequence";
-    const everybody = record.kind !== "enigma";
-    // A trap or an ambush hurts everybody at once: each number belongs to its own hero.
-    if (everybody) base.effects = base.effects.map((effect) => ({ ...effect, offset: 0 }));
+    const hit = scene.activeStep?.type === `challenge.${record.kind}.consequence`;
+    // A trap or an ambush hurts everybody at once: each number belongs to its own hero. So does the mana of a ritual.
+    const everybody = record.kind === "trap" || record.kind === "ambush";
+    if (record.kind !== "enigma") base.effects = base.effects.map((effect) => ({ ...effect, offset: 0 }));
     // Nobody fights a device: the group rests while the chosen hero walks up to it.
     base.actors = base.actors.map((actor) => {
       const source = scene.actors.find(({ id }) => id === actor.id);

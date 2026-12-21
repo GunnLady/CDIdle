@@ -106,6 +106,24 @@ leurs poids sont consignés dans
   pas « embuscade »). Référence des yeux : illustration « Shadows Through the Wood », Paizo ; aucun pixel intégré.
 - Revue sur de vraies embuscades : `status-effects=ambush`, avec `pack=solved` ou `pack=failed`.
 
+## Le rituel — CDI-131
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `challenge.hero_selected` | 1 200 ms | le héros choisi s'avance vers l'autel |
+| `challenge.attempted` | 2 600 ms | il nourrit la flamme ; un cercle de runes se trace autour de l'autel, avec un anneau sous chaque héros |
+| `challenge.succeeded` | 1 000 ms | flamme et cercle deviennent bleus et brillent |
+| `challenge.ritual.resolved` | 2 000 ms | la lumière monte autour de chacun ; `+PM` de tout le groupe |
+| `challenge.failed` | 1 000 ms | le cercle se brise en morceaux, la flamme s'effondre |
+| `challenge.ritual.consequence` | 2 000 ms | la flamme aspire le mana du seul héros choisi ; son `−PM` |
+
+- Aucune image nouvelle : `RitualAltar.tsx` sépare la flamme de l'autel dans l'image existante, avec `propParts.ts`,
+  partagé avec le piège. Un changement d'image demande de reprendre le contour `FLAME` et l'axe du fichier CSS.
+- `ritualPhase` est préparé par `dungeonChallengeScene.ts`. Une salle terminée garde la flamme bleue ou basse
+  (`ritualSettled`) sans rejouer le cercle. Sans animation, la flamme montre seulement l'état final.
+- Non retenus : grande flamme autour de chaque héros (on croit qu'ils brûlent), colonne de lumière (lue comme un sort).
+- Revue sur de vrais rituels : `status-effects=ritual`, avec `pack=solved` ou `pack=failed`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond

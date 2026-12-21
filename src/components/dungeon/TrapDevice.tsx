@@ -1,24 +1,20 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ENCOUNTER_VISUAL_KEYS } from "../../assets/encounterVisuals";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
+import { cutOut, PROP_IMAGE as IMAGE, withHoles, type Point } from "./propParts";
 import styles from "./TrapDevice.module.css";
 
-type Point = readonly [number, number];
 interface Hero { id: string; x: number; feet: number; width: number }
 interface Place { width: number; height: number; heroes: Hero[] }
 
-/** The drawing of the trap, 768 × 512, sits at the bottom of a box of ratio 1.08. */
-const IMAGE = { width: 768, height: 512, top: 1 - 1.08 / 1.5 };
 const LEFT: readonly Point[] = [[133, 184], [150, 115], [188, 50], [245, 24], [278, 34], [302, 92], [266, 160], [240, 206], [237, 221], [205, 226], [170, 206], [160, 190], [158, 178]];
 const RIGHT: readonly Point[] = [[470, 112], [490, 46], [518, 32], [578, 68], [618, 130], [642, 190], [642, 229], [612, 234], [608, 256], [562, 262], [544, 252], [548, 214], [508, 182], [506, 122]];
-const percent = ([x, y]: Point) => `${((x / IMAGE.width) * 100).toFixed(2)}% ${((IMAGE.top + (y / IMAGE.height) * (1 - IMAGE.top)) * 100).toFixed(2)}%`;
-const outline = (points: readonly Point[]) => points.map(percent).join(",");
 
 /** The two jaws are cut out of the validated image, so that they can move without a new drawing. */
 export const TRAP_PARTS = [
-  { id: "left", className: styles.left, clip: `polygon(${outline(LEFT)})` },
-  { id: "right", className: styles.right, clip: `polygon(${outline(RIGHT)})` },
-  { id: "base", className: "", clip: `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${outline([...LEFT, LEFT[0]])},0 0,${outline([...RIGHT, RIGHT[0]])},0 0)` },
+  { id: "left", className: styles.left, clip: cutOut(LEFT) },
+  { id: "right", className: styles.right, clip: cutOut(RIGHT) },
+  { id: "base", className: "", clip: withHoles(LEFT, RIGHT) },
 ] as const;
 
 /** Hinge of each jaw in the image, and its side of the bitten hero. */

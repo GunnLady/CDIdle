@@ -1,7 +1,7 @@
 ---
 id: CDI-131
 title: Mettre en scène l’activation du rituel
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,9 +53,9 @@ ritual ; héros sélectionné, dispositif existant, geste simple de canalisation
 
 ## Criteres d'acceptation
 
-- [ ] Le dispositif répond au geste, pas à une simple entrée de l’image dans la scène.
-- [ ] Réussite et échec restent distincts d’un sort de dégâts et d’un wipe ; aucune ressource inventée.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Le dispositif répond au geste, pas à une simple entrée de l’image dans la scène.
+- [x] Réussite et échec restent distincts d’un sort de dégâts et d’un wipe ; aucune ressource inventée.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -86,3 +86,13 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture du 21 décembre 2026
+
+- **Verdict utilisateur** : trois versions présentées côte à côte sur de vrais rituels, harmonisé et instable ; choix
+  délégué (« Do what you think is best ») : version A, le cercle au sol. Écartées : grande flamme autour de chaque
+  héros (B) et colonne de lumière (C).
+- **Harmonisé** : flamme et cercle deviennent bleus, chacun récupère son mana au même moment.
+- **Instable** : le cercle se brise, la flamme s'effondre puis aspire le mana du seul héros choisi ; aucune défaite de groupe.
+- Aucune image ajoutée ni modifiée, l'autel est seulement un peu agrandi ; aucune règle ni tirage touché.
+- Revue : `status-effects=ritual`, `pack=solved` ou `pack=failed`. Détail : `docs/development/dungeon-2d-challenges.md`.

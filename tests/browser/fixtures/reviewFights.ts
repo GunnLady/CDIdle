@@ -50,6 +50,13 @@ const ambush = (id: string, label: string, seed: number, shows: readonly string[
   const room = trap(id, label, seed, shows);
   return { ...room, formation: "ambush", heroes: room.heroes.map((hero) => ({ ...hero, id: hero.id.replace("trap", "ambush") })) };
 };
+/** The altar is worked with dexterity or wisdom: here, by the mage. */
+const ritual = (id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => {
+  const room = trap(id, label, seed, shows);
+  return { ...room, formation: "ritual", heroes: room.heroes.map((hero) => ({
+    ...hero, id: hero.id.replace("trap", "ritual"), stats: { wiz: hero.classType === "Mage" ? 9 : 5, dex: 5, luk: 5 },
+  })) };
+};
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -187,6 +194,11 @@ export const COMBAT_REVIEWS = {
   ambush: { title: "Embuscade", fights: [
     ambush("solved", "Éventée", 3576916120, ["challenge.ambush.resolved", "reward.gold", "reward.material"]),
     ambush("failed", "Surprise", 4112119562, ["challenge.ambush.consequence"]),
+  ] },
+  /** CDI-131. */
+  ritual: { title: "Rituel", fights: [
+    ritual("solved", "Harmonisé", 2802362286, ["challenge.ritual.resolved", "reward.material"]),
+    ritual("failed", "Instable", 3275964999, ["challenge.ritual.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [

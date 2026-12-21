@@ -31,10 +31,13 @@ import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
 import { EnigmaRunes } from "./EnigmaRunes";
 import { TRAP_PARTS, TrapBite } from "./TrapDevice";
 import { AmbushAttack } from "./AmbushAttack";
+import { RITUAL_PARTS, RitualAltar } from "./RitualAltar";
 import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
+/** Rooms whose device is drawn in several moving parts. */
+const DEVICE_PARTS = { trap: TRAP_PARTS, ritual: RITUAL_PARTS } as const;
 type TimedEffect<T> = T & { timingScale: number; delayMs: number };
 
 function getBackgroundKey(environment: DungeonCombatSceneView["environment"]): string {
@@ -778,6 +781,8 @@ export default function DungeonCombatScene({
       data-encounter-kind={kind}
       data-trap-phase={view.trapPhase}
       data-ambush-phase={view.ambushPhase}
+      data-ritual-phase={view.ritualPhase}
+      data-ritual-settled={view.ritualSettled || undefined}
       data-encounter-outcome={view.nonCombatOutcome ?? undefined}
       data-testid="dungeon-combat-scene"
       style={{
@@ -815,17 +820,18 @@ export default function DungeonCombatScene({
         {view.enigmaPhase && <EnigmaRunes phase={view.enigmaPhase} />}
         {view.trapPhase === "strike" && !view.trapSettled && <TrapBite />}
         {view.ambushPhase && <AmbushAttack phase={view.ambushPhase} />}
-        {kind === "trap" && TRAP_PARTS.map((part) => (
+        {view.ritualPhase && <RitualAltar phase={view.ritualPhase} settled={view.ritualSettled} />}
+        {(kind === "trap" || kind === "ritual") && DEVICE_PARTS[kind].map((part) => (
           <VisualAsset
             key={part.id}
             className={`${styles.accessory} ${part.className}`}
             clip={part.clip}
             testId={part.id === "base" ? "dungeon-non-combat-accessory" : undefined}
-            visualKey={ENCOUNTER_VISUAL_KEYS.encounters.trap.prop}
+            visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}
           />
         ))}
         {kind && <>
-          {kind !== "trap" && kind !== "ambush" && <VisualAsset
+          {kind !== "trap" && kind !== "ambush" && kind !== "ritual" && <VisualAsset
             className={styles.accessory}
             testId="dungeon-non-combat-accessory"
             visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}

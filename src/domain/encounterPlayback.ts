@@ -64,12 +64,12 @@ export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline)
 // skill. Melee tails finish before another actor starts; travel effects need
 // their own longer window (720 ms animation at the Normal scale of two).
 export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
-  // A riddle, a trap or an ambush needs time to be worked on, then to answer (CDI-129, CDI-115, CDI-130).
-  const device = timeline.steps.some((step) => /^challenge\.(enigma|trap|ambush)\./.test(step.type));
+  // A riddle, a trap, an ambush or a ritual needs time to be worked on, then to answer (CDI-129, CDI-115, CDI-130, CDI-131).
+  const device = timeline.steps.some((step) => /^challenge\.(enigma|trap|ambush|ritual)\./.test(step.type));
   return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
     if (device && step.type.startsWith("challenge.")) {
       return step.type === "challenge.attempted" ? 2600 : step.type === "challenge.hero_selected" ? 1200
-        : /^challenge\.(enigma|trap|ambush)\./.test(step.type) ? 2000 : 1000;
+        : /^challenge\.(enigma|trap|ambush|ritual)\./.test(step.type) ? 2000 : 1000;
     }
     // A change of form plays alone, before the heroes act (CDI-127).
     if (step.visualVariantChanges.length > 0) return 1800;

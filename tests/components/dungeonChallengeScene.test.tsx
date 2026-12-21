@@ -38,7 +38,7 @@ const expectedMotion = {
   trap: "idle",
   enigma: "idle",
   ambush: "idle",
-  ritual: "cast",
+  ritual: "idle",
   obstacle: "melee",
   negotiation: "focus",
 } as const satisfies Record<DungeonChallengeKind, string>;
@@ -187,6 +187,7 @@ describe("dungeon challenge scene", () => {
     expect(project(obstacle, 3)?.enigmaPhase).toBeUndefined();
     expect(project(obstacle, 3)?.trapPhase).toBeUndefined();
     expect(project(obstacle, 3)?.ambushPhase).toBeUndefined();
+    expect(project(obstacle, 3)?.ritualPhase).toBeUndefined();
     expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(obstacle, names)))).toEqual(new Set([800]));
   });
 
@@ -201,6 +202,36 @@ describe("dungeon challenge scene", () => {
     // A room already finished does not replay the attack.
     expect(project(record)?.ambushPhase).toBeUndefined();
     expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "drain"]] as const)("plays the ritual step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("ritual", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.ritualPhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    expect(views.every((view) => view?.actors.every((actor) => actor.visualPose === "neutral" && actor.motion === "idle"))).toBe(true);
+    // A broken ritual costs its price to the chosen hero alone.
+    expect(views[4]!.actors.filter((actor) => actor.reaction === "impact").map((actor) => actor.name))
+      .toEqual(outcome === "defeat" ? ["Céleste"] : []);
+    expect(views[4]!.effects.every((effect) => effect.offset === 0)).toBe(true);
+    // A room already finished keeps the colour or the fall of its flame, without playing it again.
+    expect(project(record)).toMatchObject({ ritualPhase: end, ritualSettled: true });
+    expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("keeps the flame of the ritual apart, then gives mana to all or takes it from one", () => {
+    const { container, rerender, unmount } = render(<DungeonCombatScene view={project(challengeRecord("ritual", "victory"), 3)!} />);
+    const count = (selector: string) => container.querySelectorAll(selector).length;
+    expect(count('[data-visual-key="encounter:challenge:ritual"]')).toBe(2);
+    expect(screen.getAllByTestId("dungeon-non-combat-accessory")).toHaveLength(1);
+    expect([count("[data-ritual-gift]"), count("[data-ritual-drain]")]).toEqual([0, 0]);
+    rerender(<DungeonCombatScene view={project(challengeRecord("ritual", "victory"), 5)!} />);
+    expect([count("[data-ritual-gift]"), count("[data-ritual-drain]")]).toEqual([4, 0]);
+    unmount();
+    const failed = project(challengeRecord("ritual", "defeat"), 5)!;
+    const lost = render(<DungeonCombatScene view={failed} />);
+    const drained = [...lost.container.querySelectorAll<SVGElement>("[data-ritual-drain]")].map((thread) => thread.dataset.ritualDrain);
+    expect(drained).toEqual(Array(3).fill(failed.actors[0].id));
+    lost.unmount();
   });
 
   it("opens eyes around the group without a device, then claws everybody only when surprised", () => {
