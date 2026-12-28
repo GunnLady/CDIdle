@@ -43,5 +43,7 @@ locales. Les incidents propres au sandbox Codex restent dans
   comparaison locale, utiliser Playwright (Chromium) depuis `node_modules`. Le
   décodeur `ImageDecoder` exige un contexte sécurisé : servir la page via
   `page.route` sur une URL `https://` fictive plutôt que `setContent`.
+- Pour juger un mouvement, `node scripts/capture-scene.mjs <url locale> <sortie.png>` filme une page locale et pose
+  ses images datées sur une planche (options en tête du script).
 - `System.Drawing` (PowerShell) suffit pour assembler ou générer des atlas PNG ;
   voir `scripts/build-*-atlas*.ps1`.
