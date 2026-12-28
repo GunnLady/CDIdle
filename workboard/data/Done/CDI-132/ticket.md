@@ -1,7 +1,7 @@
 ---
 id: CDI-132
 title: Mettre en scène l’effort face à un obstacle
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,9 +53,9 @@ obstacle ; héros sélectionné, accessoire existant, appui/effort modéré, ré
 
 ## Criteres d'acceptation
 
-- [ ] Effort du héros et réaction du décor ont une cause lisible et des appuis stables.
-- [ ] Succès/échec sont distincts, sans collision visuelle ni conséquence ajoutée.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Effort du héros et réaction du décor ont une cause lisible et des appuis stables.
+- [x] Succès/échec sont distincts, sans collision visuelle ni conséquence ajoutée.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -86,3 +86,16 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 ## Handoff
 
 Fournir clés/actions couvertes, ressources conservées ou modifiées, références, scénario exact, preuves datées et verdict utilisateur. Mettre à jour le plan et les dépendances avant clôture ; toute lacune réelle bloque le ticket ou son propriétaire explicite, jamais une déclaration de couverture complète.
+
+### Clôture du 28 décembre 2026
+
+- **Verdict utilisateur** : version finale revue en mouvement, « It's perfect ».
+- **Choix de la version** : trois versions présentées côte à côte sur de vrais obstacles, détruit et mal forcé. L'agent a
+  recommandé la version A, percer à coups ; l'utilisateur a répondu « I want you to be 100% autonome », lu comme un
+  choix délégué. Écartées : poutre levée (B) et mur renversé (C).
+- **Détruit** : trois coups disjoignent les pierres, un dernier casse la poutre ; le passage reste ouvert.
+- **Mal forcé** : deux pierres basculent devant le mur, puis de petites pierres frappent les quatre héros au moment où
+  tous perdent leurs PV ; aucune défaite de groupe.
+- Aucune image ajoutée ni modifiée ; aucune règle ni tirage touché.
+- Contrôles : 1 317 tests Vitest, 48 tests navigateur (épreuves et combat), typage, lint, build, budget JS et visuels.
+- Revue : `status-effects=obstacle`, `pack=solved` ou `pack=failed`. Détail : `docs/development/dungeon-2d-challenges.md`.

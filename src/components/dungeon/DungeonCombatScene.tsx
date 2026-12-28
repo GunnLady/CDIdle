@@ -32,6 +32,7 @@ import { EnigmaRunes } from "./EnigmaRunes";
 import { TRAP_PARTS, TrapBite } from "./TrapDevice";
 import { AmbushAttack } from "./AmbushAttack";
 import { RITUAL_PARTS, RitualAltar } from "./RitualAltar";
+import { ObstacleBacklash, ObstacleWall } from "./ObstacleWall";
 import { LevelUp } from "./LevelUp";
 import styles from "./DungeonCombatScene.module.css";
 
@@ -783,6 +784,7 @@ export default function DungeonCombatScene({
       data-ambush-phase={view.ambushPhase}
       data-ritual-phase={view.ritualPhase}
       data-ritual-settled={view.ritualSettled || undefined}
+      data-obstacle-phase={view.obstaclePhase}
       data-encounter-outcome={view.nonCombatOutcome ?? undefined}
       data-testid="dungeon-combat-scene"
       style={{
@@ -830,8 +832,14 @@ export default function DungeonCombatScene({
             visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}
           />
         ))}
+        {kind === "obstacle" && (
+          <div className={styles.accessory} data-testid="dungeon-non-combat-accessory" data-visual-key={ENCOUNTER_VISUAL_KEYS.encounters.obstacle.prop}>
+            <ObstacleWall phase={view.obstaclePhase} settled={view.obstacleSettled} />
+          </div>
+        )}
+        {view.obstaclePhase === "strike" && !view.obstacleSettled && <ObstacleBacklash />}
         {kind && <>
-          {kind !== "trap" && kind !== "ambush" && kind !== "ritual" && <VisualAsset
+          {kind !== "trap" && kind !== "ambush" && kind !== "ritual" && kind !== "obstacle" && <VisualAsset
             className={styles.accessory}
             testId="dungeon-non-combat-accessory"
             visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}

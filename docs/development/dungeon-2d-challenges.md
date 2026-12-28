@@ -124,6 +124,25 @@ leurs poids sont consignés dans
 - Non retenus : grande flamme autour de chaque héros (on croit qu'ils brûlent), colonne de lumière (lue comme un sort).
 - Revue sur de vrais rituels : `status-effects=ritual`, avec `pack=solved` ou `pack=failed`.
 
+## L'obstacle — CDI-132
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `challenge.hero_selected` | 1 200 ms | le héros choisi s'avance vers le mur |
+| `challenge.attempted` | 2 600 ms | il frappe trois fois ; à chaque coup, les pierres se disjoignent un peu plus |
+| `challenge.succeeded` | 1 000 ms | un dernier coup : la poutre casse, le mur éclate et retombe des deux côtés |
+| `challenge.obstacle.resolved` | 2 000 ms | le passage reste ouvert pendant la lecture |
+| `challenge.failed` | 1 000 ms | les deux pierres du haut basculent devant le mur, le héros recule |
+| `challenge.obstacle.consequence` | 2 000 ms | de petites pierres du mur tombent sur les quatre héros ; tous perdent leurs PV au même moment |
+
+- Aucune image nouvelle : `ObstacleWall.tsx` découpe le mur en neuf morceaux dans l'image existante. Un changement
+  d'image demande de reprendre `PIECES`, `CHIPS` et `HEART` (l'intérieur sombre, visible entre les pierres).
+- `obstaclePhase` est préparé par `dungeonChallengeScene.ts`. Une salle terminée garde le mur ouvert ou abîmé
+  (`obstacleSettled`) sans rejouer les coups. Sans animation, les morceaux montrent seulement l'état final.
+- Non retenus : poutre levée (plus haute que les héros, elle détourne le regard), mur renversé (il touche presque le
+  héros d'en face).
+- Revue sur de vrais obstacles : `status-effects=obstacle`, avec `pack=solved` ou `pack=failed`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond

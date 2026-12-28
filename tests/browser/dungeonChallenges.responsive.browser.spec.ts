@@ -102,7 +102,8 @@ test("keeps every challenge keyboard-focusable and loads one background plus its
     });
 
     const scene = await openChallenge(page, kind, "victory");
-    const accessoryImage = scene.getByTestId("dungeon-non-combat-accessory").locator("img");
+    // The wall of the obstacle is made of pieces of its image (CDI-132).
+    const accessoryImage = scene.getByTestId("dungeon-non-combat-accessory").locator("img, image").first();
     if (kind !== "ambush") await expect(accessoryImage).toBeVisible();
     await scene.focus();
     await expect(scene).toBeFocused();

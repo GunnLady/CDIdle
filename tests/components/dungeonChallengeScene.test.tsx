@@ -39,7 +39,7 @@ const expectedMotion = {
   enigma: "idle",
   ambush: "idle",
   ritual: "idle",
-  obstacle: "melee",
+  obstacle: "idle",
   negotiation: "focus",
 } as const satisfies Record<DungeonChallengeKind, string>;
 
@@ -183,12 +183,13 @@ describe("dungeon challenge scene", () => {
   });
 
   it("leaves the pace and the device of the other challenges unchanged", () => {
-    const obstacle = challengeRecord("obstacle", "defeat");
-    expect(project(obstacle, 3)?.enigmaPhase).toBeUndefined();
-    expect(project(obstacle, 3)?.trapPhase).toBeUndefined();
-    expect(project(obstacle, 3)?.ambushPhase).toBeUndefined();
-    expect(project(obstacle, 3)?.ritualPhase).toBeUndefined();
-    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(obstacle, names)))).toEqual(new Set([800]));
+    const negotiation = challengeRecord("negotiation", "defeat");
+    expect(project(negotiation, 3)?.enigmaPhase).toBeUndefined();
+    expect(project(negotiation, 3)?.trapPhase).toBeUndefined();
+    expect(project(negotiation, 3)?.ambushPhase).toBeUndefined();
+    expect(project(negotiation, 3)?.ritualPhase).toBeUndefined();
+    expect(project(negotiation, 3)?.obstaclePhase).toBeUndefined();
+    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(negotiation, names)))).toEqual(new Set([800]));
   });
 
   it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the ambush step by step (%s)", (outcome, answer, end) => {
@@ -216,6 +217,37 @@ describe("dungeon challenge scene", () => {
     // A room already finished keeps the colour or the fall of its flame, without playing it again.
     expect(project(record)).toMatchObject({ ritualPhase: end, ritualSettled: true });
     expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("forces the obstacle step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("obstacle", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.obstaclePhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    expect(views.every((view) => view?.actors.every((actor) => actor.visualPose === "neutral" && actor.motion === "idle"))).toBe(true);
+    expect(views.map((view) => view?.actors[0].name)).toEqual(Array(5).fill("Céleste"));
+    // The falling stones hurt the whole group at the same moment, and nobody before.
+    expect(views[3]!.actors.some((actor) => actor.reaction === "impact")).toBe(false);
+    expect(views[4]!.actors.every((actor) => actor.reaction === "impact")).toBe(outcome === "defeat");
+    expect(views[4]!.effects.every((effect) => effect.offset === 0)).toBe(true);
+    // A room already finished keeps its wall open or damaged, without playing it again.
+    expect(project(record)).toMatchObject({ obstaclePhase: end, obstacleSettled: true });
+    expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("builds the wall from its pieces, and drops stones on the group only when the damage lands", async () => {
+    const record = challengeRecord("obstacle", "defeat");
+    const { container, rerender, unmount } = render(<DungeonCombatScene view={project(record, 3)!} />);
+    await waitFor(() => expect(container.querySelectorAll("[data-obstacle-piece]")).toHaveLength(9));
+    expect(screen.getAllByTestId("dungeon-non-combat-accessory")).toHaveLength(1);
+    expect(screen.queryByTestId("dungeon-obstacle-effects")).toBeNull();
+    rerender(<DungeonCombatScene view={project(record, 4)!} />);
+    expect(screen.queryByTestId("dungeon-obstacle-effects")).toBeNull();
+    rerender(<DungeonCombatScene view={project(record, 5)!} />);
+    await waitFor(() => expect(container.querySelectorAll("[data-obstacle-hit]")).toHaveLength(4));
+    rerender(<DungeonCombatScene view={project(record)!} />);
+    expect(screen.queryByTestId("dungeon-obstacle-effects")).toBeNull();
+    expect(screen.getByTestId("dungeon-obstacle-wall").dataset).toMatchObject({ phase: "strike", settled: "true" });
+    unmount();
   });
 
   it("keeps the flame of the ritual apart, then gives mana to all or takes it from one", () => {

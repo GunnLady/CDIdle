@@ -99,8 +99,8 @@
 }
 
 /* The chosen hero walks up to the device (CDI-129, CDI-115). */
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"]) .actor[data-active="true"] .sprite { animation: none; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"]) .actor[data-active="true"] .sprite { animation: none; }
 
 /* The chosen hero leans in at each notch of the trap, then steps back if it springs (CDI-115). */
 .scene[data-trap-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: trap-lean calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
@@ -124,6 +124,21 @@
 @keyframes ritual-channel { 0%, 8% { scale: 1; } 40% { scale: 1.035; } 55% { scale: 1.02; } 100% { scale: 1.06; } }
 @keyframes ritual-end { from { scale: 1.06; } to { scale: 1; } }
 @keyframes ritual-lost { 0% { scale: 1.06; translate: 0; rotate: 0deg; } 45% { scale: 1; translate: -7% 0; rotate: -4deg; } 100% { translate: 0; rotate: 0deg; } }
+
+/* The chosen hero forces the way through with three blows, one more to open it (CDI-132). */
+.scene[data-obstacle-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: obstacle-blows calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
+.scene[data-obstacle-phase="solved"] .actor[data-active="true"] .reactionLayer { animation: obstacle-last-blow calc(480ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-obstacle-phase="failed"] .actor[data-active="true"] .reactionLayer { animation: obstacle-recoil calc(440ms * var(--timing-scale, 1)) ease-out both; }
+/* The large shadow of the wall goes with it. */
+.scene[data-encounter-kind="obstacle"] .accessory::before { transition: opacity calc(240ms * var(--timing-scale, 1)); }
+.scene:is([data-obstacle-phase="solved"], [data-obstacle-phase="release"]) .accessory::before { opacity: 0.3; }
+@keyframes obstacle-blows {
+  0%, 6% { translate: 0; rotate: 0deg; } 15% { translate: -7% 0; rotate: -4deg; } 22% { translate: 14% 0; rotate: 5deg; } 32% { translate: 0; rotate: 0deg; }
+  42% { translate: -8% 0; rotate: -4deg; } 49% { translate: 16% 0; rotate: 6deg; } 59% { translate: 0; rotate: 0deg; }
+  69% { translate: -9% 0; rotate: -5deg; } 76% { translate: 18% 0; rotate: 6deg; } 88%, 100% { translate: -4% 0; rotate: -2deg; }
+}
+@keyframes obstacle-last-blow { 0% { translate: -4% 0; rotate: -2deg; } 8% { translate: -10% 0; rotate: -5deg; } 17%, 50% { translate: 22% 0; rotate: 6deg; } 100% { translate: 0; rotate: 0deg; } }
+@keyframes obstacle-recoil { 0%, 22% { translate: 6% 0; rotate: 3deg; } 48% { translate: -14% 0; rotate: -7deg; } 100% { translate: 0; rotate: 0deg; } }
 
 /* The hero who levels up stands in front of the veil of the result (CDI-161). */
 .actor[data-level-up] { z-index: 61; }

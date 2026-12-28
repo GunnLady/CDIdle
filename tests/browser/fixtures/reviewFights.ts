@@ -57,6 +57,13 @@ const ritual = (id: string, label: string, seed: number, shows: readonly string[
     ...hero, id: hero.id.replace("trap", "ritual"), stats: { wiz: hero.classType === "Mage" ? 9 : 5, dex: 5, luk: 5 },
   })) };
 };
+/** The wall is forced with strength or agility: here, by the warrior. */
+const obstacle = (id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => {
+  const room = trap(id, label, seed, shows);
+  return { ...room, formation: "obstacle", heroes: room.heroes.map((hero) => ({
+    ...hero, id: hero.id.replace("trap", "obstacle"), stats: { str: hero.classType === "Guerrier" ? 9 : 5, agi: 5, luk: 5 },
+  })) };
+};
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -199,6 +206,11 @@ export const COMBAT_REVIEWS = {
   ritual: { title: "Rituel", fights: [
     ritual("solved", "Harmonisé", 2802362286, ["challenge.ritual.resolved", "reward.material"]),
     ritual("failed", "Instable", 3275964999, ["challenge.ritual.consequence"]),
+  ] },
+  /** CDI-132. */
+  obstacle: { title: "Obstacle", fights: [
+    obstacle("solved", "Détruit", 2323661502, ["challenge.obstacle.resolved", "reward.material"]),
+    obstacle("failed", "Mal forcé", 387276917, ["challenge.obstacle.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [

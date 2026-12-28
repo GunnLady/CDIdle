@@ -212,6 +212,9 @@ export interface DungeonCombatSceneView {
   /** CDI-131: what the altar of the ritual is doing; settled once the room is finished. */
   ritualPhase?: "attempt" | "solved" | "failed" | "release" | "drain";
   ritualSettled?: boolean;
+  /** CDI-132: what the obstacle is doing; settled once the room is finished. */
+  obstaclePhase?: "attempt" | "solved" | "failed" | "release" | "strike";
+  obstacleSettled?: boolean;
   /** The room is finished: the trap keeps its state without replaying its effects. */
   trapSettled?: boolean;
   nonCombatDetails?: string[];
