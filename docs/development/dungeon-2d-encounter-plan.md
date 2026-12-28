@@ -456,7 +456,8 @@ complet dans CDI-116 puis à consolider lors de CDI-104 :
   ce supplément : elles ne sont pas exclues comme portraits préexistants.
   À confirmer avec les assets réels, sans relever le budget silencieusement.
 - Mesure CDI-102 : les accessoires transparents ImageGen CDIdle v1 pèsent
-  586 490 octets pour le coffre ouvert (640 × 585) et 342 451 octets pour le
+  586 490 octets pour le coffre ouvert (640 × 585 ; 612 009 octets depuis le coffre
+  garni v4 de CDI-134) et 342 451 octets pour le
   camp de repos (768 × 512). Leurs décors dédiés ImageGen pèsent 255 476 octets
   pour la salle du trésor et 284 551 octets pour la salle de repos
   (1 536 × 658 chacun), soit 1 468 968 octets au total. Le contrôle
@@ -572,7 +573,7 @@ Nouveaux tickets du plan amélioré :
 | [CDI-131](../../workboard/data/Done/CDI-131/ticket.md) | N3 — Mettre en scène l’activation du rituel | Done | M / medium | CDI-115, CDI-117 |
 | [CDI-132](../../workboard/data/Done/CDI-132/ticket.md) | N4 — Mettre en scène l’effort face à un obstacle | Done | M / medium | CDI-115, CDI-117 |
 | [CDI-133](../../workboard/data/Done/CDI-133/ticket.md) | N5 — Mettre en scène l’échange de négociation | Done | M / medium | CDI-115, CDI-117 |
-| [CDI-134](../../workboard/data/Later/CDI-134/ticket.md) | N6 — Préserver trésor et repos avec les héros retouchés | Later | M / medium | CDI-102, CDI-117, CDI-128, CDI-136, CDI-137, CDI-138, CDI-139, CDI-140, CDI-141, CDI-142, CDI-143, CDI-144, CDI-145 |
+| [CDI-134](../../workboard/data/Done/CDI-134/ticket.md) | N6 — Préserver trésor et repos avec les héros retouchés | Done | M / medium | CDI-102, CDI-117, CDI-128, CDI-136, CDI-137, CDI-138, CDI-139, CDI-140, CDI-141, CDI-142, CDI-143, CDI-144, CDI-145 |
 | [CDI-135](../../workboard/data/Done/CDI-135/ticket.md) | Q1 — Vérifier le combat continu et la couverture des actions | Done | M / high | CDI-114, CDI-117, CDI-118, CDI-119, CDI-120, CDI-121, CDI-122, CDI-123, CDI-124, CDI-125, CDI-126, CDI-127, CDI-128, CDI-136, CDI-137, CDI-138, CDI-139, CDI-140, CDI-141, CDI-142, CDI-143, CDI-144, CDI-145, CDI-146, CDI-147, CDI-148, CDI-149, CDI-150, CDI-151, CDI-152, CDI-153, CDI-154, CDI-155, CDI-156, CDI-157, CDI-160, CDI-161 |
 | [CDI-136](../../workboard/data/Done/CDI-136/ticket.md) | A1 — Refaire les bases visuelles des Novices | Done | L / medium | CDI-117 |
 | [CDI-137](../../workboard/data/Done/CDI-137/ticket.md) | A1 — Refaire les bases visuelles des Guerriers | Done | L / medium | CDI-117, CDI-136 |

@@ -850,7 +850,7 @@ export default function DungeonCombatScene({
           {kind !== "trap" && kind !== "ambush" && kind !== "ritual" && kind !== "obstacle" && kind !== "negotiation" && <VisualAsset
             className={styles.accessory}
             testId="dungeon-non-combat-accessory"
-            visualKey={ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}
+            visualKey={view.treasureGold ? ENCOUNTER_VISUAL_KEYS.encounters.treasure.propWithGold : ENCOUNTER_VISUAL_KEYS.encounters[kind].prop}
           />}
           <ul
             aria-label={nonCombatLabels[kind]}

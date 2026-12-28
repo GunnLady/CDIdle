@@ -3,6 +3,7 @@ import type {
   CanonicalDungeonEncounterRecord,
   CanonicalDungeonInitialActors,
 } from "../../shared/contracts/authoritative";
+import { createReviewRecord } from "../browser/fixtures/reviewFights";
 import { createDungeonNonCombatSceneView } from "../../src/domain/dungeonNonCombatScene";
 import {
   createEncounterSceneTimeline,
@@ -156,6 +157,20 @@ describe("dungeon non-combat scene", () => {
       "recovery-mana",
     ]);
     expect(view?.effects.filter(({ kind }) => kind === "revival")).toHaveLength(2);
+  });
+
+  it.each(["rest", "gold", "item"])("keeps everybody at ease from the first to the last step of a real room (%s)", (pack) => {
+    const record = createReviewRecord("quiet", pack);
+    const views = [...record.transcript.map((_, index) => project(record, index + 1)), project(record)];
+    for (const view of views) {
+      expect(view?.environment).toBe(pack === "rest" ? "rest-chamber" : "treasure-vault");
+      expect(view?.actors.map((actor) => [actor.visualPose, actor.visualKey, actor.standInVisualKey])).toEqual(
+        ["Druide_Female_0", "Mage_Male_2", "Archer_Female_7", "Acolyte_Male_1"].map((key) => ["neutral", key, undefined]));
+    }
+    // Coins lie in the chest from the first step, and only when it gives gold.
+    expect(new Set(views.map((view) => view?.treasureGold))).toEqual(new Set([pack === "rest" ? undefined : pack === "gold"]));
+    // Only a rest brings the fallen hero back, with what the resolver gave.
+    expect(views.map((view) => view?.actors[1]?.currentHp).at(-1)).toBe(pack === "rest" ? 32 : 0);
   });
 
   it("keeps mana-only recovery blue and omits unavailable historical maxima", () => {

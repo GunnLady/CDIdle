@@ -40,7 +40,8 @@ import {
 } from "./undercityVisualManifest";
 import restCampUrl from "./images/dungeon/encounters/rest-camp-v2.png";
 import restChamberBackgroundUrl from "./images/dungeon/encounters/rest-chamber-background-v1.jpg";
-import treasureChestOpenUrl from "./images/dungeon/encounters/treasure-chest-open-v3.png";
+import treasureChestGoldUrl from "./images/dungeon/encounters/treasure-chest-gold-v1.png";
+import treasureChestOpenUrl from "./images/dungeon/encounters/treasure-chest-open-v4.png";
 import treasureVaultBackgroundUrl from "./images/dungeon/encounters/treasure-vault-background-v2.jpg";
 import challengeEnigmaUrl from "./images/dungeon/encounters/challenge-enigma-v1.png";
 import challengeNegotiationUrl from "./images/dungeon/encounters/challenge-negotiation-v2.png";
@@ -101,6 +102,7 @@ export const ENCOUNTER_VISUAL_KEYS = {
     treasure: {
       background: "undercity:treasure-vault:background",
       prop: "encounter:treasure",
+      propWithGold: "encounter:treasure:gold",
     },
   },
   fallback: {
@@ -177,7 +179,8 @@ const staticCatalog: Readonly<Record<string, EncounterVisualDescriptor>> = Objec
   [ENCOUNTER_VISUAL_KEYS.encounters.obstacle.prop, "prop", "CDIdle ImageGen challenge obstacle v1", { x: 0.5, y: 0.94 }, 1, "▰", challengeObstacleUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.negotiation.prop, "prop", "CDIdle FLUX.2 klein negotiation merchant v2", { x: 0.5, y: 0.94 }, 1, "§", challengeNegotiationUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.treasure.background, "background", "CDIdle ImageGen salle de trésor v1", { x: 0.5, y: 1 }, 1, "", treasureVaultBackgroundUrl],
-  [ENCOUNTER_VISUAL_KEYS.encounters.treasure.prop, "prop", "CDIdle ImageGen coffre v3", { x: 0.5, y: 0.94 }, 1, "◇", treasureChestOpenUrl],
+  [ENCOUNTER_VISUAL_KEYS.encounters.treasure.propWithGold, "prop", "CDIdle coffre avec pièces v1, contenu FLUX.2 klein", { x: 0.5, y: 0.94 }, 1, "◇", treasureChestGoldUrl],
+  [ENCOUNTER_VISUAL_KEYS.encounters.treasure.prop, "prop", "CDIdle coffre v4, contenu FLUX.2 klein", { x: 0.5, y: 0.94 }, 1, "◇", treasureChestOpenUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.rest.background, "background", "CDIdle ImageGen salle de repos v1", { x: 0.5, y: 1 }, 1, "", restChamberBackgroundUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.rest.prop, "prop", "CDIdle ImageGen repos v2", { x: 0.5, y: 0.93 }, 1, "✦", restCampUrl],
 ] satisfies StaticVisual[]).map(([key, kind, provenance, anchor, scale, fallbackGlyph, url]) => [key, {

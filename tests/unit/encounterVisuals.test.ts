@@ -577,8 +577,8 @@ describe("encounter visual catalog", () => {
       (total, pack) => total + 1 + pack.enemies.length + pack.variants.length,
       0,
     );
-    expect(manifest).toHaveLength(undercityEntryCount + 11);
-    expect(manifest.filter((entry) => entry.load)).toHaveLength(undercityEntryCount + 10);
+    expect(manifest).toHaveLength(undercityEntryCount + 12);
+    expect(manifest.filter((entry) => entry.load)).toHaveLength(undercityEntryCount + 11);
 
     const [first, duplicate] = await Promise.all([
       loadEncounterVisualAsset(ENCOUNTER_VISUAL_KEYS.sewers.ratPack.a),
@@ -608,6 +608,11 @@ describe("encounter visual catalog", () => {
     }
   });
 
+  it("keeps a second chest, with coins, for the rooms that give gold", async () => {
+    const chest = await loadEncounterVisualAsset(ENCOUNTER_VISUAL_KEYS.encounters.treasure.propWithGold);
+    expect([chest.status, chest.url]).toEqual(["ready", expect.stringContaining("treasure-chest-gold-v1")]);
+  });
+
   it("registers dedicated props and the shared challenge chamber without duplicate downloads", async () => {
     for (const [kind, keys] of Object.entries(ENCOUNTER_VISUAL_KEYS.encounters)) {
       // The enemies of an ambush hide in the dark: this room has no prop (CDI-130).
@@ -633,7 +638,7 @@ describe("encounter visual catalog", () => {
       ]);
       expect(prop.status).toBe("ready");
       expect(prop.url).toContain(kind === "treasure"
-        ? "treasure-chest-open-v3"
+        ? "treasure-chest-open-v4"
         : kind === "rest"
           ? "rest-camp-v2"
           : `challenge-${kind}-v${kind === "negotiation" ? 2 : 1}`);

@@ -766,13 +766,13 @@ for (const width of [1024, 1280, 1440] as const) {
     await expect(treasureScene).toBeVisible();
     await expect(page.getByTestId("dungeon-combat-stage")).toHaveAttribute("data-asset-status", "ready");
     await expect(page.getByTestId("dungeon-combat-stage")).toHaveCSS("background-image", /treasure-vault-background-v2/);
-    await expect(treasureScene.locator("img[src*='treasure-chest-open-v3']").locator("..")).toHaveAttribute("data-asset-status", "ready");
+    await expect(treasureScene.locator("img[src*='treasure-chest-gold-v1']").locator("..")).toHaveAttribute("data-asset-status", "ready");
     await expect(page.getByTestId("dungeon-non-combat-summary-item")).toHaveCount(2);
     await expect(page.getByTestId("dungeon-non-combat-summary-item").nth(0)).toHaveText("+17 or");
     await expect(page.getByTestId("dungeon-non-combat-summary-item").nth(1)).toHaveText("Débris métalliques ×2");
     await expect(treasureScene.getByTestId("dungeon-combat-actor")).toHaveCount(4);
     await expect(treasureScene.getByTestId("dungeon-combat-effect")).toHaveCount(0);
-    await expectNonCombatSceneComposed(page, "treasure-chest-open-v3", [0.85, 1.25]);
+    await expectNonCombatSceneComposed(page, "treasure-chest-gold-v1", [0.85, 1.25]);
 
     await page.goto("/tests/browser/fixtures/dungeon-harness.html?non-combat-scene=rest");
     const restScene = page.getByTestId("dungeon-combat-scene");
@@ -813,7 +813,7 @@ test("disables treasure and rest arrival motion when reduced motion is requested
   await page.emulateMedia({ reducedMotion: "reduce" });
 
   for (const kind of ["treasure", "rest"] as const) {
-    const assetName = kind === "treasure" ? "treasure-chest-open-v3" : "rest-camp-v2";
+    const assetName = kind === "treasure" ? "treasure-chest-gold-v1" : "rest-camp-v2";
     const label = kind === "treasure" ? "Trésor" : "Repos";
     await page.goto(`/tests/browser/fixtures/dungeon-harness.html?non-combat-scene=${kind}`);
     const scene = page.getByTestId("dungeon-combat-scene");

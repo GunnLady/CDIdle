@@ -136,6 +136,8 @@ const requestedChallenge = isDungeonChallengeKind(requestedChallengeValue)
   ? requestedChallengeValue
   : null;
 const requestedChallengeOutcome = harnessParams.get("outcome") === "defeat" ? "defeat" : "victory";
+/** Any heroes in a review, by visual key: `heroes=Mage_Male_2,Archer_Female_7` (CDI-134). */
+const requestedHeroKeys = harnessParams.get("heroes")?.split(",").filter(Boolean) ?? [];
 const nonCombatScene = requestedNonCombatScene === "treasure" || requestedNonCombatScene === "rest"
   ? requestedNonCombatScene
   : null;
@@ -220,7 +222,9 @@ const pugilistReviewVisualKeys = [
 ] as const;
 
 function withHeroReview(record: CanonicalDungeonEncounterRecord): CanonicalDungeonEncounterRecord {
-  const reviewVisualKeys = pugilistReview
+  const reviewVisualKeys = requestedHeroKeys.length > 0
+    ? requestedHeroKeys
+    : pugilistReview
     ? pugilistReviewVisualKeys
     : artificerReview
     ? artificerReviewVisualKeys

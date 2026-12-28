@@ -2,6 +2,7 @@ import type { CanonicalDungeonEncounterRecord } from "../../../shared/contracts/
 import type { Hero } from "../../../shared/contracts/game";
 import { resolveAuthoritativeDungeonEncounter, type AuthoritativeDungeonState } from "../../../shared/domain/authoritative-dungeon";
 import { getDungeonRoomCount } from "../../../shared/domain/dungeon-progression";
+import { createUndercityProgress } from "../../../shared/domain/undercity-progression";
 import { seededRng } from "../../../src/domain/random";
 import { initialTownState } from "../../../supabase/functions/game-api/town-authority";
 import { makeHero, makeResources } from "../../fixtures/game";
@@ -18,6 +19,7 @@ export interface ReviewHero {
   gender?: Hero["gender"];
   portrait?: number;
   skills?: string[];
+  /** 0: the hero fell earlier in the expedition, which a rest can heal. */
   hp: number;
   maxHp?: number;
   mana?: number;
@@ -57,6 +59,9 @@ function reviewHero(hero: ReviewHero): Hero {
 export function resolveReviewFight(id: string, fight: ReviewFight): CanonicalDungeonEncounterRecord {
   const heroes = fight.heroes.map(reviewHero);
   const room = fight.room === "last" ? getDungeonRoomCount(fight.floor) : fight.room ?? 1;
+  const heroIds = heroes.map((hero) => hero.id);
+  const fallenIds = heroes.filter((hero) => hero.currentHp <= 0).map((hero) => hero.id);
+  const progress = createUndercityProgress(heroIds);
   const state: AuthoritativeDungeonState = {
     ...initialTownState(42),
     activeDungeonFloor: fight.floor,
@@ -68,10 +73,14 @@ export function resolveReviewFight(id: string, fight: ReviewFight): CanonicalDun
     storedItems: [],
     forgeMaterials: [],
     autoExplore: true,
+    ...(fallenIds.length > 0 ? { dungeonProgress: {
+      ...progress, expedition: { ...progress.expedition, phase: "running" as const, segmentHeroIds: heroIds, knockedOutHeroIds: fallenIds },
+    } } : {}),
     currentEncounter: {
       encounterId: id, kind: "pending", status: "active", dungeonId: "undercity",
-      floor: fight.floor, room, participantHeroIds: heroes.map((hero) => hero.id),
+      floor: fight.floor, room, participantHeroIds: heroIds,
     },
   };
-  return resolveAuthoritativeDungeonEncounter(state, id, seededRng(fight.seed)).encounter as unknown as CanonicalDungeonEncounterRecord;
+  // The server names the dungeon once the room is resolved (dungeon-authority.ts).
+  return { ...resolveAuthoritativeDungeonEncounter(state, id, seededRng(fight.seed)).encounter, dungeonId: "undercity" } as unknown as CanonicalDungeonEncounterRecord;
 }

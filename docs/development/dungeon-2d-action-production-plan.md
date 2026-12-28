@@ -400,7 +400,7 @@ ne sont plus annoncés prêts à la seule validation visuelle.
 | E2 — [CDI-127](../../workboard/data/Done/CDI-127/ticket.md) | Roi : gardes, mutation et attaques P1/P2 | E1 + 112 | Réutiliser les formes validées, transition une fois à la vraie condition ; geste simple propre à chaque forme |
 | R1 — [CDI-128](../../workboard/data/Done/CDI-128/ticket.md) | Réactions, KO et relèvement | 113 + gardes héros | Dernier coup, esquive, retour en garde, repos avec KO ; transformation simple avant toute pose neuve |
 | N1–N5 — [CDI-129](../../workboard/data/Done/CDI-129/ticket.md), [CDI-130](../../workboard/data/Done/CDI-130/ticket.md), [CDI-131](../../workboard/data/Done/CDI-131/ticket.md), [CDI-132](../../workboard/data/Done/CDI-132/ticket.md), [CDI-133](../../workboard/data/Done/CDI-133/ticket.md) | Un ticket par énigme, embuscade, rituel, obstacle, négociation | 115 + pose d’interaction nécessaire | Réussite/échec, geste/accessoire, conséquences et écran validés |
-| N6 — [CDI-134](../../workboard/data/Later/CDI-134/ticket.md) | Réintégrer les héros retouchés dans trésor/repos | 102 + lots A1 terminés | Aucun recul de composition, ombre, bulles ou réanimation validées |
+| N6 — [CDI-134](../../workboard/data/Done/CDI-134/ticket.md) | Réintégrer les héros retouchés dans trésor/repos | 102 + lots A1 terminés | Aucun recul de composition, ombre, bulles ou réanimation validées |
 | Q1 — [CDI-135](../../workboard/data/Done/CDI-135/ticket.md) | Combat complet continu et couverture du catalogue | Tous les lots de combat et séries A1/A1b/A2 | 36 compétences + bases/gardes ennemies et héros + réactions/états, aucune ligne actuelle au fallback |
 
 Ce sont des lots de production, **pas une estimation uniforme en M**. Avant de

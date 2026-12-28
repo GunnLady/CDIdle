@@ -1,6 +1,6 @@
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import { createDungeonChallengeSceneView } from "./dungeonChallengeScene";
-import { createDungeonCombatSceneView, type DungeonCombatSceneView } from "./dungeonCombatScene";
+import { actorVisualKey, createDungeonCombatSceneView, type DungeonCombatSceneView } from "./dungeonCombatScene";
 import { getDungeonNonCombatSceneSlot } from "./dungeonSceneLayout";
 import type { EncounterSceneReward, EncounterSceneState, EncounterSceneTimeline } from "./encounterSceneProjection";
 
@@ -37,12 +37,21 @@ export function createDungeonNonCombatSceneView(
   base.environment = record.dungeonId !== "undercity"
     ? "fallback"
     : kind === "treasure" ? "treasure-vault" : "rest-chamber";
-  base.actors = base.actors.map((actor, index) => {
+  // Nobody is on guard around a chest or a fire (CDI-134).
+  base.actors = base.actors.map((guarded, index) => {
+    const source = scene.actors.find(({ id }) => id === guarded.id);
+    const actor = {
+      ...guarded,
+      visualPose: "neutral" as const,
+      visualKey: source ? actorVisualKey(source, "neutral") : guarded.visualKey,
+      standInVisualKey: undefined,
+    };
     const standard = getDungeonNonCombatSceneSlot(kind, index, "standard");
     const zoomed = getDungeonNonCombatSceneSlot(kind, index, "zoomed");
     return standard && zoomed ? { ...actor, standard, zoomed } : actor;
   });
   base.nonCombat = kind;
+  if (kind === "treasure") base.treasureGold = record.transcript.some((event) => event.type === "reward.gold" && Number(event.gold) > 0);
   base.nonCombatDetails = kind === "treasure"
     ? details.length ? details : [actionSummary]
     : [base.effects.length > 0 ? "Repos terminé" : "Repos"];

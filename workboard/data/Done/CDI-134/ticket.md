@@ -1,7 +1,7 @@
 ---
 id: CDI-134
 title: Préserver trésor et repos avec les héros retouchés
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -54,10 +54,10 @@ Réintégration des héros retouchés dans treasure/rest ; coffre, ombre, camp, 
 
 ## Criteres d'acceptation
 
-- [ ] Tous les tickets A1 créés après 117 sont des prérequis explicites et terminés ; aucun héros retouché n’est oublié.
-- [ ] Coffre/camp, éclairage, ombres et positions validés sont préservés ; pivots et tailles restent stables entre bases/poses.
-- [ ] Réanimation et PV/PM suivent le résultat réel ; bulles hors visage sur une ligne, espacées de 600 ms pour 1 000 ms de vie.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Tous les tickets A1 créés après 117 sont des prérequis explicites et terminés ; aucun héros retouché n’est oublié.
+- [x] Coffre/camp, éclairage, ombres et positions validés sont préservés ; pivots et tailles restent stables entre bases/poses.
+- [x] Réanimation et PV/PM suivent le résultat réel ; bulles hors visage sur une ligne, espacées de 600 ms pour 1 000 ms de vie.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -86,6 +86,28 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 
 - Ajouter des effets ou poses coûteux sans améliorer la lecture ; masquer une action absente par un fallback.
 - Un changement de taille/pivot ou de durée désynchronise l’action et son résultat.
+
+### Clôture du 28 décembre 2026
+
+- Les 200 héros retouchés (dix classes, deux genres, dix variantes) ont été photographiés dans les deux salles : même
+  taille, même ligne de sol et même place pour tous ; coffre, camp et décors inchangés.
+- **Défaut corrigé** : les héros entraient dans ces deux salles en garde de combat, arme en main, puis se redressaient.
+  Ils gardent maintenant la pose neutre du début à la fin, comme dans les épreuves.
+- Jauges mesurées à 512, 1 024, 1 280 et 1 440 px : toujours dans le cadre, au plus juste 7 px dans la salle du trésor.
+- Rythme actuel des bulles de repos, réglé après la rédaction de ce ticket : départs tous les 1 200 ms, vie de 800 ms,
+  sans chevauchement. Pas d'animation de relèvement, par choix de l'utilisateur (CDI-128).
+- Revue sur de vraies salles : `status-effects=quiet`, avec `pack=rest`, `pack=gold` ou `pack=item`. N'importe quels
+  héros : `non-combat-scene=rest&heroes=Mage_Male_2,Archer_Female_7`.
+- **Repos** approuvé par l'utilisateur. **Coffre** jugé « too empty », sans vouloir d'un coffre plein d'or : il contient
+  maintenant du minerai et un ballot de toile, à sa demande. Le coffre lui-même est inchangé ; prompt et choix dans
+  `assets/design/dungeon-2d/treasure-chest-v4.prompt.md`. Écart assumé au périmètre d'origine (coffre conservé tel quel).
+- À sa demande aussi, quelques vieilles pièces s'ajoutent dans le coffre quand la salle donne de l'or, et seulement dans
+  ce cas (`treasureGold`). L'étiquette « +17 or » reste inchangée.
+- Les règles actuelles mettent toujours un matériau dans le coffre ; « Coffre vide » reste géré en texte pour d'anciennes
+  traces, avec l'image sans pièces.
+- **Verdict utilisateur** : repos approuvé, puis pièces du coffre choisies parmi trois versions, le 28 décembre 2026.
+- Contrôles : 1 330 tests Vitest, typage, lint, build, budget JS et visuels ; 48 tests navigateur, dont un de rythme de
+  combat qui a dépassé son délai quand tout tournait en parallèle, puis a réussi trois fois sur trois seul.
 
 ## Handoff
 

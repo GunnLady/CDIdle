@@ -19,14 +19,16 @@ const encounterManifest = [
   { file: "challenge-ritual-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-obstacle-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-negotiation-v2.png", width: 1320, height: 352, alpha: true },
-  { file: "treasure-chest-open-v3.png", width: 640, height: 585, alpha: true },
+  { file: "treasure-chest-open-v4.png", width: 640, height: 585, alpha: true },
+  { file: "treasure-chest-gold-v1.png", width: 640, height: 585, alpha: true },
   { file: "rest-camp-v2.png", width: 768, height: 512, alpha: true },
   { file: "treasure-vault-background-v2.jpg", width: 1536, height: 658, alpha: false },
   { file: "rest-chamber-background-v1.jpg", width: 1536, height: 658, alpha: false },
 ];
 
 const encounterScenes = {
-  treasure: ["treasure-vault-background-v2.jpg", "treasure-chest-open-v3.png"],
+  treasure: ["treasure-vault-background-v2.jpg", "treasure-chest-open-v4.png"],
+  "treasure-gold": ["treasure-vault-background-v2.jpg", "treasure-chest-gold-v1.png"],
   rest: ["rest-chamber-background-v1.jpg", "rest-camp-v2.png"],
   trap: ["rest-chamber-background-v1.jpg", "challenge-trap-v1.png"],
   enigma: ["rest-chamber-background-v1.jpg", "challenge-enigma-v1.png"],

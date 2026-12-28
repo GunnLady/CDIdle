@@ -223,6 +223,8 @@ export interface DungeonCombatSceneView {
   /** The room is finished: the trap keeps its state without replaying its effects. */
   trapSettled?: boolean;
   nonCombatDetails?: string[];
+  /** The chest of this room gives gold: coins lie in it from the start (CDI-134). */
+  treasureGold?: boolean;
 }
 
 export interface DungeonCombatEnemyRole {

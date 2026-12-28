@@ -71,6 +71,15 @@ const negotiation = (id: string, label: string, seed: number, gold: number, show
     ...hero, id: hero.id.replace("trap", "negotiation"), stats: { wiz: hero.classType === "Acolyte" ? 9 : 5, luk: 5 },
   })) };
 };
+/** A quiet room with one hero down, one at full health and two in between. */
+const quietRoom = (formation: "treasure" | "rest", id: string, label: string, seed: number, shows: readonly string[]): ReviewFightEntry => ({
+  id, label, formation, shows, floor: 8, room: 2, seed, heroes: [
+    { id: "quiet-druid", name: "Ariane", classType: "Druide", gender: "Female", portrait: 0, hp: 90, maxHp: 240, mana: 60, maxMana: 200, power: 20 },
+    { id: "quiet-mage", name: "Milo", classType: "Mage", gender: "Male", portrait: 2, hp: 0, maxHp: 160, mana: 0, maxMana: 240, power: 20 },
+    { id: "quiet-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 7, hp: 200, maxHp: 200, mana: 120, maxMana: 120, power: 20 },
+    { id: "quiet-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, hp: 195, maxHp: 200, mana: 100, maxMana: 220, power: 20 },
+  ],
+});
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -224,6 +233,12 @@ export const COMBAT_REVIEWS = {
     negotiation("solved", "Accord", 1401181143, 900, ["challenge.negotiation.resolved", "reward.gold"]),
     negotiation("failed", "Refus payant", 2732519868, 900, ["challenge.negotiation.consequence"]),
     negotiation("poor", "Refus sans or", 2732519868, 0, ["challenge.negotiation.consequence"]),
+  ] },
+  /** CDI-134. */
+  quiet: { title: "Trésor et repos", fights: [
+    quietRoom("rest", "rest", "Repos et réanimation", 3668339987, ["party.restored"]),
+    quietRoom("treasure", "gold", "Coffre avec or", 169507974, ["treasure.opened", "reward.gold", "reward.material", "reward.item"]),
+    quietRoom("treasure", "item", "Coffre avec objet", 3041712678, ["treasure.opened", "reward.item", "reward.material"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [
