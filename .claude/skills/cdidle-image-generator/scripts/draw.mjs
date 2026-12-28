@@ -1,20 +1,24 @@
-/* global console, fetch, process, setTimeout, FormData, Blob, Buffer, URLSearchParams */
+/* global console, fetch, process, setTimeout, FormData, Blob, Buffer, URL, URLSearchParams */
 /**
  * Draws one image with FLUX.2 klein 4B (Apache 2.0) on this computer, then frees the graphics card.
  *
  *   node .claude/skills/cdidle-image-generator/scripts/draw.mjs --prompt-file prompt.md --out image.png [--ref reference.png]... [--seed 1]
- *     [--width 1344] [--height 768] [--steps 4]
+ *     [--width 1344] [--height 768] [--steps 4] [--transparent]
+ *
+ * With --transparent, the magenta background asked for in the prompt is removed (see cutout.mjs).
  *
  * ComfyUI runs hidden, reachable from this computer only, without its paid online nodes.
  */
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const { values } = parseArgs({ options: {
   "prompt-file": { type: "string" }, out: { type: "string" }, ref: { type: "string", multiple: true, default: [] },
   seed: { type: "string", default: "1" }, width: { type: "string", default: "1344" }, height: { type: "string", default: "768" }, steps: { type: "string", default: "4" },
+  transparent: { type: "boolean", default: false },
 } });
 if (!values["prompt-file"] || !values.out) throw new Error("--prompt-file and --out are required");
 const [seed, width, height, steps] = [values.seed, values.width, values.height, values.steps].map(Number);
@@ -87,5 +91,9 @@ try {
   }
 } finally {
   if (!stopped) server.kill();
+}
+if (values.transparent) {
+  const cut = spawnSync(process.execPath, [fileURLToPath(new URL("cutout.mjs", import.meta.url)), values.out, values.out], { stdio: "inherit" });
+  process.exitCode = cut.status ?? 1;
 }
 process.exit(process.exitCode ?? 0);

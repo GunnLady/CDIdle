@@ -31,13 +31,17 @@ Découper et animer l'image existante suffit souvent, et garde exactement le sty
 3. Dessiner, avec les dimensions de la référence :
 
    ```powershell
-   node .claude/skills/cdidle-image-generator/scripts/draw.mjs --prompt-file tmp/<essai>/prompt.md --ref tmp/<essai>/reference.png --out tmp/<essai>/image-1.png --seed 1 --width 1152 --height 768
+   node .claude/skills/cdidle-image-generator/scripts/draw.mjs --prompt-file tmp/<essai>/prompt.md --ref tmp/<essai>/reference.png --out tmp/<essai>/image-1.png --seed 1 --width 1152 --height 768 --transparent
    ```
+
+   `--transparent` retire le fond magenta et rend un vrai PNG transparent, à la même taille. Pour une image déjà
+   dessinée : `node .claude/skills/cdidle-image-generator/scripts/cutout.mjs <image.png> <sortie.png>`. Un objet rose
+   ou violet serait abîmé.
 
 4. Regarder l'image : style, objets inventés, défauts. Changer `--seed` ou le prompt si elle ne convient pas.
 5. Montrer le candidat à l'utilisateur. Rien n'entre dans le jeu avant son accord.
-6. Après accord, détourer avec `scripts/assets/prepare-dungeon-accessory.ps1`, qui mesure lui-même la couleur du fond.
-   Regarder le résultat : des points isolés peuvent rester dans les coins et réduire l'objet ; les effacer d'abord.
+6. Après accord, ramener l'image à la taille des autres du même type. `scripts/assets/prepare-dungeon-accessory.ps1` fait
+   ce travail pour un accessoire, à partir de l'image encore magenta ; vérifier les coins du résultat.
    Consigner prompt, seed et modèle dans `assets/design/`, puis lancer `npm.cmd run check:dungeon-visuals`.
 
 ## Constats du 28 décembre 2026 (mur de l'obstacle)
