@@ -22,13 +22,14 @@ import type { StatusEffectCategory } from "../../domain/statusEffectCategory";
 import { useEncounterVisualAsset } from "../../hooks/useEncounterVisualAsset";
 import { useDungeonCombatEffectStream } from "../../hooks/useDungeonCombatEffectStream";
 import { CreatureStrike } from "./CreatureStrike";
+import { WeaponStrike } from "./WeaponStrike";
 import { AssaultOutline, GroupShield } from "./EnemyIntent";
 import { FormChange, formChangeClass } from "./FormChange";
 import { SpellBolt } from "./SpellBolt";
 import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
-import { BODY_UNITS, readOutline, useVisibleBody, type BodyBox } from "./visibleBody";
+import { BODY_UNITS, readOutline, useStrikePoint, useVisibleBody, type BodyBox } from "./visibleBody";
 import { EnigmaRunes } from "./EnigmaRunes";
 import { TRAP_PARTS, TrapBite } from "./TrapDevice";
 import { AmbushAttack } from "./AmbushAttack";
@@ -720,6 +721,8 @@ function CombatEffect({ actorName, effect }: {
     "--effect-lane-y": `${row * -3.8}rem`,
     ...(comboLane !== null ? { "--effect-origin-x": `calc(50% + ${(comboLane % 3 - 1) * 4.8}rem)` } : {}),
   } as SceneStyle;
+  const mark = useRef<HTMLSpanElement>(null);
+  useStrikePoint(mark, 0.35);
   return (<>
     {effect.contact?.creature ? <CreatureStrike
       attack={effect.contact.creature}
@@ -727,7 +730,16 @@ function CombatEffect({ actorName, effect }: {
       empowered={effect.contact.empowered}
       targetActorId={effect.targetActorId}
       timingScale={effect.timingScale}
+    /> : effect.contact?.strike ? <WeaponStrike
+      strike={effect.contact.strike}
+      contactStyle={effect.contact.style}
+      critical={effect.kind === "critical"}
+      delayMs={effect.contact.delayMs}
+      size={effect.contact.size}
+      targetActorId={effect.targetActorId}
+      timingScale={effect.timingScale}
     /> : effect.contact && <span
+      ref={mark}
       aria-hidden="true"
       className={styles.contactMark}
       data-contact-style={effect.contact.style}
@@ -737,8 +749,7 @@ function CombatEffect({ actorName, effect }: {
       data-combo-hit={comboLane ?? undefined}
       data-testid="dungeon-contact-mark"
       data-target-actor-id={effect.targetActorId}
-      style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms`,
-        ...(effect.contact.size ? { "--mark-size": effect.contact.size } : {}) } as SceneStyle}
+      style={{ "--timing-scale": effect.timingScale, "--contact-delay": `${effect.contact.delayMs * effect.timingScale}ms` } as SceneStyle}
     />}
     <output
       aria-label={`${presentation.accessibleLabel}, ${actorName}`}

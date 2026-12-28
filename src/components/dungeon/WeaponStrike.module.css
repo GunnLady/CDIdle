@@ -1,0 +1,115 @@
+/* Basic attacks by type of weapon (CDI-162). Times are base milliseconds around
+   the hit, multiplied by the playback scale; --contact is the moment of the hit. */
+.strike {
+  position: absolute;
+  z-index: 35;
+  /* The visible body, measured: a low slime is hit as squarely as a tall guard. */
+  top: var(--body-y, calc(var(--actor-visual-height) * 0.48));
+  left: var(--body-x, 50%);
+  width: 7.25rem;
+  height: 7.25rem;
+  overflow: visible;
+  pointer-events: none;
+  /* Drawn for an attacker on the left; mirrored when it stands on the right. */
+  transform: translate(-50%, -50%) scale(calc(var(--size, 1) * -1 * var(--team-direction, 1)), var(--size, 1));
+}
+
+.move {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  /* Ranged attacks land with the damage of every shot, at 430 ms. */
+  animation-duration: calc(var(--ms) * 1ms * var(--timing-scale, 1));
+  animation-delay: calc((var(--contact, 430) + var(--at)) * 1ms * var(--timing-scale, 1));
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.grow { animation-name: strike-grow; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+.fade { animation-name: strike-fade; }
+.reveal { animation-name: strike-reveal; }
+.cut { transform-origin: var(--origin) 0; animation-name: strike-cut; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+.thin { animation-name: strike-thin; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+.pierce { transform-origin: 22px 0; animation-name: strike-pierce; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+.cross { animation-name: strike-cross; }
+.bend { animation-name: strike-bend; }
+.drift { animation-name: strike-drift; }
+.sway { animation-name: strike-sway; animation-timing-function: ease-in-out; }
+.shake { animation-name: strike-shake; }
+.swell { animation-name: strike-swell; }
+.cloud { animation-name: strike-cloud; }
+.puff { animation-name: strike-puff; }
+/* These exist only while they play. */
+.until, .ring, .glint, .gather, .blast { opacity: 0; animation-fill-mode: none; }
+.until { animation-name: strike-until; }
+.ring { animation-name: strike-ring; }
+.glint { animation-name: strike-glint; }
+.gather { animation-name: strike-gather; }
+.blast { animation-name: strike-blast; }
+.flicker { animation: strike-flicker calc(160ms * var(--timing-scale, 1)) steps(5) infinite; }
+
+@keyframes strike-grow { from { transform: scale(0); } to { transform: none; } }
+@keyframes strike-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes strike-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes strike-until { from, to { opacity: 1; } }
+@keyframes strike-cut { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes strike-thin { from { transform: none; } to { transform: scaleY(0.1); } }
+@keyframes strike-pierce { from { transform: none; } to { transform: scaleX(0.3); } }
+@keyframes strike-cross { from { transform: none; } to { transform: translateX(calc(var(--distance) + var(--shift, 0px))); } }
+@keyframes strike-bend {
+  0% { transform: translateY(var(--rest)); animation-timing-function: ease-out; }
+  50% { transform: translateY(var(--bend)); animation-timing-function: ease-in; }
+  100% { transform: none; }
+}
+@keyframes strike-drift {
+  0% { transform: translateY(var(--y0)); }
+  20% { transform: translateY(var(--y1)); }
+  40% { transform: translateY(var(--y2)); }
+  60% { transform: translateY(var(--y3)); }
+  80% { transform: translateY(var(--y4)); }
+  100% { transform: translateY(var(--y5)); }
+}
+@keyframes strike-sway {
+  0%, 85% { transform: rotate(calc(var(--sway) * -12deg)); }
+  43% { transform: rotate(calc(var(--sway) * 12deg)); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes strike-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translate(0.5px, 0.3px); }
+  40% { transform: translate(-0.8px, -0.5px); }
+  60% { transform: translate(1px, 0.6px); }
+  80% { transform: translate(-1.3px, -0.8px); }
+}
+@keyframes strike-swell {
+  0% { transform: scale(0); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  31%, 82% { transform: none; }
+  100% { transform: scale(1.2); }
+}
+@keyframes strike-cloud { 0%, 45% { opacity: 1; } 75% { opacity: 0.6; } 100% { opacity: 0; } }
+@keyframes strike-puff {
+  0% { transform: translate(calc(var(--x) * 0.35 - 6px), calc(var(--y) * 0.5)) scale(0.5); animation-timing-function: cubic-bezier(0.2, 0.8, 0.5, 1); }
+  50% { transform: translate(calc(var(--x) * 1.05 - 6px), calc(var(--y) * 1.2 - 8px)) scale(1.03); animation-timing-function: ease-in; }
+  100% { transform: translate(calc(var(--x) * 1.15 - 6px), calc(var(--y) * 1.3 - 9px)) scale(0.54); }
+}
+@keyframes strike-ring {
+  from { opacity: 1; rx: var(--rx0); ry: var(--ry0); stroke-width: var(--width); animation-timing-function: cubic-bezier(0.25, 0.75, 0.5, 1); }
+  to { opacity: 0; rx: var(--rx1); ry: var(--ry1); stroke-width: 0.4px; }
+}
+@keyframes strike-glint {
+  0% { opacity: 1; transform: translateX(8px); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  60% { opacity: 0.8; transform: translateX(var(--reach)) scale(0.62, 0.7); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translateX(var(--reach)) scale(0.4, 0.5); }
+}
+@keyframes strike-gather {
+  from { opacity: 0.4; transform: translateX(34px); animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+  to { opacity: 1; transform: translateX(9px) scaleX(0.5); }
+}
+@keyframes strike-blast {
+  0% { opacity: 1; transform: scaleX(0); animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
+  33% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: scaleY(0); }
+}
+@keyframes strike-flicker { to { transform: rotate(200deg); } }
+
+:global([data-animations="disabled"]) .strike { display: none; }
+@media (prefers-reduced-motion: reduce) { .strike { display: none; } .move, .flicker { animation: none; } }

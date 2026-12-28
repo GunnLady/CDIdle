@@ -844,6 +844,8 @@ function resolveFight(
             {
               round, heroId: hero.id, heroName: hero.name, monsterId: target.id, monsterName: target.name,
               strike, strikeCount: strikes, weaponDamage, rawDamage, damageTypes, critical, damage: applied,
+              // Read by the combat scene to draw the attack of this weapon (CDI-162).
+              ...(weapon ? { weaponType: weapon.weaponTypeId } : {}),
               ...(damage === applied ? {} : { announcedDamage: damage }),
               enemyHp: isUndercity ? target.hp : Math.max(0, target.hp - totalDamage), enemyMaxHp: target.maxHp, decisionReason: chosenAction.reason,
             },

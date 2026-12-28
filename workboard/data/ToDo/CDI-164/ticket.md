@@ -1,0 +1,134 @@
+---
+id: CDI-164
+title: Rendre la page Coffre facile à lire et à utiliser
+status: ToDo
+area: frontend
+priority: P1
+size: L
+risk: medium
+source: Demande utilisateur du 28 décembre 2026 - la page Coffre est difficile à lire et à utiliser
+depends_on: []
+blocks: []
+github_issue: null
+related_docs: ["src/components/storage/StoragePage.tsx","src/components/storage/StorageToolbar.tsx","src/components/storage/ItemInventoryPanel.tsx","src/components/storage/StorageEquipmentDecisionPanel.tsx","src/domain/storagePresentation.ts","src/domain/heroEquipmentPresentation.ts","tests/browser/storagePage.responsive.browser.spec.ts"]
+---
+
+# CDI-164 — Rendre la page Coffre facile à lire et à utiliser
+
+## Objectif
+
+Répondre d'un coup d'œil à trois questions : qu'est-ce que j'ai, qu'est-ce qui améliore mes héros, de quoi puis-je me
+débarrasser ?
+
+## Resultat utilisateur
+
+Le joueur voit ses objets dès l'ouverture, repère ceux qui améliorent un héros, équipe sans chercher le bouton et
+recycle plusieurs objets à la fois.
+
+## Contexte
+
+Mesuré le 28 décembre 2026 sur la vraie page, dans le cadre du jeu, avec 57 objets et 4 héros :
+
+| Constat | Mesure |
+|---|---|
+| Aucun objet entièrement visible à l'ouverture | première carte à 826 px sur 1080, à 754 px sur 768, à 1207 px sur 844 (mobile) |
+| Liste trop longue | carte de 276 px ; 5 569 px à faire défiler en 1920, 7 781 px en 1366, 14 361 px sur mobile |
+| Défilements imbriqués | la page, la réserve de forge et la liste défilent chacune de leur côté |
+| Texte trop petit | 662 textes de l'inventaire sur 835 sont en 9 px |
+| Réserve de forge coupée | 52 px visibles sur 239 : les quantités sont tronquées |
+| Filtres illisibles | « Tous l », « Toute », « Crois » : les libellés sont coupés, même en 1920 |
+| « Équiper » n'équipe pas | sur la carte, il sélectionne seulement ; le vrai bouton est à 1 610 px sur un écran de 1080 |
+| Trop de boutons | 171 dans l'inventaire, dont « Équiper » et « Recycler » répétés sur chaque carte |
+| Aucun repère de choix | rien n'indique si un objet est meilleur que l'équipement porté avant d'avoir choisi l'objet puis le héros |
+| Rareté peu visible | même couleur dorée pour toutes les raretés |
+| Tri du ménage objet par objet | un recyclage et une confirmation par objet, aucun moyen de protéger un objet |
+
+Sur mobile, le panneau des héros commence après toute la liste, à 15 616 px.
+
+## Recherche
+
+- Une liste bien triée est plus rapide qu'une grille pour comparer ; afficher l'écart avec l'équipement porté et ne
+  jamais laisser le joueur calculer ; quatre à six catégories au plus
+  ([StraySpark](https://www.strayspark.studio/blog/inventory-crafting-system-players-enjoy)).
+- Lignes avec statistiques alignées en colonnes, flèches vertes et rouges, tri et filtres utiles dès 30 à 40 objets,
+  détail en bas de l'écran sur mobile ([Abratabia](https://abratabia.com/game-ui-design/inventory-ui.php)).
+- Diablo 4 : des joueurs se plaignent que toutes les lignes aient la même taille, sans rien qui attire l'œil, et que les
+  pertes soient cachées en bas
+  ([forum Blizzard](https://us.forums.blizzard.com/en/d4/t/comparing-items-and-clearing-inventory-is-overwhelming/71184)).
+- Diablo 4 : marquer des objets à jeter puis tout recycler d'un coup
+  ([VideoGamer](https://www.videogamer.com/guides/diablo-4-how-to-salvage-gear/)) ; les favoris sont protégés
+  ([Dot Esports](https://dotesports.com/diablo/news/how-to-favorite-items-in-diablo-4)).
+
+Ce sont des avis de développeurs et de joueurs, pas des études.
+
+## Solutions proposees
+
+1. **Objets d'abord** : réserve de forge sur une seule ligne, titres et filtres regroupés dans une barre fine.
+2. **Liste compacte** : une ligne par objet (nom coloré par rareté, type, niveau, statistique principale), exemplaires
+   identiques regroupés, texte d'au moins 13 px.
+3. **Choisir un héros en haut** : la liste montre ce qu'il peut porter, avec les gains et pertes face à son équipement
+   (mieux, mitigé, moins bien). Le calcul existe déjà dans `heroEquipmentPresentation.ts`.
+4. **Détail toujours visible** à côté de la liste, avec un seul bouton « Équiper » qui équipe vraiment ; sur mobile, le
+   détail s'ouvre en bas de l'écran.
+5. **Catégories en onglets** avec leur nombre d'objets ; recherche et tri à côté, le reste dans « Plus de filtres ».
+6. **Recyclage groupé** : cocher plusieurs objets, voir ce qu'ils rapportent, confirmer une seule fois.
+7. **Verrou** sur un objet, pour qu'il ne soit jamais recyclé par erreur.
+
+## Perimetre autorise
+
+- Page Coffre, sa présentation et ses tests ; commande serveur seulement si le recyclage groupé ou le verrou sont retenus.
+
+## Hors perimetre
+
+- Statistiques, butin, gains du recyclage, règles d'équipement, page Héros et Forge.
+
+## Contrat d'implementation
+
+- **Montrer une maquette à l'utilisateur, dans le cadre réel du jeu, et attendre son accord avant de coder.**
+- Valider d'abord structure, actions et responsive ; l'habillage vient ensuite.
+- Présentation préparée hors de React ; réutiliser les calculs et composants existants.
+- Le menu principal et la barre du haut ne changent pas.
+
+## A decider avec l'utilisateur
+
+- Maquette.
+- Recyclage groupé : le serveur recycle aujourd'hui un objet par commande (`inventory.recycle`) ; une commande groupée
+  est à créer.
+- Verrou : il doit être sauvegardé, donc ajouté à l'état du joueur. Dans ce ticket ou plus tard ?
+
+## Dependances
+
+Aucune.
+
+## Criteres d'acceptation
+
+- [ ] Maquette validée par l'utilisateur avant tout code.
+- [ ] À l'ouverture, au moins huit objets entièrement visibles en 1920 × 1080 et cinq en 1366 × 768.
+- [ ] Un seul défilement pour la liste ; aucun libellé ni quantité coupé, de 360 à 1920 px.
+- [ ] Aucun texte sous 13 px.
+- [ ] Pour un héros choisi, chaque objet montre s'il est meilleur, mitigé ou moins bon, sans l'ouvrir.
+- [ ] « Équiper » équipe vraiment et reste visible sans défiler.
+- [ ] Recycler dix objets demande une seule confirmation ; un objet protégé n'est jamais recyclé.
+- [ ] Page validée par l'utilisateur dans le vrai jeu.
+
+## Tests
+
+Tests unitaires de la présentation (gains, regroupement, tri), `storagePage.responsive.browser.spec.ts` avec environ 60
+objets, test serveur si une commande est ajoutée ; puis Vitest, types, lint et build.
+
+## Validation manuelle
+
+Coffre du jeu local avec un vrai inventaire : trouver une amélioration, l'équiper, recycler un lot.
+
+## Preservation
+
+- Recherche, filtres, tri, héros verrouillés en expédition, lecture seule et confirmation du recyclage.
+
+## Risques
+
+- Recyclage groupé irréversible : résumé clair avant confirmation, objets protégés exclus.
+- Beaucoup d'objets et de héros : garder un calcul des gains rapide.
+
+## Handoff
+
+Indiquer la maquette retenue, les décisions, les commandes exécutées et les limites.

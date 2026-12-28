@@ -30,7 +30,7 @@ export function SpellBolt({ effect, missed = false }: { effect: ElementalEffect;
       const team = image?.closest<HTMLElement>("[data-team]")?.dataset.team;
       const width = (body.width / 100) * shell.width;
       const height = (body.height / 100) * shell.height;
-      const x = shell.left - frame.left + (body.left / 100) * shell.width + width / 2;
+      const x = shell.left - frame.left + ((body.centre ?? body.left + body.width / 2) / 100) * shell.width;
       const tip = body.tips?.[team === "heroes" ? "right" : "left"];
       const point = tip && {
         x: shell.left - frame.left + (tip.x / 100) * shell.width, y: shell.top - frame.top + (tip.y / 100) * shell.height,

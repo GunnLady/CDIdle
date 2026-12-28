@@ -83,8 +83,11 @@ export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline):
     if (fightEnd >= 0 && step.index > fightEnd) return 0;
     const source = timeline.actors.find((actor) => actor.id === step.sourceActorId);
     const profile = getDungeonCombatActionProfile(step, source);
+    // Bullets, magic and sound are over sooner than a spell (CDI-162).
+    const effect = getSpellEffect(step, source);
+    if (effect === "bullet" || effect === "arcane" || effect === "sound") return 1800;
     // Status casts and CDI-124 spells last about 2 300 ms at the Normal scale.
-    if (profile === "status" || getSpellEffect(step, source)) return 2400;
+    if (profile === "status" || effect) return 2400;
     return profile === "melee" ? 1200
       : profile === "projectile" || profile === "magic" || profile === "healing" ? 1800
       : ENCOUNTER_PLAYBACK_STEP_MS;

@@ -3,7 +3,7 @@
 .strike {
   position: absolute;
   z-index: 35;
-  top: var(--contact-target-y, calc(var(--actor-visual-height) * 0.4));
+  top: var(--contact-target-y, var(--body-y, calc(var(--actor-visual-height) * 0.4)));
   left: var(--contact-target-x, 50%);
   width: 7.75rem;
   height: 7.75rem;

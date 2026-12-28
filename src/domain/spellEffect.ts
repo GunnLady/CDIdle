@@ -1,5 +1,5 @@
-import type { EncounterSceneActor, EncounterSceneImpact, EncounterSceneStep } from "./encounterSceneProjection";
-import { parseHeroPortraitCacheKey } from "./heroPortrait";
+import type { EncounterSceneImpact } from "./encounterSceneProjection";
+import { getRangedStrike, isBasicAttack, type StrikeSource, type StrikeStep } from "./weaponStrike";
 
 /**
  * Spell rendering rule (CDI-124): what the action does sets the movement, its
@@ -7,7 +7,7 @@ import { parseHeroPortraitCacheKey } from "./heroPortrait";
  * into the body; heroes and enemies share the basic one.
  */
 const ELEMENTAL_EFFECTS = ["fire", "ice", "lightning", "water", "stone", "wind", "flame-jet", "arc",
-  "shot", "shot-precise", "shot-piercing", "shot-crippling"] as const;
+  "bullet", "arcane", "sound", "shot", "shot-precise", "shot-piercing", "shot-crippling"] as const;
 export type ElementalEffect = typeof ELEMENTAL_EFFECTS[number];
 export type SpellEffect = "heal" | "heal-nature" | "heal-song" | "smite" | ElementalEffect;
 
@@ -41,19 +41,14 @@ const ATTACK_SPELLS: Readonly<Record<string, SpellEffect>> = {
   piercing_arrow: "shot-piercing",
 };
 
-/** Shots (CDI-121): they carry their own tension and release, whatever the pose or weapon of the sprite. */
-export const isShotEffect = (effect: SpellEffect | null | undefined): boolean => effect?.startsWith("shot") ?? false;
+/** Basic attacks that cross the room (CDI-162). */
+export const isRangedStrike = (effect: SpellEffect | null | undefined): boolean => (
+  effect === "shot" || effect === "bullet" || effect === "arcane" || effect === "sound"
+);
+/** Shots (CDI-121) and the other ranged weapons: they carry their own release, whatever the pose or weapon of the sprite. */
+export const isShotEffect = (effect: SpellEffect | null | undefined): boolean => isRangedStrike(effect) || (effect?.startsWith("shot") ?? false);
 
-const BASIC_ATTACK_EVENT_TYPES: readonly string[] = ["hero.hit", "hero.hit.critical", "enemy.hit", "enemy.dodged", "hero.defeated"];
-/** Enemies named as shooters by the game content. */
-const SHOOTER_CONTENT_KEYS: readonly string[] = ["smuggler-escort:b", "exile-patrol:b", "bastion-defenders:b", "court-guard:b"];
-export type EffectSource = Pick<EncounterSceneActor, "visualKey" | "contentKey">;
-
-function isShooter(source: EffectSource | undefined): boolean {
-  if (!source) return false;
-  return source.visualKey !== null && parseHeroPortraitCacheKey(source.visualKey)?.classType === "Archer"
-    || source.contentKey !== null && SHOOTER_CONTENT_KEYS.includes(source.contentKey);
-}
+export type EffectSource = StrikeSource;
 
 /** Attacks drawn between the caster and its targets; holy smite comes from above. */
 export function isElementalEffect(effect: SpellEffect | undefined): effect is ElementalEffect {
@@ -65,11 +60,11 @@ const DEVICE_STATUS_SKILL_IDS: readonly string[] = ["overcharged_core", "static_
 export const isDeviceStatus = (skillId: string | null): boolean => skillId !== null && DEVICE_STATUS_SKILL_IDS.includes(skillId);
 
 export function getSpellEffect(
-  step: Pick<EncounterSceneStep, "type" | "skillId"> | null,
+  step: StrikeStep | null,
   source?: EffectSource,
 ): SpellEffect | null {
   if (!step) return null;
-  if (BASIC_ATTACK_EVENT_TYPES.includes(step.type)) return isShooter(source) ? "shot" : null;
+  if (isBasicAttack(step)) return getRangedStrike(step, source);
   if (step.type === "hero.skill.debuff" && step.skillId === "crippling_shot") return "shot-crippling";
   if (step.type === "enemy.support") return "heal";
   if (step.type === "hero.skill.heal") {

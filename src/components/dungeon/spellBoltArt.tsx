@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { ElementalEffect } from "../../domain/spellEffect";
+import { arcaneHit, arcaneTravel, bulletHit, bulletTravel, soundHit, soundTravel } from "./weaponStrikeArt";
 import styles from "./SpellBolt.module.css";
 
 /** Drawings of the elemental attacks (CDI-122, CDI-123); SpellBolt measures the actors and places them. */
@@ -645,6 +646,7 @@ const shot = (kind: keyof typeof SHOTS) => (distance: number, missed: boolean): 
 
 /** From the caster along x. */
 export const TRAVEL: Record<ElementalEffect, (distance: number, missed: boolean) => ReactNode> = {
+  bullet: bulletTravel, arcane: arcaneTravel, sound: soundTravel,
   shot: shot("shot"), "shot-precise": shot("shot-precise"), "shot-piercing": shot("shot-piercing"), "shot-crippling": shot("shot-crippling"),
   fire, ice, lightning, water, wind, arc, "flame-jet": flameJet, stone: () => null,
 };
@@ -652,6 +654,7 @@ export const TRAVEL: Record<ElementalEffect, (distance: number, missed: boolean)
 export const HIT: Record<ElementalEffect, () => ReactNode> = {
   fire: fireHit, ice: iceHit, lightning: lightningHit, water: waterHit, stone: stoneHit, wind: windHit,
   "flame-jet": flameHit, arc: arcHit,
+  bullet: bulletHit, arcane: arcaneHit, sound: soundHit,
   // The cut follows the line of the shot: see TRAVEL.
   shot: () => null, "shot-precise": () => null, "shot-piercing": () => null, "shot-crippling": () => null,
 };

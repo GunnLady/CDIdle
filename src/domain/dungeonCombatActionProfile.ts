@@ -1,5 +1,5 @@
 import type { EncounterSceneStep } from "./encounterSceneProjection";
-import { getSpellEffect, type EffectSource } from "./spellEffect";
+import { getSpellEffect, isRangedStrike, type EffectSource } from "./spellEffect";
 import { skillStatusEffectCategory } from "./statusEffectCategory";
 
 export type DungeonCombatActionProfile =
@@ -55,7 +55,7 @@ export function getDungeonCombatActionProfile(
   source?: EffectSource,
 ): DungeonCombatActionProfile {
   if (!step) return "neutral";
-  if (getSpellEffect(step, source) === "shot") return "projectile";
+  if (isRangedStrike(getSpellEffect(step, source))) return "projectile";
   if (DIRECT_MELEE_EVENT_TYPES.includes(step.type)) return "melee";
   // Buffs and debuffs render by effect category, read from the skill modifiers.
   if (STATUS_EFFECT_EVENT_TYPES.includes(step.type) && skillStatusEffectCategory(step.skillId)) return "status";

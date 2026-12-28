@@ -208,7 +208,7 @@ devant l'acteur, quels que soient sa pose et son arme. Mêmes composants que CDI
 
 | Tir | Couleur | Ce qui le distingue |
 |---|---|---|
-| Base : Archers, et ennemis tireurs listés par `contentKey` dans `spellEffect.ts` | bleu-vert pâle, neutre | rapide et discret : c'est le plus fréquent |
+| Base : arcs et arbalètes, et ennemis tireurs listés par `contentKey` dans `weaponStrike.ts` | bleu-vert pâle, neutre | rapide et discret : c'est le plus fréquent |
 | `precise_shot` | or | visée tenue, une ligne presque instantanée, une étoile au point touché |
 | `piercing_arrow` | carmin | plus grand, ressort derrière la cible ; reste monocible |
 | `crippling_shot` | violet | trait du tir de base, puis l'ombre de la cible tombe (`ShadowDrop`) |
@@ -287,16 +287,36 @@ une revue de combat doit venir du résolveur (CDI-159).
 
 Revue : `status-effects=king`.
 
-## Attaques de base — CDI-160
+## Attaques de base — CDI-160 et CDI-162
 
-- Règle commune aux héros et aux ennemis : toute attaque de base laisse une marque **rouge** sur la cible, selon ce qui
-  frappe : taille, coup lourd, estoc, coup contondant, partie du corps d'une créature ; les tireurs tirent. Les
-  compétences gardent leur propre couleur.
-- Coup contondant : impact neutre de CDI-119 recoloré dans le rouge des lames
-  (`contact-impacts/neutral-hit-red.png`, Super Pixel Effects Gigapack, Will Tice / unTied Games), taille selon l'arme
-  (0,7 pour un soigneur, 1,35 pour le bélier).
-- Assaut (CDI-126) : même marque, 25 % plus grande.
-- `tests/unit/dungeonContactProfile.test.ts` échoue si un ennemi ou une classe n'a ni marque ni tir.
+Une attaque de base se dessine selon le **type d'arme**. Les 25 armes du catalogue sont rangées dans `WEAPON_STRIKES`
+(`src/domain/weaponStrike.ts`).
+
+| Type | Armes | Rendu |
+|---|---|---|
+| `slash` | épées, sabres, haches | une entaille nette rouge en travers du corps |
+| `stab` | lance, dagues | une pointe rouge traverse, des anneaux s'ouvrent derrière |
+| `smash` | masses, bô, gantelets, poings de combat | éclat rouge et onde ronde |
+| `arcane` | bâton, baguette, grimoire | trois éclats violets partent l'un après l'autre |
+| `sound` | instruments | trois notes roses éclatent l'une après l'autre |
+| `shot` | arcs, arbalète | le tir de CDI-121, inchangé |
+| `bullet` | fusil, canon | la balle de fer chauffe et attire des étincelles, puis la poudre la projette |
+
+- **Source :** l'arme équipée, écrite par le résolveur dans `weaponType` sur `hero.hit` et `hero.hit.critical`. Sans ce
+  champ (mains nues, anciens combats), l'effet suit l'arme dessinée ou la classe, comme avant. Les ennemis gardent leur
+  liste par `contentKey` ; un coup contondant garde sa taille (0,7 pour un soigneur, 1,35 pour le bélier).
+- **Rendu :** `weaponStrikeArt.tsx` dessine ; `WeaponStrike` place les coups au contact (160 ms), `SpellBolt` ceux qui
+  traversent la salle (430 ms). Les tirs se forment devant l'acteur, jamais sur son arme.
+- **Hauteur :** tout coup au contact vise le corps visible de la cible (`useStrikePoint`), même bas comme une vase. Quand une
+  arme tendue laisse le milieu de l'image vide, il vise la partie du corps la plus proche.
+- **Compétences :** elles gardent leur propre marque. Assaut (CDI-126) : même effet, 25 % plus grand.
+- **Choix de l'utilisateur**, parmi trois versions par type. **Refusés :** balle en trait fin et départ de balle en fil
+  tendu, trop proches de la flèche.
+- **Contrôles :** `tests/unit/weaponStrike.test.ts` échoue si une arme n'a pas de type ;
+  `tests/browser/dungeonWeaponStrikes.responsive.browser.spec.ts` mesure le point touché sur les 63 ennemis
+  et toutes les poses de combat des héros.
+
+Revue : `status-effects=weapons`, avec `pack=melee` ou `pack=ranged` ; ennemis armés : `status-effects=armed`.
 
 ## Réactions et KO — CDI-128
 
@@ -317,7 +337,7 @@ Revue : `status-effects=king`.
 
 ## Provenance et poids
 
-Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`).
+Les effets utilisent uniquement SVG et CSS (`SpellBolt`, `SpellCast`, `ShadowDrop`, `CreatureStrike`, `WeaponStrike`).
 Ils ajoutent donc **0 octet d'image téléchargée**. Le fallback est le résumé
 HTML accessible et la bulle chiffrée ; aucune image distante ni dépendance n'est
 requise à l'exécution.

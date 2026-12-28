@@ -1,4 +1,5 @@
-import { useId, type CSSProperties } from "react";
+import { useId, useRef, type CSSProperties } from "react";
+import { useStrikePoint } from "./visibleBody";
 import { EdgeFilter } from "./EnemyIntent";
 import type { DungeonCreatureAttack } from "../../domain/dungeonContactProfile";
 import styles from "./CreatureStrike.module.css";
@@ -234,9 +235,12 @@ function Drawing({ attack, id }: { attack: DungeonCreatureAttack; id: string }) 
 export function CreatureStrike({ attack, delayMs, empowered, targetActorId, timingScale }: {
   attack: DungeonCreatureAttack; delayMs: number; empowered?: boolean; targetActorId: string; timingScale: number;
 }) {
+  const anchor = useRef<SVGSVGElement>(null);
+  useStrikePoint(anchor, 0.4);
   const id = `strike-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
+      ref={anchor}
       aria-hidden="true"
       className={styles.strike}
       data-contact-style={attack.style}

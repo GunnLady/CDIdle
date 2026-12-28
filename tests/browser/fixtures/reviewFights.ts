@@ -83,6 +83,21 @@ const quietRoom = (formation: "treasure" | "rest", id: string, label: string, se
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
+/** Heroes who only use the weapon they carry (CDI-162). */
+const weapons = (id: string, label: string, formation: string, floor: number, seed: number, party: readonly (readonly [string, string, ReviewFight["heroes"][number]["classType"], "Male" | "Female", string])[]): ReviewFightEntry => ({
+  id, label, formation, shows: ["hero.hit"], floor, room: 1, seed, heroes: party.map(([hero, name, classType, gender, weapon]) => ({
+    id: hero, name, classType, gender, portrait: 1, weapon, hp: 900, mana: 0, power: 4, defense: 12,
+  })),
+});
+const MELEE_PARTY = [
+  ["weapon-sword", "Borin", "Guerrier", "Male", "basic_sword"], ["weapon-dagger", "Silas", "Voleur", "Male", "basic_dagger"],
+  ["weapon-mace", "Abel", "Acolyte", "Male", "basic_mace"],
+] as const;
+const RANGED_PARTY = [
+  ["weapon-staff", "Maëlle", "Mage", "Female", "basic_staff"], ["weapon-bow", "Céleste", "Archer", "Female", "basic_shortbow"],
+  ["weapon-rifle", "Tilda", "Artificier", "Female", "basic_rifle"], ["weapon-lute", "Lior", "Aède", "Male", "basic_lute"],
+] as const;
+
 export const COMBAT_REVIEWS = {
   /** CDI-124. */
   sacred: { title: "Soins, sacré et nature", fights: [
@@ -259,6 +274,11 @@ export const COMBAT_REVIEWS = {
     armed("bastion-defenders", "Bastion — masse, tir, soigneur", 33, 1, 29, 180),
     armed("dead-water-warden", "Gardien des eaux mortes — coup lourd", 30, "last", 8, 240),
     armed("king-herald", "Héraut — grande lame, bâton, soigneur", 45, "last", 29, 420),
+  ] },
+  /** CDI-162. */
+  weapons: { title: "Attaques de base par type d'arme", fights: [
+    weapons("melee", "Tranchant, perçant, contondant", "pipe-slime", 8, 8, MELEE_PARTY),
+    weapons("ranged", "Magie, flèche, balle, instrument", "rat-pack", 3, 9, RANGED_PARTY),
   ] },
   /** CDI-126. */
   intents: { title: "Intentions et protections", fights: [

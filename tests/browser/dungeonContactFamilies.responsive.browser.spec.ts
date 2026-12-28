@@ -279,12 +279,9 @@ test(`leaves a clear rest before the next independent slash at speed ${speed}`, 
   await expect(reader).toHaveAttribute("data-playback-visible-count", "9");
   const target = page.getByTestId("dungeon-combat-actor").filter({ has: page.locator('[data-visual-key="undercity:rat-pack:a"]') });
   const slash = target.getByTestId("dungeon-contact-mark").last();
-  await slash.evaluate((node, time) => {
-    for (const animation of node.getAnimations({ subtree: true })) {
-      animation.pause(); animation.currentTime = time;
-    }
-  }, 1050 / speed);
-  await expect(slash).toHaveCSS("visibility", "hidden");
+  // The whole drawing is over: every part of it has faded or stopped (CDI-162).
+  expect(await slash.evaluate((node) => Math.max(...node.getAnimations({ subtree: true })
+    .map((animation) => Number(animation.effect!.getComputedTiming().endTime))))).toBeLessThanOrEqual(1050 / speed);
   await page.clock.runFor(1198 / speed);
   await expect(reader).toHaveAttribute("data-playback-visible-count", "9");
   await page.clock.runFor(2 / speed);
@@ -523,13 +520,13 @@ test(`keeps skill names and both results when animations are disabled at ×${spe
 }
 
 for (const width of [640, 1024, 1440]) {
-  test(`places slashes in front of the rat heads and chests at ${width}px`, async ({ page }) => {
+  test(`hits the rats on their painted body at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.clock.install({ time: new Date("2026-10-01T12:00:00Z") });
     await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&contact-families=1");
     await page.clock.pauseAt(new Date("2026-10-01T12:00:20Z"));
     await page.getByRole("button", { name: "Rejouer", exact: true }).click();
-    for (const [key, elapsed, expectedY] of [["a", 1600, 0.51], ["b", 1200, 0.44], ["c", 1200, 0.45]] as const) {
+    for (const [key, elapsed] of [["a", 1600], ["b", 1200], ["c", 1200]] as const) {
       await page.clock.runFor(elapsed);
       const actor = page.getByTestId("dungeon-combat-actor").filter({
         has: page.locator(`[data-visual-key="undercity:rat-pack:${key}"]`),
@@ -540,13 +537,11 @@ for (const width of [640, 1024, 1440]) {
           animation.pause();
           animation.currentTime = 0;
         }
-        const animation = node.getAnimations()[0];
-        animation.currentTime = Number(animation.effect!.getTiming().delay) + 100;
         const mark = node.getBoundingClientRect();
         const img = actor.querySelector<HTMLImageElement>('img')!;
         const box = img.getBoundingClientRect();
         const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-        const x = (mark.right - box.x - (box.width - img.naturalWidth * scale) / 2) / scale;
+        const x = (mark.x + mark.width / 2 - box.x - (box.width - img.naturalWidth * scale) / 2) / scale;
         const y = (mark.y + mark.height / 2 - box.y - (box.height - img.naturalHeight * scale)) / scale;
         const canvas = document.createElement("canvas");
         canvas.width = img.naturalWidth;
@@ -555,14 +550,11 @@ for (const width of [640, 1024, 1440]) {
         context.drawImage(img, 0, 0);
         return {
           x: x / img.naturalWidth, y: y / img.naturalHeight,
-          // Even the right edge stops at the anatomical point: the whole
-          // painted envelope lies toward the attacker, not across the body.
-          bodyAlpha: context.getImageData(Math.round(img.naturalWidth * 0.36), Math.round(y), 1, 1).data[3],
+          // The middle of the drawing lies on the body itself (CDI-162).
+          bodyAlpha: context.getImageData(Math.round(x), Math.round(y), 1, 1).data[3],
           layer: Number(getComputedStyle(node).zIndex),
         };
       });
-      expect(placement.x).toBeCloseTo(0.36, 2);
-      expect(placement.y).toBeCloseTo(expectedY, 1);
       expect(placement.bodyAlpha).toBeGreaterThan(200);
       expect(placement.layer).toBeGreaterThan(0);
     }

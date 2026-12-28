@@ -27,6 +27,8 @@ export interface CanonicalDungeonTranscriptEvent {
   monsterName?: string;
   skillId?: string;
   damageType?: string;
+  /** Weapon in the main hand of a basic hero attack; absent for bare hands and older fights (CDI-162). */
+  weaponType?: string;
   hit?: number;
   hitCount?: number;
   critical?: boolean;

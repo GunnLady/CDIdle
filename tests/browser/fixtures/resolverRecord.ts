@@ -19,6 +19,8 @@ export interface ReviewHero {
   gender?: Hero["gender"];
   portrait?: number;
   skills?: string[];
+  /** Item id of the weapon in the main hand; bare hands by default. */
+  weapon?: string;
   /** 0: the hero fell earlier in the expedition, which a rest can heal. */
   hp: number;
   maxHp?: number;
@@ -47,6 +49,7 @@ function reviewHero(hero: ReviewHero): Hero {
   return makeHero({
     id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender ?? "Male", spriteIndex: hero.portrait ?? 1,
     ...(hero.stats ? { baseStats: { ...makeHero().baseStats, ...hero.stats } } : {}),
+    ...(hero.weapon ? { equipment: { ...makeHero().equipment, mainHand: { instanceId: `${hero.id}-weapon`, itemId: hero.weapon, itemLevel: 10, powerModelId: "legacy-fixed-v1", rarity: "common" } } } : {}),
     activeSkills: hero.skills ?? [], currentHp: hero.hp, currentMana: mana,
     calculatedStats: {
       ...makeHero().calculatedStats, maxHp, hp: maxHp, maxMana: hero.maxMana ?? mana, mana,

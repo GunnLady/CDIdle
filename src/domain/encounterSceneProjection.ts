@@ -116,6 +116,8 @@ export interface EncounterSceneStep {
   skillId: string | null;
   skillName?: string | null;
   damageType: string | null;
+  /** Weapon recorded with a basic hero attack (CDI-162). */
+  weaponType?: string;
   targetActorIds: string[];
   impacts: EncounterSceneImpact[];
   visualVariantChanges: Array<{ actorId: string; variant: string }>;
@@ -776,6 +778,7 @@ function buildSteps(
       skillId: nonEmptyString(event.skillId),
       skillName: nonEmptyString(event.skillName),
       damageType: nonEmptyString(event.damageType),
+      ...(nonEmptyString(event.weaponType) ? { weaponType: nonEmptyString(event.weaponType)! } : {}),
       targetActorIds: [...new Set([
         ...explicitTargetActorIds,
         ...impacts

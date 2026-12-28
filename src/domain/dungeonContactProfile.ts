@@ -1,5 +1,6 @@
 import type { EncounterSceneActor, EncounterSceneStep } from "./encounterSceneProjection";
 import { parseHeroPortraitCacheKey } from "./heroPortrait";
+import { getRecordedStrike, HEAVY_WEAPONS, type MeleeStrike } from "./weaponStrike";
 
 export type DungeonWeaponStyle = "light" | "heavy" | "thrust" | "blunt" | "fist" | "kick" | "sweep";
 export interface DungeonCreatureAttack {
@@ -10,7 +11,7 @@ export interface DungeonCreatureAttack {
 }
 export type DungeonContactStyle = DungeonWeaponStyle | DungeonCreatureAttack["style"];
 
-// Sprite equipment, never inventory. Indices 10–19 reuse the same ten guards.
+// Weapon drawn on the sprite: skills, and basic attacks recorded without their weapon (CDI-162). Indices 10–19 reuse the same ten guards.
 // Sources: CDI-148 matrix, CDI-149/150 registers and normalized guards.
 const heroStyles: Record<string, Record<string, string>> = {
   Novice: { Male: "llltlltllt", Female: "ltlltlltll" },
@@ -103,7 +104,11 @@ export interface DungeonContactProfile {
   /** Size of a blunt hit, 1 by default. */
   size?: number;
   creature?: DungeonCreatureAttack;
+  /** Drawing of a basic attack, by type of weapon (CDI-162). */
+  strike?: MeleeStrike;
 }
+
+const STYLE_STRIKES: Partial<Record<DungeonContactStyle, MeleeStrike>> = { light: "slash", heavy: "slash", thrust: "stab", blunt: "smash" };
 
 export function getDungeonContactProfile(
   step: EncounterSceneStep | null,
@@ -113,15 +118,19 @@ export function getDungeonContactProfile(
   const creature = source.contentKey
     ? CREATURE_ATTACKS[source.visualVariant ? `${source.contentKey}:${source.visualVariant}` : source.contentKey] : undefined;
   const identity = source.visualKey ? parseHeroPortraitCacheKey(source.visualKey) : null;
-  const size = identity ? HERO_BLUNT_SIZES[identity.classType]
+  const recorded = getRecordedStrike(step);
+  const recordedStyle: DungeonWeaponStyle | null = recorded === "slash" ? HEAVY_WEAPONS.includes(step.weaponType!) ? "heavy" : "light"
+    : recorded === "stab" ? "thrust" : recorded === "smash" ? "blunt" : null;
+  if (recorded && !recordedStyle) return null;
+  const size = recorded ? undefined : identity ? HERO_BLUNT_SIZES[identity.classType]
     : source.contentKey ? ENEMY_BLUNT_SIZES[source.contentKey] : undefined;
   const skill = step.type === "hero.skill.damage" ? step.skillId : null;
   const code = identity
     ? heroStyles[identity.classType]?.[identity.gender]?.[identity.variant % 10]
     : null;
-  const weaponStyle = code
+  const weaponStyle = recordedStyle ?? (code
     ? code === "t" ? "thrust" : code === "h" ? "heavy" : "light"
-    : creature?.style ?? (size ? "blunt" : source.contentKey ? enemyStyles[source.contentKey] : undefined);
+    : creature?.style ?? (size ? "blunt" : source.contentKey ? enemyStyles[source.contentKey] : undefined));
   const pugilist = identity?.classType === "Pugiliste";
   const style = skill === "cleaving_strike" && weaponStyle ? "sweep"
     : pugilist && (skill === "earthen_fist" || skill === "rapid_combo") ? "fist"
@@ -142,5 +151,6 @@ export function getDungeonContactProfile(
   const contacts = pace === "double" || pace === "combo"
     ? hits.map((_, index) => 110 + (index * 80))
     : [pace === "heavy" || pace === "earth" ? 220 : pace === "quick" ? 96 : pace === "wind" ? 180 : 160];
-  return { style, pace, contacts, ...(creature ? { creature } : {}), ...(style === "blunt" && size ? { size } : {}), durationMs: pace === "quick" ? 240 : pace === "combo" ? 500 : 400 };
+  const strike = pace === "normal" && !creature ? STYLE_STRIKES[style] : undefined;
+  return { style, pace, contacts, ...(strike ? { strike } : {}), ...(creature ? { creature } : {}), ...(style === "blunt" && size ? { size } : {}), durationMs: pace === "quick" ? 240 : pace === "combo" ? 500 : 400 };
 }

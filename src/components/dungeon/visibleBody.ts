@@ -5,11 +5,12 @@ interface Point { x: number; y: number }
 /**
  * `sprite` is the whole drawn image around the visible part. `tips` are the
  * highest visible points of its left and right edges: a raised staff or hand.
+ * `centre` is the middle of the body, not of a weapon held at arm's length.
  */
-export interface BodyBox extends Box { sprite: Box; tips?: { left: Point; right: Point } }
+export interface BodyBox extends Box { sprite: Box; centre?: number; tips?: { left: Point; right: Point } }
 
 const size = 64;
-interface Outline { minX: number; minY: number; maxX: number; maxY: number; left: Point; right: Point }
+interface Outline { minX: number; minY: number; maxX: number; maxY: number; centre: number; left: Point; right: Point }
 /** Reading pixels is slow and a picture never changes: each one is read once (CDI-116). */
 const outlines = new Map<string, Outline | null>();
 
@@ -41,7 +42,22 @@ export function readOutline(image: HTMLImageElement): Outline | null {
     return { x: (from + to) / 2, y: (minY + maxY) / 2 };
   };
   const edge = Math.max(2, Math.round((maxX - minX) * 0.16));
-  const outline = maxX < 0 ? null : { minX, minY, maxX, maxY, left: tip(minX, minX + edge), right: tip(maxX - edge, maxX) };
+  // A long weapon can leave the middle of the picture empty: the hit then goes to the nearest part of the body.
+  const row = Math.min(size - 1, Math.floor(minY + (maxY - minY) * 0.45)) * size;
+  const painted = (column: number) => pixels[(row + column) * 4 + 3] >= 60;
+  let centre = (minX + maxX) / 2;
+  const middle = Math.floor(centre);
+  if (maxX > 0 && !painted(middle) && !painted(middle - 1) && !painted(middle + 1)) {
+    let nearest = Infinity;
+    for (let from = minX; from < maxX; from += 1) {
+      let to = from;
+      while (to < maxX && painted(to)) to += 1;
+      const gap = to <= middle ? middle - to : from - middle;
+      if (to - from >= 4 && gap < nearest) [nearest, centre] = [gap, (from + to) / 2];
+      from = to;
+    }
+  }
+  const outline = maxX < 0 ? null : { minX, minY, maxX, maxY, centre, left: tip(minX, minX + edge), right: tip(maxX - edge, maxX) };
   if (image.currentSrc) outlines.set(image.currentSrc, outline);
   return outline;
 }
@@ -65,6 +81,7 @@ export function measureVisibleBody(image: HTMLImageElement | null | undefined): 
     y: ((y + (point.y / size) * drawnHeight) / shell.offsetHeight) * 100,
   });
   return {
+    centre: place({ x: outline.centre, y: 0 }).x,
     tips: { left: place(outline.left), right: place(outline.right) },
     left: ((x + (minX / size) * drawnWidth) / shell.offsetWidth) * 100,
     top: ((y + (minY / size) * drawnHeight) / shell.offsetHeight) * 100,
@@ -87,6 +104,38 @@ export function useVisibleBody(anchor: RefObject<SVGSVGElement | null>, spriteLo
     if (measured) setBody(measured);
   }, [anchor, spriteLoaded]);
   return body;
+}
+
+/**
+ * Puts a hit on the visible body of its target (CDI-162), as `--body-x` and
+ * `--body-y`; `share` is the height on that body, from its top. Offsets ignore
+ * the movements being played, so a recoiling target keeps the same point.
+ */
+export function useStrikePoint(anchor: RefObject<HTMLElement | SVGElement | null>, share: number): void {
+  useLayoutEffect(() => {
+    const mark = anchor.current;
+    const actor = mark?.closest<HTMLElement>("[data-actor-id]");
+    if (!mark || !actor) return;
+    let request = 0;
+    const place = () => {
+      const image = actor.querySelector("img");
+      const body = image?.complete ? measureVisibleBody(image) : null;
+      const shell = image?.parentElement;
+      if (!body || !shell) {
+        if (image) request = requestAnimationFrame(place);
+        return;
+      }
+      let [x, y] = [0, 0];
+      for (let box: HTMLElement | null = shell; box && box !== actor; box = box.offsetParent as HTMLElement | null) {
+        x += box.offsetLeft;
+        y += box.offsetTop;
+      }
+      mark.style.setProperty("--body-x", `${(x + ((body.centre ?? body.left + body.width / 2) / 100) * shell.offsetWidth).toFixed(1)}px`);
+      mark.style.setProperty("--body-y", `${(y + ((body.top + body.height * share) / 100) * shell.offsetHeight).toFixed(1)}px`);
+    };
+    place();
+    return () => cancelAnimationFrame(request);
+  }, [anchor, share]);
 }
 
 /** Actor box ratio used by the drawings around a body (width 100 units, height 130). */
