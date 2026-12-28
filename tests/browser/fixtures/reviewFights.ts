@@ -64,6 +64,13 @@ const obstacle = (id: string, label: string, seed: number, shows: readonly strin
     ...hero, id: hero.id.replace("trap", "obstacle"), stats: { str: hero.classType === "Guerrier" ? 9 : 5, agi: 5, luk: 5 },
   })) };
 };
+/** The deal is struck with wisdom or luck: here, by the acolyte. */
+const negotiation = (id: string, label: string, seed: number, gold: number, shows: readonly string[]): ReviewFightEntry => {
+  const room = trap(id, label, seed, shows);
+  return { ...room, gold, formation: "negotiation", heroes: room.heroes.map((hero) => ({
+    ...hero, id: hero.id.replace("trap", "negotiation"), stats: { wiz: hero.classType === "Acolyte" ? 9 : 5, luk: 5 },
+  })) };
+};
 /** Enemies that fight with a weapon or bare hands. */
 const armed = (...fight: Parameters<typeof intents>): ReviewFightEntry => ({ ...intents(...fight), shows: ["enemy.hit"] });
 
@@ -211,6 +218,12 @@ export const COMBAT_REVIEWS = {
   obstacle: { title: "Obstacle", fights: [
     obstacle("solved", "Détruit", 2323661502, ["challenge.obstacle.resolved", "reward.material"]),
     obstacle("failed", "Mal forcé", 387276917, ["challenge.obstacle.consequence"]),
+  ] },
+  /** CDI-133. */
+  negotiation: { title: "Négociation", fights: [
+    negotiation("solved", "Accord", 1401181143, 900, ["challenge.negotiation.resolved", "reward.gold"]),
+    negotiation("failed", "Refus payant", 2732519868, 900, ["challenge.negotiation.consequence"]),
+    negotiation("poor", "Refus sans or", 2732519868, 0, ["challenge.negotiation.consequence"]),
   ] },
   /** CDI-135: every family in one fight. */
   full: { title: "Combat complet", fights: [

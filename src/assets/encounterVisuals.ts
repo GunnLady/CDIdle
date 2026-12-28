@@ -43,7 +43,7 @@ import restChamberBackgroundUrl from "./images/dungeon/encounters/rest-chamber-b
 import treasureChestOpenUrl from "./images/dungeon/encounters/treasure-chest-open-v3.png";
 import treasureVaultBackgroundUrl from "./images/dungeon/encounters/treasure-vault-background-v2.jpg";
 import challengeEnigmaUrl from "./images/dungeon/encounters/challenge-enigma-v1.png";
-import challengeNegotiationUrl from "./images/dungeon/encounters/challenge-negotiation-v1.png";
+import challengeNegotiationUrl from "./images/dungeon/encounters/challenge-negotiation-v2.png";
 import challengeObstacleUrl from "./images/dungeon/encounters/challenge-obstacle-v1.png";
 import challengeRitualUrl from "./images/dungeon/encounters/challenge-ritual-v1.png";
 import challengeTrapUrl from "./images/dungeon/encounters/challenge-trap-v1.png";
@@ -175,7 +175,7 @@ const staticCatalog: Readonly<Record<string, EncounterVisualDescriptor>> = Objec
   [ENCOUNTER_VISUAL_KEYS.encounters.enigma.prop, "prop", "CDIdle ImageGen challenge enigma v1", { x: 0.5, y: 0.94 }, 1, "◇", challengeEnigmaUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.ritual.prop, "prop", "CDIdle ImageGen challenge ritual v1", { x: 0.5, y: 0.94 }, 1, "✦", challengeRitualUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.obstacle.prop, "prop", "CDIdle ImageGen challenge obstacle v1", { x: 0.5, y: 0.94 }, 1, "▰", challengeObstacleUrl],
-  [ENCOUNTER_VISUAL_KEYS.encounters.negotiation.prop, "prop", "CDIdle ImageGen challenge negotiation v1", { x: 0.5, y: 0.94 }, 1, "§", challengeNegotiationUrl],
+  [ENCOUNTER_VISUAL_KEYS.encounters.negotiation.prop, "prop", "CDIdle FLUX.2 klein negotiation merchant v2", { x: 0.5, y: 0.94 }, 1, "§", challengeNegotiationUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.treasure.background, "background", "CDIdle ImageGen salle de trésor v1", { x: 0.5, y: 1 }, 1, "", treasureVaultBackgroundUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.treasure.prop, "prop", "CDIdle ImageGen coffre v3", { x: 0.5, y: 0.94 }, 1, "◇", treasureChestOpenUrl],
   [ENCOUNTER_VISUAL_KEYS.encounters.rest.background, "background", "CDIdle ImageGen salle de repos v1", { x: 0.5, y: 1 }, 1, "", restChamberBackgroundUrl],

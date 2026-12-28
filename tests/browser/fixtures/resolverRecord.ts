@@ -34,6 +34,8 @@ export interface ReviewFight {
   /** `last` is the fixed elite or boss room. */
   room?: number | "last";
   seed: number;
+  /** Gold of the town, which a failed negotiation can cost. */
+  gold?: number;
   heroes: readonly ReviewHero[];
 }
 
@@ -60,7 +62,7 @@ export function resolveReviewFight(id: string, fight: ReviewFight): CanonicalDun
     activeDungeonFloor: fight.floor,
     activeDungeonRoom: room,
     highestFloorReached: fight.floor,
-    resources: { ...makeResources({ gold: 0 }) },
+    resources: { ...makeResources({ gold: fight.gold ?? 0 }) },
     buildings: { maison_chef: 0 },
     heroes,
     storedItems: [],

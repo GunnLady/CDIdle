@@ -18,7 +18,7 @@ const encounterManifest = [
   { file: "challenge-enigma-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-ritual-v1.png", width: 768, height: 512, alpha: true },
   { file: "challenge-obstacle-v1.png", width: 768, height: 512, alpha: true },
-  { file: "challenge-negotiation-v1.png", width: 768, height: 512, alpha: true },
+  { file: "challenge-negotiation-v2.png", width: 1320, height: 352, alpha: true },
   { file: "treasure-chest-open-v3.png", width: 640, height: 585, alpha: true },
   { file: "rest-camp-v2.png", width: 768, height: 512, alpha: true },
   { file: "treasure-vault-background-v2.jpg", width: 1536, height: 658, alpha: false },
@@ -33,7 +33,7 @@ const encounterScenes = {
   ambush: ["rest-chamber-background-v1.jpg"],
   ritual: ["rest-chamber-background-v1.jpg", "challenge-ritual-v1.png"],
   obstacle: ["rest-chamber-background-v1.jpg", "challenge-obstacle-v1.png"],
-  negotiation: ["rest-chamber-background-v1.jpg", "challenge-negotiation-v1.png"],
+  negotiation: ["rest-chamber-background-v1.jpg", "challenge-negotiation-v2.png"],
 };
 
 const heroSheets = [];

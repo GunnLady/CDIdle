@@ -1,0 +1,29 @@
+/* CDI-133: what they say. A crisp piece of parchment above the one who speaks, one at a time. */
+.talk { position: absolute; z-index: 3; bottom: 0; left: 0; width: 100%; aspect-ratio: 3 / 2; pointer-events: none; }
+.bubble {
+  position: absolute; bottom: 113%; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem;
+  border: 2px solid #2a1a0e; border-radius: 0.55rem; background: #ead9b4; color: #2a1a0e; white-space: nowrap;
+  opacity: 0; animation: speak calc(var(--for) * 1ms * var(--timing-scale, 1)) calc(var(--from) * 1ms * var(--timing-scale, 1)) both;
+}
+.bubble[data-who="merchant"] { left: 42%; transform-origin: 1rem 130%; }
+.bubble[data-who="hero"] { right: 88%; transform-origin: calc(100% - 1rem) 130%; }
+.bubble::before, .bubble::after { content: ""; position: absolute; top: 100%; border: solid transparent; border-bottom-width: 0; }
+.bubble::before { left: 0.7rem; border-width: 0.6rem 0.45rem 0; border-top-color: #2a1a0e; }
+.bubble::after { left: calc(0.7rem + 2px); margin-top: -1px; border-width: calc(0.6rem - 3px) calc(0.45rem - 2px) 0; border-top-color: #ead9b4; }
+.bubble[data-who="hero"]::before { right: 0.7rem; left: auto; }
+.bubble[data-who="hero"]::after { right: calc(0.7rem + 2px); left: auto; }
+.bubble svg { overflow: visible; }
+.bubble :is(path, circle, ellipse) { fill: none; stroke: #2a1a0e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.emote { width: 2.35rem; height: 1.7rem; }
+.bubble .ink { fill: #2a1a0e; stroke: none; }
+.bubble .gold { fill: #e0a52a; stroke-width: 1.1; }
+.bubble .water { fill: #4c8fb0; stroke-width: 1.1; }
+.bubble .red { fill: #b3261e; stroke: none; }
+.bubble .anger { stroke: #b3261e; stroke-width: 2.1; }
+.bubble .green { stroke: #2f6b52; }
+.bubble .greenFill { fill: #2f6b52; stroke: none; }
+.bubble[data-emote="shocked"] .emote { animation: tremble calc(60ms * var(--timing-scale, 1)) linear infinite alternate; }
+@keyframes tremble { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+@keyframes speak { 0% { opacity: 0; transform: scale(.5); } 9% { opacity: 1; transform: scale(1.07); } 15%, 93% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+:global([data-animations="disabled"]) .talk { display: none; }
+@media (prefers-reduced-motion: reduce) { .talk { display: none; } }

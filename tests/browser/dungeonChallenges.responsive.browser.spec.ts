@@ -102,14 +102,15 @@ test("keeps every challenge keyboard-focusable and loads one background plus its
     });
 
     const scene = await openChallenge(page, kind, "victory");
-    // The wall of the obstacle is made of pieces of its image (CDI-132).
+    // The wall is made of pieces of its image (CDI-132), the merchant of the poses of his (CDI-133).
     const accessoryImage = scene.getByTestId("dungeon-non-combat-accessory").locator("img, image").first();
     if (kind !== "ambush") await expect(accessoryImage).toBeVisible();
     await scene.focus();
     await expect(scene).toBeFocused();
     expect(imageRequests.filter((url) => url.includes("rest-chamber-background-v1.jpg"))).toHaveLength(1);
-    expect(imageRequests.filter((url) => url.includes(`challenge-${kind}-v1.png`))).toHaveLength(kind === "ambush" ? 0 : 1);
-    expect(imageRequests.filter((url) => url.includes("/challenge-") && !url.includes(`challenge-${kind}-v1.png`))).toHaveLength(0);
+    const prop = `challenge-${kind}-v${kind === "negotiation" ? 2 : 1}.png`;
+    expect(imageRequests.filter((url) => url.includes(prop))).toHaveLength(kind === "ambush" ? 0 : 1);
+    expect(imageRequests.filter((url) => url.includes("/challenge-") && !url.includes(prop))).toHaveLength(0);
     await page.close();
   }
 });

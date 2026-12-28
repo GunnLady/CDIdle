@@ -1,7 +1,7 @@
 ---
 id: CDI-133
 title: Mettre en scène l’échange de négociation
-status: Later
+status: Done
 area: ui
 priority: P1
 size: M
@@ -53,9 +53,9 @@ negotiation ; héros sélectionné, objets/table existants, geste d’offre/dial
 
 ## Criteres d'acceptation
 
-- [ ] Offre, acceptation/refus et résultat se lisent sans uniquement faire apparaître la table.
-- [ ] Montants exacts, une ligne par information, pas de wipe fictif ni de clic nécessaire pour avancer.
-- [ ] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
+- [x] Offre, acceptation/refus et résultat se lisent sans uniquement faire apparaître la table.
+- [x] Montants exacts, une ligne par information, pas de wipe fictif ni de clic nécessaire pour avancer.
+- [x] Le scénario intégré est validé visuellement par l’utilisateur ; contrôles techniques ciblés, limites et éventuels tickets artistiques sont tracés.
 
 ## Tests
 
@@ -82,6 +82,17 @@ Présenter le scénario intégré et rejouable à l’utilisateur, au rythme ré
 
 - Ajouter des effets ou poses coûteux sans améliorer la lecture ; masquer une action absente par un fallback.
 - Un changement de taille/pivot ou de durée désynchronise l’action et son résultat.
+
+### Clôture du 28 décembre 2026
+
+- **Choix de la version** par l'utilisateur, après plusieurs séries de candidats revus en mouvement : un marchand
+  encapuchonné plutôt que la table, « let's use the manteau », avec des bulles en langue inventée et des emotes.
+  La scène au contrat flottant a été refusée.
+- Écart assumé au périmètre d'origine (« objets/table existants ») : demande directe de l'utilisateur. Le marchand reste
+  un décor, sans interaction ni choix. Image et prompts : `assets/design/dungeon-2d/negotiation-merchant-v2.prompt.md`.
+- Trois issues rejouables sur de vraies salles : accord, refus payant, refus sans or.
+- **Verdict utilisateur** : version finale approuvée le 28 décembre 2026.
+- Contrôles : 1 323 tests Vitest, 48 tests navigateur (épreuves et combat), typage, lint, build, budget JS et visuels.
 
 ## Handoff
 

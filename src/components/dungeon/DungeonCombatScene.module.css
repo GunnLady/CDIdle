@@ -99,8 +99,8 @@
 }
 
 /* The chosen hero walks up to the device (CDI-129, CDI-115). */
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
-.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"]) .actor[data-active="true"] .sprite { animation: none; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
+.scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor[data-active="true"] .sprite { animation: none; }
 
 /* The chosen hero leans in at each notch of the trap, then steps back if it springs (CDI-115). */
 .scene[data-trap-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: trap-lean calc(1240ms * var(--timing-scale, 1)) ease-in-out both; }
@@ -132,6 +132,14 @@
 /* The large shadow of the wall goes with it. */
 .scene[data-encounter-kind="obstacle"] .accessory::before { transition: opacity calc(240ms * var(--timing-scale, 1)); }
 .scene:is([data-obstacle-phase="solved"], [data-obstacle-phase="release"]) .accessory::before { opacity: 0.3; }
+/* The chosen hero answers the merchant: reaches out, catches what is tossed, or is taken by surprise (CDI-133). */
+.scene[data-negotiation-phase="attempt"] .actor[data-active="true"] .reactionLayer { animation: deal-reach calc(1260ms * var(--timing-scale, 1)) ease-in-out both; }
+.scene[data-negotiation-phase="solved"] .actor[data-active="true"] .reactionLayer { animation: deal-catch calc(480ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-negotiation-phase="strike"][data-negotiation-loss] .actor[data-active="true"] .reactionLayer { animation: deal-robbed calc(700ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="negotiation"] .accessory::before { display: none; }
+@keyframes deal-reach { 0%, 30% { translate: 0; rotate: 0deg; } 42% { translate: 9% 0; rotate: 4deg; } 56%, 74% { translate: -4% 0; rotate: -3deg; } 90%, 100% { translate: 7% 0; rotate: 3deg; } }
+@keyframes deal-catch { 0% { translate: 7% 0; rotate: 3deg; } 60%, 84% { translate: 3% 0; rotate: 1deg; } 90% { translate: -5% 0; rotate: -4deg; } 100% { translate: 0; rotate: 0deg; } }
+@keyframes deal-robbed { 0%, 16% { translate: 0; rotate: 0deg; } 26% { translate: -14% 0; rotate: -8deg; } 60% { translate: 8% 0; rotate: 5deg; } 100% { translate: 0; rotate: 0deg; } }
 @keyframes obstacle-blows {
   0%, 6% { translate: 0; rotate: 0deg; } 15% { translate: -7% 0; rotate: -4deg; } 22% { translate: 14% 0; rotate: 5deg; } 32% { translate: 0; rotate: 0deg; }
   42% { translate: -8% 0; rotate: -4deg; } 49% { translate: 16% 0; rotate: 6deg; } 59% { translate: 0; rotate: 0deg; }
@@ -1260,7 +1268,7 @@
 .scene[data-encounter-kind="enigma"] .accessory { width: clamp(8rem, 15cqi, 11rem); animation: challenge-enigma-arrival calc(720ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="ritual"] .accessory { width: clamp(11rem, 23cqi, 17rem); animation: challenge-ritual-arrival calc(760ms * var(--timing-scale, 1)) ease-out both; }
 .scene[data-encounter-kind="obstacle"] .accessory { width: clamp(11rem, 22cqi, 16rem); animation: challenge-obstacle-arrival calc(600ms * var(--timing-scale, 1)) ease-out both; }
-.scene[data-encounter-kind="negotiation"] .accessory { width: clamp(11rem, 21cqi, 15rem); animation: challenge-negotiation-arrival calc(700ms * var(--timing-scale, 1)) ease-out both; }
+.scene[data-encounter-kind="negotiation"] .accessory { width: clamp(11rem, 21cqi, 15rem); animation: none; }
 
 .scene[data-encounter-kind="trap"] .accessory::before,
 .scene[data-encounter-kind="enigma"] .accessory::before,
@@ -1632,12 +1640,6 @@
 @keyframes challenge-obstacle-arrival {
   0% { opacity: 0; transform: translateX(0.8rem) rotate(1.5deg); }
   64% { opacity: 1; transform: translateX(-0.12rem) rotate(-0.5deg); }
-  100% { opacity: 1; transform: none; }
-}
-
-@keyframes challenge-negotiation-arrival {
-  0% { opacity: 0; transform: translateY(0.55rem) rotate(1deg) scale(0.94); }
-  72% { opacity: 1; transform: translateY(-0.08rem) rotate(-0.25deg); }
   100% { opacity: 1; transform: none; }
 }
 

@@ -40,7 +40,7 @@ const expectedMotion = {
   ambush: "idle",
   ritual: "idle",
   obstacle: "idle",
-  negotiation: "focus",
+  negotiation: "idle",
 } as const satisfies Record<DungeonChallengeKind, string>;
 
 const nonFightSceneKinds = [
@@ -182,14 +182,45 @@ describe("dungeon challenge scene", () => {
     expect(getEncounterPlaybackIntervals(timeline).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
   });
 
-  it("leaves the pace and the device of the other challenges unchanged", () => {
-    const negotiation = challengeRecord("negotiation", "defeat");
-    expect(project(negotiation, 3)?.enigmaPhase).toBeUndefined();
-    expect(project(negotiation, 3)?.trapPhase).toBeUndefined();
-    expect(project(negotiation, 3)?.ambushPhase).toBeUndefined();
-    expect(project(negotiation, 3)?.ritualPhase).toBeUndefined();
-    expect(project(negotiation, 3)?.obstaclePhase).toBeUndefined();
-    expect(new Set(getEncounterPlaybackIntervals(createEncounterSceneTimeline(negotiation, names)))).toEqual(new Set([800]));
+  it("moves only the device of its own room", () => {
+    for (const kind of DUNGEON_CHALLENGE_KINDS) {
+      const view = project(challengeRecord(kind, "defeat"), 3)!;
+      const phases = Object.keys(view).filter((key) => key.endsWith("Phase") && view[key as keyof typeof view]);
+      expect(phases).toEqual([`${kind}Phase`]);
+    }
+  });
+
+  it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the negotiation step by step (%s)", (outcome, answer, end) => {
+    const record = challengeRecord("negotiation", outcome);
+    const views = [1, 2, 3, 4, 5].map((count) => project(record, count));
+    expect(views.map((view) => view?.negotiationPhase)).toEqual([undefined, undefined, "attempt", answer, end]);
+    expect(views.every((view) => view?.actors.length === 4 && view.actors.every((actor) => actor.team === "heroes" && actor.visualPose === "neutral" && actor.reaction !== "impact"))).toBe(true);
+    expect(views.map((view) => view?.negotiationLoss)).toEqual([undefined, undefined, false, false, outcome === "defeat"]);
+    expect(project(record)).toMatchObject({ negotiationPhase: end, negotiationSettled: true });
+    expect(getEncounterPlaybackIntervals(createEncounterSceneTimeline(record, names)).slice(2, 6)).toEqual([1200, 2600, 1000, 2000]);
+  });
+
+  it("lets the merchant give a purse, take one, or leave with nothing", async () => {
+    const poses = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>("[data-pose]")].map((pose) => pose.dataset.pose);
+    const purse = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-negotiation-purse]")?.dataset.negotiationPurse;
+    const deal = challengeRecord("negotiation", "victory"), refusal = challengeRecord("negotiation", "defeat");
+    const { container, rerender, unmount } = render(<DungeonCombatScene view={project(deal, 3)!} />);
+    await waitFor(() => expect(poses(container)).toEqual(["offer", "coat"]));
+    // What they say is only a decoration: the result stays in the summary.
+    expect(screen.getByTestId("dungeon-negotiation-talk")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("dungeon-negotiation-talk").textContent).toBe("");
+    rerender(<DungeonCombatScene view={project(deal, 4)!} />);
+    expect([poses(container), purse(container)]).toEqual([["coat", "purse", "offer"], "given"]);
+    rerender(<DungeonCombatScene view={project(refusal, 5)!} />);
+    expect([poses(container), purse(container)]).toEqual([["offer", "fist", "leave"], "taken"]);
+    const poor = { ...refusal, transcript: refusal.transcript.map((event) => event.type === "challenge.negotiation.consequence" ? { ...event, goldLost: 0 } : event) };
+    rerender(<DungeonCombatScene view={project(poor, 5)!} />);
+    expect([poses(container), purse(container)]).toEqual([["fist", "leave"], undefined]);
+    expect(project(poor)?.nonCombatDetails).toEqual(["Épreuve échouée · progression maintenue"]);
+    rerender(<DungeonCombatScene view={project(refusal)!} />);
+    expect(purse(container)).toBeUndefined();
+    expect(screen.queryByTestId("dungeon-negotiation-talk")).toBeNull();
+    unmount();
   });
 
   it.each([["victory", "solved", "release"], ["defeat", "failed", "strike"]] as const)("plays the ambush step by step (%s)", (outcome, answer, end) => {

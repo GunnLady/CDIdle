@@ -636,7 +636,7 @@ describe("encounter visual catalog", () => {
         ? "treasure-chest-open-v3"
         : kind === "rest"
           ? "rest-camp-v2"
-          : `challenge-${kind}-v1`);
+          : `challenge-${kind}-v${kind === "negotiation" ? 2 : 1}`);
       expect(background.status).toBe("ready");
       expect(background.url).toContain(kind === "treasure"
         ? "treasure-vault-background-v2"

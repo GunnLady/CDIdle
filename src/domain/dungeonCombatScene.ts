@@ -215,6 +215,11 @@ export interface DungeonCombatSceneView {
   /** CDI-132: what the obstacle is doing; settled once the room is finished. */
   obstaclePhase?: "attempt" | "solved" | "failed" | "release" | "strike";
   obstacleSettled?: boolean;
+  /** CDI-133: where the deal stands; settled once the room is finished. */
+  negotiationPhase?: "attempt" | "solved" | "failed" | "release" | "strike";
+  negotiationSettled?: boolean;
+  /** Gold really leaves with a refused deal; an empty purse loses nothing. */
+  negotiationLoss?: boolean;
   /** The room is finished: the trap keeps its state without replaying its effects. */
   trapSettled?: boolean;
   nonCombatDetails?: string[];

@@ -1,0 +1,36 @@
+/* CDI-133: a merchant and the hero, face to face. Times follow the scene speed; lengths are pixels of the stage. */
+.stage { position: absolute; z-index: 1; bottom: 0; left: 0; width: 100%; aspect-ratio: 3 / 2; overflow: visible; }
+.stage g { transform-box: view-box; }
+/* A pose replaces the one before it at once, like the frames of a sprite. */
+.pose { opacity: 0; animation: pose-on 1ms linear calc(var(--from) * 1ms * var(--timing-scale, 1)) forwards, pose-off 1ms linear calc(var(--to) * 1ms * var(--timing-scale, 1)) forwards; }
+@keyframes pose-on { to { opacity: 1; } } @keyframes pose-off { from { opacity: 1; } to { opacity: 0; } }
+.merchant { transform-origin: 420px 448px; }
+
+/* He comes out of the dark, one heavy step after the other. */
+.stage:not([data-phase]) .merchant { animation: come calc(760ms * var(--timing-scale, 1)) ease-out both; }
+@keyframes come { 0% { opacity: 0; transform: translate(230px, -10px) rotate(2deg); } 25% { opacity: 1; transform: translate(150px, 0) rotate(-1deg); } 50% { transform: translate(84px, -9px) rotate(2deg); } 75% { transform: translate(28px, 0) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+
+/* The coat is thrown open, he leans in. */
+.stage[data-phase="attempt"] .merchant { animation: display calc(1260ms * var(--timing-scale, 1)) ease-in-out both; }
+@keyframes display { 0% { transform: none; } 13% { transform: translateX(16px) rotate(4deg); } 24%, 60% { transform: translateX(-16px) rotate(-3deg); } 72% { transform: translateX(-24px) rotate(-5deg); } 84%, 100% { transform: translateX(-16px) rotate(-3deg); } }
+/* Deal: it is tossed to the hero, then he bows. */
+.stage[data-phase="solved"] .merchant { animation: toss calc(440ms * var(--timing-scale, 1)) ease-in-out both; }
+@keyframes toss { 0% { transform: translateX(-20px) rotate(-3deg); } 22% { transform: translateX(-4px) rotate(3deg); } 40% { transform: translateX(-30px) rotate(-6deg); } 100% { transform: none; } }
+.given { opacity: 0; animation: given calc(300ms * var(--timing-scale, 1)) calc(230ms * var(--timing-scale, 1)) forwards; }
+@keyframes given { 0% { opacity: 1; transform: translate(240px, 180px); animation-timing-function: ease-out; } 50% { transform: translate(110px, 20px) rotate(-90deg); animation-timing-function: ease-in; } 96% { opacity: 1; transform: translate(-30px, 210px) rotate(-180deg); } 100% { opacity: 0; transform: translate(-30px, 210px) rotate(-180deg); } }
+.stage[data-phase="release"]:not([data-settled]) .merchant { animation: bow calc(700ms * var(--timing-scale, 1)) ease-in-out both; }
+@keyframes bow { 0%, 20% { transform: none; } 45%, 62% { transform: translateX(-6px) rotate(-10deg); } 100% { transform: none; } }
+
+/* Refusal: he draws himself up, helps himself if there is gold, and goes back into the dark. */
+.stage[data-phase="failed"] .merchant { animation: refuse calc(440ms * var(--timing-scale, 1)) ease-in-out both; }
+@keyframes refuse { 0% { transform: translateX(-20px) rotate(-3deg); } 30% { transform: translateX(26px) rotate(6deg); } 48% { transform: translateX(16px) rotate(3deg); } 64% { transform: translateX(26px) rotate(5deg); } 100% { transform: translateX(20px) rotate(3deg); } }
+.stage[data-phase="strike"] .merchant { opacity: 0; animation: go calc(420ms * var(--timing-scale, 1)) ease-in calc(160ms * var(--timing-scale, 1)) backwards; }
+@keyframes go { 0% { opacity: 1; transform: translateX(20px); } 28% { transform: translate(80px, -9px) rotate(2deg); } 52% { opacity: 1; transform: translate(140px, 0) rotate(-1deg); } 76% { transform: translate(210px, -9px) rotate(2deg); } 100% { opacity: 0; transform: translate(280px, -4px); } }
+.stage[data-phase="strike"][data-loss] .merchant { animation: snatch-and-go calc(900ms * var(--timing-scale, 1)) both; }
+@keyframes snatch-and-go { 0% { opacity: 1; transform: translateX(20px) rotate(3deg); animation-timing-function: ease-in; } 14%, 20% { transform: translateX(-130px) rotate(-9deg); animation-timing-function: ease-out; } 38%, 52% { transform: translateX(20px) rotate(3deg); } 65% { transform: translate(80px, -9px) rotate(2deg); } 78% { opacity: 1; transform: translate(150px, 0) rotate(-1deg); } 90% { transform: translate(215px, -9px) rotate(2deg); } 100% { opacity: 0; transform: translate(280px, -4px); } }
+.taken { opacity: 0; animation: taken calc(320ms * var(--timing-scale, 1)) calc(120ms * var(--timing-scale, 1)) both; }
+@keyframes taken { 0% { opacity: 0; transform: translate(30px, 250px); } 8%, 20% { opacity: 1; transform: translate(80px, 190px) rotate(8deg); animation-timing-function: ease-out; } 68% { opacity: 1; transform: translate(262px, 140px) rotate(-10deg); } 96% { opacity: 1; transform: translate(290px, 170px); } 100% { opacity: 0; transform: translate(300px, 190px); } }
+
+:global([data-animations="disabled"]) .stage * { animation: none !important; }
+:global([data-animations="disabled"]) .pose[data-last] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; } .pose[data-last] { opacity: 1; } }

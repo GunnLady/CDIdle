@@ -143,12 +143,34 @@ leurs poids sont consignés dans
   héros d'en face).
 - Revue sur de vrais obstacles : `status-effects=obstacle`, avec `pack=solved` ou `pack=failed`.
 
+## La négociation — CDI-133
+
+| Étape du résolveur | Durée | À l'écran |
+|---|---|---|
+| `encounter.started`, `challenge.hero_selected` | — | un marchand encapuchonné sort de l'ombre, face au héros choisi |
+| `challenge.attempted` | 2 600 ms | il ouvre son manteau plein de babioles ; le héros se penche ; trois bulles se répondent |
+| `challenge.succeeded` | 1 000 ms | il sort une bourse et la lance au héros |
+| `challenge.negotiation.resolved` | 2 000 ms | il s'incline |
+| `challenge.failed` | 1 000 ms | il referme son manteau, furieux |
+| `challenge.negotiation.consequence` | 2 000 ms | il arrache une bourse au héros et disparaît dans l'ombre ; sans or perdu, il part les mains vides |
+
+- **Demandé par l'utilisateur** : un marchand louche plutôt qu'un objet, puis des bulles sans aucun mot, avec une langue
+  inventée et des emotes. `NegotiationTalk.tsx` les dessine ; elles sont décoratives (`aria-hidden`) et le résultat reste
+  dans le résumé.
+- Personnage de décor seulement : ni choix, ni dialogue interactif, ni acteur de la scène. Les montants viennent du
+  résolveur ; `negotiationLoss` n'est vrai que si de l'or a été perdu.
+- `NegotiationMerchant.tsx` change de pose comme les images d'un sprite. Les cinq poses tiennent dans une seule image
+  ([prompts](../../assets/design/dungeon-2d/negotiation-merchant-v2.prompt.md)).
+- **Refusés par l'utilisateur** : la table avec un contrat flottant scellé ou déchiré. Non retenus : pièces poussées,
+  balance, bourse tendue et reprise, pile ou face.
+- Revue sur de vraies salles : `status-effects=negotiation`, avec `pack=solved`, `pack=failed` ou `pack=poor`.
+
 ## Budgets et validation
 
 `check-dungeon-visuals` contrôle l'inventaire exact, les dimensions, un fond
 réellement transparent, les coins alpha et le plafond de 2 MiB par scène. Les
-scènes mesurées vont de 284 551 octets (`ambush`, décor seul) à 902 858 octets
-(`obstacle`), décor compris.
+scènes mesurées vont de 284 551 octets (`ambush`, décor seul) à 905 085 octets
+(`negotiation`), décor compris.
 
 Les tests du modèle couvrent les six types, le héros choisi, les pertes de PV,
 la perte/récupération de PM, l'or et l'absence de faux wipe. Le harness
