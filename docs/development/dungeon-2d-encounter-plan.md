@@ -537,7 +537,7 @@ pas leur contenu actuel.
 | [CDI-101](../../workboard/data/Done/CDI-101/ticket.md) | Construire la scène de combat simple CDIdle | Done | M / medium | CDI-099, CDI-107 |
 | [CDI-102](../../workboard/data/Done/CDI-102/ticket.md) | Mettre en scène trésors, repos et réanimations | Done | M / medium | CDI-103, CDI-106 |
 | [CDI-103](../../workboard/data/Done/CDI-103/ticket.md) | Intégrer le premier combat et sécuriser son cycle de lecture | Done | L / high | CDI-101 |
-| [CDI-104](../../workboard/data/Doing/CDI-104/ticket.md) | Consolider la recette et préparer la livraison des rencontres 2D | Doing | M / high | CDI-116 |
+| [CDI-104](../../workboard/data/Done/CDI-104/ticket.md) | Consolider la recette et préparer la livraison des rencontres 2D | Done | M / high | CDI-116 |
 | [CDI-105](../../workboard/data/Done/CDI-105/ticket.md) | Corriger la cible journalisée par une compétence létale | Done | S / high | Aucune |
 | [CDI-106](../../workboard/data/Done/CDI-106/ticket.md) | Compléter les traces et projections de ressources et de cibles | Done | M / high | CDI-098, CDI-100 |
 | [CDI-107](../../workboard/data/Done/CDI-107/ticket.md) | Construire le lecteur temporel annulable à cadence constante | Done | M / high | CDI-100 |

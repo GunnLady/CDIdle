@@ -1,7 +1,7 @@
 ---
 id: CDI-104
 title: Consolider la recette et préparer la livraison des rencontres 2D
-status: Doing
+status: Done
 area: quality
 priority: P1
 size: M
@@ -136,3 +136,14 @@ Indiquer fichiers, commandes réellement exécutées, résultats et limites. Ne 
   chiffre affiché après la marque du coup, soins et niveau au-dessus de la tête.
 - Vus jusqu'au bout : seconde forme du Roi, montées de niveau et défaite (règles réelles, dans le harness). Butin vu aussi en jeu réel.
 - Laissés de côté : cafards sombres (choix de l'utilisateur) ; effets par arme et hauteur des coups, confiés à CDI-162.
+- Salles spéciales : le résultat reste centré et les gains s'affichent ensemble dessous (signalé par l'utilisateur).
+
+## Clôture du 28 décembre 2026
+
+Clos à la demande de l'utilisateur, qui juge les scènes bonnes en jeu jusqu'ici. Limites connues :
+
+- L'utilisateur n'a pas encore vu les boss en jeu ; ils ont été rejoués par l'agent dans le harness seulement.
+- Pas de verdict utilisateur séparé à 1024/1280/1440 px ni au zoom 200 % : ces largeurs sont couvertes par les tests.
+- La matrice V01–V18 n'a pas été réunie dans un document unique ; les preuves restent dans les tickets d'origine.
+- La reprise manquée une fois après une absence de 32 s n'a pas été reproduite ; à rouvrir si elle revient.
+- Les critères ci-dessus restent donc non cochés : la clôture est un choix de l'utilisateur, pas une preuve complète.
