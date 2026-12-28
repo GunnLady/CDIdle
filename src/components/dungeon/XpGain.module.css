@@ -1,0 +1,28 @@
+/* CDI-104: the experience of the whole team, once. Times follow the scene speed. */
+.label {
+  position: absolute;
+  z-index: 41;
+  /* Above the head, also where heroes at ease are drawn larger. */
+  top: calc(var(--actor-visual-height) * (1 - var(--room-scale, 1)) - 1.2rem);
+  left: 50%;
+  width: max-content;
+  color: #ffb84d;
+  font-family: "Grenze", serif;
+  font-size: clamp(1.3rem, 2.6cqi, 1.6rem);
+  font-weight: 800;
+  line-height: 1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #171116;
+  text-shadow: 0 2px 0 #171116, 0 3px 3px rgb(0 0 0 / 65%);
+  transform: translateX(-50%);
+  animation: xp-label calc(760ms * var(--timing-scale, 1)) ease-out both;
+}
+@keyframes xp-label {
+  0% { opacity: 0; transform: translate(-50%, 1rem); }
+  18%, 82% { opacity: 1; transform: translateX(-50%); }
+  100% { opacity: 0; transform: translate(-50%, -0.4rem); }
+}
+:global([data-animations="disabled"]) .label { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .label { animation: none; }
+}

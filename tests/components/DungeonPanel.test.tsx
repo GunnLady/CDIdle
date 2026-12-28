@@ -68,8 +68,8 @@ describe("DungeonPanel authoritative structure", () => {
     expect(screen.getByRole("button", { name: "Exploration auto" })).toHaveAttribute("data-state", "disabled");
     const retreatButton = screen.getByRole("button", { name: "Repli au campement" });
     expect(retreatButton).toHaveAttribute("data-state", "ready");
-    expect(retreatButton.parentElement).toHaveClass("grid-cols-1", "sm:grid-cols-3");
-    expect(screen.getByRole("button", { name: "Réinitialiser l’étage" })).toHaveClass("w-full", "whitespace-nowrap");
+    expect(retreatButton.parentElement).toHaveClass("flex", "flex-wrap");
+    expect(screen.getByRole("button", { name: "Réinitialiser l’étage" })).toHaveClass("whitespace-nowrap");
   });
 
   it("lets the player fold and unfold the dungeon history", () => {
@@ -230,7 +230,7 @@ describe("DungeonPanel authoritative structure", () => {
   it("shows the canonical active encounter while its resolution is pending", () => {
     render(<DungeonPanel {...props} activeEncounter={{ encounterId: "encounter-active", kind: "pending", status: "active", floor: 2, room: 8, commandId: "command-active" }} />);
     expect(screen.getByLabelText("Rencontre autoritaire active")).toHaveTextContent("Rencontre autoritaire prête");
-    expect(screen.getByLabelText("Rencontre autoritaire active")).toHaveTextContent("Étage 2 · Salle 8");
+    expect(screen.getByTestId("dungeon-current-encounter")).toHaveTextContent("Étage 2 · Salle 8");
   });
 
   it("shows weapon-resolved attack power, DPS and mana in the party", () => {

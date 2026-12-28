@@ -1,4 +1,6 @@
 import { UNDERCITY_ZONES, type UndercityZoneId } from "../../shared/domain/undercity";
+import { FORGE_MATERIALS } from "../../shared/domain/game-calculations";
+import { getItemById } from "../../shared/domain/items/items";
 import { getSkillById } from "../../shared/data/skills";
 import { modifiersSummary } from "./heroSkillPresentation";
 import {
@@ -19,6 +21,7 @@ import type {
   EncounterSceneEffectPolarity,
   EncounterSceneImpact,
   EncounterSceneResult,
+  EncounterSceneReward,
   EncounterSceneState,
   EncounterSceneStep,
   EncounterSceneTeam,
@@ -42,6 +45,8 @@ export const DUNGEON_COMBAT_EFFECT_DURATION_MS = 1_300;
 export function getDungeonCombatEffectDurationMs(kind: DungeonCombatEffectKind): number {
   return kind === "skill" ? DUNGEON_COMBAT_EFFECT_DURATION_MS : kind === "critical" ? 500 : 400;
 }
+/** The number follows its blow, once the mark can be seen (CDI-104). */
+export const DUNGEON_COMBAT_CONTACT_NUMBER_DELAY_MS = 35;
 export const DUNGEON_COMBAT_ACTION_EFFECT_DURATION_MS = 720;
 export const DUNGEON_COMBAT_ACTION_IMPACT_DELAY_MS = 430;
 /** Status cast by category (CDI-125): every recorded target reacts at once, after the cast gesture starts. */
@@ -170,6 +175,8 @@ export interface DungeonCombatSceneActorView {
   standInVisualKey?: string;
   /** Level just reached, celebrated on this hero (CDI-161). */
   levelReached?: number;
+  /** Experience just won, shown for the whole team at once (CDI-104). */
+  xpGained?: number;
   /** The enemy attacks during its round of assault. */
   empowered?: boolean;
   /** Intention of the round, for the accessible summary. */
@@ -223,6 +230,8 @@ export interface DungeonCombatSceneView {
   /** The room is finished: the trap keeps its state without replaying its effects. */
   trapSettled?: boolean;
   nonCombatDetails?: string[];
+  /** Gold and loot won by the fight, under its result (CDI-104). */
+  resultRewards?: string[];
   /** The chest of this room gives gold: coins lie in it from the start (CDI-134). */
   treasureGold?: boolean;
 }
@@ -420,6 +429,32 @@ function statusMarkers(
     });
 }
 
+function resultRewardsFor(scene: EncounterSceneState): Pick<DungeonCombatSceneView, "resultRewards"> {
+  if (scene.result !== "victory") return {};
+  // One line per reward: the same gold or material can come from several sources, one per hero for the first victory.
+  const lines = new Map<string, EncounterSceneReward>();
+  for (const reward of scene.rewards) {
+    if (reward.kind === "empty" || reward.kind === "gold-loss") continue;
+    const key = `${reward.kind}:${rewardName(reward)}`;
+    lines.set(key, { ...reward, amount: (lines.get(key)?.amount ?? 0) + reward.amount });
+  }
+  return lines.size ? { resultRewards: [...lines.values()].map(rewardText) } : {};
+}
+
+/** Some rewards are recorded without their name. */
+function rewardName(reward: EncounterSceneReward): string {
+  return reward.name
+    ?? (reward.kind === "material" ? FORGE_MATERIALS.find(({ id }) => id === reward.contentId)?.name : getItemById(reward.contentId ?? "")?.name)
+    ?? reward.contentId ?? reward.kind;
+}
+
+/** "+17 or", "Débris métalliques ×2", "Plan · Dague". */
+export function rewardText(reward: EncounterSceneReward): string {
+  if (reward.kind === "gold") return `+${reward.amount} or`;
+  const name = rewardName(reward);
+  return reward.kind === "blueprint" ? `Plan · ${name}` : `${name} ×${reward.amount}`;
+}
+
 function actorState(actor: EncounterSceneActor): DungeonCombatSceneActorView["state"] {
   if (actor.knockedOut === true || actor.currentHp === 0) return "ko";
   if (
@@ -456,6 +491,8 @@ function impactReaction(
 type EffectDetail = readonly [idSuffix: string, kind: DungeonCombatEffectKind, label: string];
 
 function effectDetails(step: EncounterSceneStep, impact: EncounterSceneImpact): EffectDetail[] {
+  // The log only states the health of this actor, as when a fight starts: nobody was hit (CDI-104).
+  if (impact.kind === "state") return [];
   if (impact.kind === "resource" && impact.mana) {
     const delta = impact.mana.after - impact.mana.before;
     if (delta === 0) return [];
@@ -631,6 +668,7 @@ export function createDungeonCombatSceneView(
     (found, { actor }) => found ?? (actor.team === "enemies" ? getUndercityEnvironment(actor.contentKey) : null),
     null,
   );
+  const experience = new Map(step?.xpGains?.map(({ actorId, xp }) => [actorId, xp]));
   const actors = selections.flatMap(({ actor, index }): DungeonCombatSceneActorView[] => {
     const standardSlot = getDungeonSceneSlot(actor.team, index, "standard");
     const zoomedSlot = getDungeonSceneSlot(actor.team, index, "zoomed");
@@ -703,6 +741,7 @@ export function createDungeonCombatSceneView(
       ...(visualPose === "neutral" ? { standInVisualKey: actorVisualKey(actor, "combat_idle") ?? undefined } : {}),
       ...(actor.contentKey === "rat-king:c" && !actor.visualVariant ? { nextVisualKey: "undercity:rat-king:c:monstrous" } : {}),
       ...(step?.levelReached && step.sourceActorId === actor.id ? { levelReached: step.levelReached } : {}),
+      ...(experience.has(actor.id) ? { xpGained: experience.get(actor.id) } : {}),
       ...(active && empowered ? { empowered } : {}),
       spellCast: spell === "shot-crippling"
         ? crippled ? { effect: spell, from: 0.5, to: 0.5 } : undefined
@@ -772,6 +811,7 @@ export function createDungeonCombatSceneView(
     actors,
     effects,
     result: scene.result,
+    ...resultRewardsFor(scene),
     ...groupShieldFor(scene),
   };
 }

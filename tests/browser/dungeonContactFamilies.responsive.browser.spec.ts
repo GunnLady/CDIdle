@@ -460,8 +460,9 @@ test(`plays received contact hits at ×${speed}`, async ({ page }) => {
   }
   expect(sequence.after.visibility).toBe("hidden");
   const doubleLabels = page.getByTestId("dungeon-combat-effect").filter({ hasText: /^(CRIT)?−[46]$/ });
+  // Each number follows its own blow by 35 ms (CDI-104).
   expect(await doubleLabels.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).animationDelay)))
-    .toEqual(expect.arrayContaining([`${0.11 * scale}s`, `${0.19 * scale}s`]));
+    .toEqual(expect.arrayContaining([`${0.145 * scale}s`, `${0.225 * scale}s`]));
   await page.clock.runFor(120 * scale);
   await expect(targetHealth).toHaveAttribute("aria-valuenow", "30");
   await expect(page.locator('[data-kind="skill"]').filter({ hasText: "Double entaille" })).toContainText("Double entaille");

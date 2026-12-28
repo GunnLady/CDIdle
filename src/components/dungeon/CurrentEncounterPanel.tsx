@@ -55,12 +55,12 @@ export default function CurrentEncounterPanel(props: {
   const exploreAction = <Button type="button" variant="primary" block busy={props.isExploring} disabled={disabled && !props.isExploring} onClick={props.onExplore} className="min-h-12 uppercase tracking-widest">{props.isExploring ? "Exploration en cours…" : "Explorer la salle"}</Button>;
   const visualScene = props.view?.visualScene ?? null;
 
-  return <Panel title="Rencontre actuelle" subtitle={props.view?.location ?? "Aucune rencontre engagée"} testId="dungeon-current-encounter" variant="strong" className="flex h-[675px] min-h-[675px] max-h-[675px] w-full flex-col overflow-hidden" contentClassName="flex min-h-0 flex-1 flex-col">
+  return <Panel title="Rencontre actuelle" subtitle={props.view?.location ?? "Aucune rencontre engagée"} testId="dungeon-current-encounter" variant="strong" className="flex h-[clamp(640px,calc(100dvh-8rem),675px)] has-[details[open]]:h-[860px] w-full flex-col overflow-hidden" contentClassName="flex min-h-0 flex-1 flex-col">
     <div className="flex min-h-0 flex-1 flex-col">
       {!props.view ? <EmptySlot className="flex-1 flex-col gap-3 py-8"><Compass className="h-8 w-8" /><p className="text-xs">L’escouade attend votre ordre.</p></EmptySlot> : <>
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-[#49311f] bg-[#110b06] p-3" aria-label={props.view.state === "pending" ? "Rencontre autoritaire active" : undefined}>
-          <div><h4 className="font-serif text-sm font-bold text-[#e7d7bc]">{props.view.title}</h4><p className="mt-1 text-[10px] text-[#8f7a67]">{props.view.location}</p></div>
-          <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-[#49311f] bg-[#110b06] px-3 py-2" aria-label={props.view.state === "pending" ? "Rencontre autoritaire active" : undefined}>
+          <div><h4 className="font-serif text-sm font-bold text-[#e7d7bc]">{props.view.title}</h4></div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <span className={`text-[9px] font-bold uppercase ${stateClass[props.view.state]}`}>{props.view.statusLabel}</span>
             {props.onChangePlaybackSpeed && <div role="group" aria-label="Vitesse de lecture" className="flex gap-1">
               {([1, 2] as const).map((speed) => <button

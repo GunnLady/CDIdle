@@ -1,7 +1,7 @@
 ---
 id: CDI-104
 title: Consolider la recette et préparer la livraison des rencontres 2D
-status: Later
+status: Doing
 area: quality
 priority: P1
 size: M
@@ -119,3 +119,20 @@ Indiquer fichiers, commandes réellement exécutées, résultats et limites. Ne 
 
 - [ ] Jouer une vraie session connectée : fluidité, et même nombre de commandes envoyées avec ou sans animations.
 - [ ] Masquer réellement l'onglet pendant un combat : la scène ne travaille plus, puis reprend correctement.
+
+### Avancement du 28 décembre 2026
+
+- Serveur local : intégration/concurrence, 193 tests de base et parcours navigateur réel réussis. Session connectée avec un
+  compte temporaire : environ 140 images/s, animations actives ou non ; les commandes ne dépendent pas de ce réglage.
+- Onglet masqué : aucun travail de scène, aucune commande ; reprise après 5 à 7 s (absences de 3, 10 et 32 s).
+- **À surveiller** : une fois, aucune reprise en 29 s après une absence de 32 s en plein combat ; non reproduit, cause inconnue.
+- Cadre, à la demande de l'utilisateur : combat au-dessus de la Progression, panneau de 640 à 675 px selon la fenêtre, réglages
+  sur une ligne, journal détaillé de nouveau visible et lisible une fois ouvert, classe des héros non coupée. Tout tient dès 768 px de haut ; en dessous, un
+  court défilement reste nécessaire.
+- Panneaux du donjon jugés trop grands (« zoomed in ») par l'utilisateur : Progression, groupe et fiche resserrés, combat inchangé.
+- Audit des scènes à la demande de l'utilisateur, corrigé : butin affiché sous la victoire (une ligne par ressource, vrais noms),
+  mana dépensé toujours dans le cadre, un seul nom de compétence à la fois, nom de l'épreuve au lieu de sa longue annonce,
+  noms entiers et PV lisibles dans la jauge, plaques des morts effacées, héros à la même taille après le combat que dans les salles,
+  chiffre affiché après la marque du coup, soins et niveau au-dessus de la tête.
+- Vus jusqu'au bout : seconde forme du Roi, montées de niveau et défaite (règles réelles, dans le harness). Butin vu aussi en jeu réel.
+- Laissés de côté : cafards sombres (choix de l'utilisateur) ; effets par arme et hauteur des coups, confiés à CDI-162.

@@ -8,6 +8,7 @@ import {
   DUNGEON_COMBAT_CONTACT_TIMELINE,
   DUNGEON_COMBAT_EFFECT_DURATION_MS,
   DUNGEON_COMBAT_EFFECT_LIMIT,
+  DUNGEON_COMBAT_CONTACT_NUMBER_DELAY_MS,
   DUNGEON_COMBAT_EFFECT_STAGGER_MS,
   DUNGEON_COMBAT_STATUS_MARKER_LIMIT,
   getDungeonCombatEffectDurationMs,
@@ -35,6 +36,7 @@ import { RITUAL_PARTS, RitualAltar } from "./RitualAltar";
 import { NegotiationMerchant } from "./NegotiationMerchant";
 import { ObstacleBacklash, ObstacleWall } from "./ObstacleWall";
 import { LevelUp } from "./LevelUp";
+import { XpGain } from "./XpGain";
 import styles from "./DungeonCombatScene.module.css";
 
 type SceneStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -286,6 +288,7 @@ function CombatActor(props: {
       data-actor-id={actor.id}
       data-state={displayedState}
       data-level-up={actor.levelReached ? "" : undefined}
+      data-xp-gain={actor.xpGained ? "" : undefined}
       data-status-cast={actor.statusCast?.category}
       data-spell-cast={actor.spellCast?.effect}
       data-spell-attack={actor.spellCast?.effect === "smite" || isElementalEffect(actor.spellCast?.effect) ? "" : undefined}
@@ -324,6 +327,7 @@ function CombatActor(props: {
           </div>
         </div>
       </div>
+      {actor.xpGained && <XpGain key={`${props.actionKey}:xp`} xp={actor.xpGained} />}
       {actor.levelReached && <LevelUp key={`${props.actionKey}:level`} level={actor.levelReached} />}
       {actor.statusCast && (
         <StatusCastSparks key={`${actor.id}:${props.actionKey}:cast`} cast={actor.statusCast}
@@ -656,6 +660,12 @@ function StatusMarkers({ actorName, markers, timingScale }: {
   );
 }
 
+/** Room taken by a mana number and its short fall, in pixels. */
+const MANA_NUMBER_HEIGHT = 22;
+
+/** From the gauges to the middle of the number, when it stands beside them. */
+const MANA_NUMBER_SIDE = 28;
+
 /** Keep resource changes above sprites, anchored below their owner's gauges. */
 function ManaEffects({ actorName, effects }: {
   actorName: string;
@@ -673,8 +683,10 @@ function ManaEffects({ actorName, effects }: {
     const update = () => {
       const bounds = gauges.getBoundingClientRect();
       const stage = host.getBoundingClientRect();
-      setPlacement({ host, x: bounds.left + bounds.width / 2 - stage.left - host.clientLeft,
-        y: bounds.bottom - stage.top - host.clientTop });
+      // Below the gauges, or beside them for the lowest actor: never outside the stage (CDI-104).
+      const below = bounds.bottom + MANA_NUMBER_HEIGHT <= stage.bottom;
+      setPlacement({ host, x: (below ? bounds.left + bounds.width / 2 : bounds.right + MANA_NUMBER_SIDE) - stage.left - host.clientLeft,
+        y: (below ? bounds.bottom : bounds.bottom - MANA_NUMBER_HEIGHT) - stage.top - host.clientTop });
     };
     update();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
@@ -759,13 +771,14 @@ export default function DungeonCombatScene({
   const background = useEncounterVisualAsset(backgroundKey);
   const resultLabel = view.result === "victory" ? "Victoire" : view.result === "defeat" ? "Défaite" : null;
   const kind = view.nonCombat;
-  const labelEffects = useDungeonCombatEffectStream({
+  const timedEffects = useDungeonCombatEffectStream({
     scopeKey: view.encounterId,
     actionKey: view.actionKey,
     effects: view.effects.map((effect) => ({
       ...effect,
       timingScale,
-      delayMs: (effect.delayMs + effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS) * timingScale,
+      delayMs: (effect.delayMs + (effect.contact ? DUNGEON_COMBAT_CONTACT_NUMBER_DELAY_MS : 0)
+        + effect.offset * DUNGEON_COMBAT_EFFECT_STAGGER_MS) * timingScale,
     })),
     animationsEnabled,
     durationMs: DUNGEON_COMBAT_EFFECT_DURATION_MS * timingScale,
@@ -773,6 +786,9 @@ export default function DungeonCombatScene({
     limit: DUNGEON_COMBAT_EFFECT_LIMIT,
     clearPrevious: view.actionMode === "entry" || view.actionMode === "result",
   });
+  // One skill name at a time: a new one replaces the former (CDI-104).
+  const announced = view.effects.find((effect) => effect.kind === "skill");
+  const labelEffects = timedEffects.filter((effect) => effect.kind !== "skill" || !announced || effect.id === announced.id);
   const boltCast = view.actors.map((actor) => actor.spellCast).find((cast) => isElementalEffect(cast?.effect));
 
   return (
@@ -878,6 +894,9 @@ export default function DungeonCombatScene({
         {!kind && resultLabel && view.actionMode === "result" && (
           <div className={styles.result} data-result={view.result} data-testid="dungeon-combat-result">
             <strong>{resultLabel}</strong>
+            {view.resultRewards && <ul aria-label="Butin" className={styles.resultRewards} data-testid="dungeon-combat-rewards">
+              {view.resultRewards.map((reward) => <li key={reward}>{reward}</li>)}
+            </ul>}
           </div>
         )}
       </div>

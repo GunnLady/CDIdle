@@ -12,9 +12,9 @@ export default function DungeonHistoryPanel(props: {
       id: `encounter-${encounter.encounterId}`,
       tone: encounter.state === "victory" ? "success" as const : encounter.state === "defeat" ? "danger" as const : "default" as const,
       content: <div>
-        <div className="flex justify-between gap-2"><div><h4 className="font-serif text-[11px] font-bold text-ui-text">{encounter.title}</h4><p className="text-[9px] text-ui-text-muted">{encounter.location}</p></div><span className="text-[9px] uppercase text-ui-accent">{encounter.statusLabel}</span></div>
-        <div className="mt-2 space-y-1">{encounter.transcript.length === 0 ? <p className="text-[10px] italic text-ui-text-disabled">La rencontre commence…</p> : [...encounter.transcript].reverse().map((event) => <p key={event.id} className="text-[10px] text-ui-text-muted">{event.message}</p>)}</div>
-        {encounter.result && <p className="mt-2 text-[10px] font-bold text-ui-accent">{encounter.result}</p>}
+        <div className="flex justify-between gap-2"><div><h4 className="font-serif text-[13px] font-bold text-ui-text">{encounter.title}</h4><p className="text-[13px] text-ui-text-muted">{encounter.location}</p></div><span className="text-[13px] uppercase text-ui-accent">{encounter.statusLabel}</span></div>
+        <div className="mt-2 space-y-1">{encounter.transcript.length === 0 ? <p className="text-[13px] italic text-ui-text-disabled">La rencontre commence…</p> : [...encounter.transcript].reverse().map((event) => <p key={event.id} className="text-[13px] text-ui-text-muted">{event.message}</p>)}</div>
+        {encounter.result && <p className="mt-2 text-[13px] font-bold text-ui-accent">{encounter.result}</p>}
       </div>,
     })),
     ...props.view.notes.map((note) => ({ id: `note-${note.id}`, timestamp: note.timestamp, content: note.message })),

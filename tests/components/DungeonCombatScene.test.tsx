@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import DungeonCombatScene from "../../src/components/dungeon/DungeonCombatScene";
 import {
+  DUNGEON_COMBAT_CONTACT_NUMBER_DELAY_MS,
   DUNGEON_COMBAT_EFFECT_LIMIT,
   createDungeonCombatSceneView,
 } from "../../src/domain/dungeonCombatScene";
@@ -413,7 +414,7 @@ describe("DungeonCombatScene", () => {
       expect(screen.getAllByTestId("dungeon-combat-effect")).toHaveLength(2);
       expect(screen.getAllByTestId("dungeon-combat-effect")[0]).toBe(firstEffect);
 
-      act(() => vi.advanceTimersByTime(2421));
+      act(() => vi.advanceTimersByTime(2421 + DUNGEON_COMBAT_CONTACT_NUMBER_DELAY_MS * 2));
       expect(screen.getAllByTestId("dungeon-combat-effect")).toHaveLength(1);
       act(() => vi.advanceTimersByTime(500));
       expect(screen.queryByTestId("dungeon-combat-effect")).not.toBeInTheDocument();

@@ -125,6 +125,8 @@ export interface EncounterSceneStep {
   rewards: EncounterSceneReward[];
   /** Level reached by the source hero after the fight (CDI-161). */
   levelReached?: number;
+  /** Experience of the whole team, carried by its first reward so that everyone shows it together (CDI-104). */
+  xpGains?: Array<{ actorId: string; xp: number }>;
   projection: "structured" | "summary";
   result: EncounterSceneResult | null;
 }
@@ -738,6 +740,7 @@ function buildSteps(
       .filter((actor) => explicitTargets.slice(1).includes(actor.slot))
       .map((actor) => actor.id);
     const rewards = rewardForEvent(event);
+    const experiencedHero = heroActorsBySource.get(nonEmptyString(event.heroId) ?? "");
     const effectPolarity: EncounterSceneEffectPolarity | null = event.type === "hero.skill.buff"
       ? "buff"
       : event.type === "hero.skill.debuff" ? "debuff" : null;
@@ -780,6 +783,8 @@ function buildSteps(
       rewards,
       ...(event.type === "hero.level_up" && sourceActorId && positiveInteger(event.levelAfter)
         ? { levelReached: positiveInteger(event.levelAfter)! } : {}),
+      ...(XP_REWARD_TYPES.includes(event.type) && experiencedHero && positiveInteger(event.xp)
+        ? { xpGains: [{ actorId: experiencedHero.id, xp: positiveInteger(event.xp)! }] } : {}),
       projection: impacts.length || rewards.length
         ? "structured"
         : "summary",
@@ -807,7 +812,23 @@ function buildSteps(
       steps.push(step);
     }
   }
+  gatherExperience(steps);
   return steps;
+}
+
+/** One log entry per hero, and one more on the first clear of a floor. */
+export const XP_REWARD_TYPES: readonly string[] = ["reward.xp", "reward.floor_first_clear_xp"];
+
+/** Moves every experience gain to the first one, added up per hero. */
+function gatherExperience(steps: EncounterSceneStep[]): void {
+  const [first, ...others] = steps.filter((step) => step.xpGains);
+  if (!first) return;
+  const totals = new Map<string, number>();
+  for (const { actorId, xp } of [first, ...others].flatMap((step) => step.xpGains ?? [])) {
+    totals.set(actorId, (totals.get(actorId) ?? 0) + xp);
+  }
+  first.xpGains = [...totals].map(([actorId, xp]) => ({ actorId, xp }));
+  for (const step of others) delete step.xpGains;
 }
 
 /** Skills logged once per reached target but played as a single action. */

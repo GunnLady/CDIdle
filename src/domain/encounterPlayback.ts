@@ -1,6 +1,7 @@
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
 import {
   createEncounterSceneTimeline,
+  XP_REWARD_TYPES,
   type EncounterSceneCursor,
   type EncounterSceneTimeline,
 } from "./encounterSceneProjection";
@@ -11,7 +12,7 @@ export { getEncounterPlaybackTranscript } from "./encounterSceneProjection";
 
 export const ENCOUNTER_PLAYBACK_STEP_MS = 800;
 export type EncounterPlaybackSpeed = 1 | 2;
-export const DUNGEON_AUTO_EXPLORE_DELAY_MS = 4_750;
+export const DUNGEON_AUTO_EXPLORE_DELAY_MS = 1_500;
 export const ENCOUNTER_PLAYBACK_DEDUPE_LIMIT = 32;
 
 export type EncounterPlaybackState = EncounterSceneCursor & {
@@ -66,6 +67,7 @@ export function getEncounterPlaybackDurationMs(timeline: EncounterSceneTimeline)
 export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline): number[] {
   // A riddle, a trap, an ambush, a ritual, an obstacle or a deal needs time to be worked on, then to answer (CDI-129, CDI-115, CDI-130, CDI-131, CDI-132, CDI-133).
   const device = timeline.steps.some((step) => /^challenge\.(enigma|trap|ambush|ritual|obstacle|negotiation)\./.test(step.type));
+  const fightEnd = timeline.steps.findIndex((step) => /^encounter\.(victory|defeat)$/.test(step.type));
   return [ENCOUNTER_PLAYBACK_STEP_MS, ...timeline.steps.map((step) => {
     if (device && step.type.startsWith("challenge.")) {
       return step.type === "challenge.attempted" ? 2600 : step.type === "challenge.hero_selected" ? 1200
@@ -73,8 +75,12 @@ export function getEncounterPlaybackIntervals(timeline: EncounterSceneTimeline):
     }
     // A change of form plays alone, before the heroes act (CDI-127).
     if (step.visualVariantChanges.length > 0) return 1800;
+    // The whole team shows its experience at once; the other log entries add no wait (CDI-104).
+    if (XP_REWARD_TYPES.includes(step.type)) return step.xpGains ? 1600 : 0;
     // Each hero who levels up gets a moment of their own (CDI-161).
     if (step.levelReached) return 2000;
+    // Gold, loot and other log entries after a fight draw nothing: the result is already on screen (CDI-104).
+    if (fightEnd >= 0 && step.index > fightEnd) return 0;
     const source = timeline.actors.find((actor) => actor.id === step.sourceActorId);
     const profile = getDungeonCombatActionProfile(step, source);
     // Status casts and CDI-124 spells last about 2 300 ms at the Normal scale.

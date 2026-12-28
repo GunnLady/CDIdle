@@ -98,6 +98,9 @@
   --actor-aura-glow: rgb(220 38 38 / 72%);
 }
 
+/* Heroes at ease fill less of their image than on guard: drawn larger, in the special rooms and after a fight (CDI-104). */
+.actor[data-visual-pose="neutral"] { --room-scale: 1.25; }
+
 /* The chosen hero walks up to the device (CDI-129, CDI-115). */
 .scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
 .scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor[data-active="true"] .sprite { animation: none; }
@@ -148,8 +151,8 @@
 @keyframes obstacle-last-blow { 0% { translate: -4% 0; rotate: -2deg; } 8% { translate: -10% 0; rotate: -5deg; } 17%, 50% { translate: 22% 0; rotate: 6deg; } 100% { translate: 0; rotate: 0deg; } }
 @keyframes obstacle-recoil { 0%, 22% { translate: 6% 0; rotate: 3deg; } 48% { translate: -14% 0; rotate: -7deg; } 100% { translate: 0; rotate: 0deg; } }
 
-/* The hero who levels up stands in front of the veil of the result (CDI-161). */
-.actor[data-level-up] { z-index: 61; }
+/* The heroes who win experience or level up stand in front of the veil of the result (CDI-161, CDI-104). */
+.actor:is([data-level-up], [data-xp-gain]) { z-index: 61; }
 
 .actor::after {
   position: absolute;
@@ -221,8 +224,8 @@
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
   max-width: none;
-  width: calc(100% * var(--visual-scale));
-  height: calc(100% * var(--visual-scale));
+  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
   object-fit: contain;
   object-position: center bottom;
   image-rendering: auto;
@@ -290,11 +293,12 @@
 .actorName {
   overflow: hidden;
   max-width: 100%;
-  padding: 0.2rem 0.25rem 0;
-  font-size: 0.55rem;
+  padding: 0.16rem 0.2rem 0;
+  font-size: 0.66rem;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .statusMarkers {
@@ -397,8 +401,12 @@
 .unknownVital,
 .vitalText {
   color: #a99178;
-  font-size: 0.46rem;
+  font-size: 0.6rem;
 }
+
+/* The number stands in its own gauge: larger, without a taller plate (CDI-104). */
+.actorMeta > .vitalBar[data-resource="health"] { height: 0.72rem; border-radius: 0.2rem; }
+.manaRow { order: 1; padding-bottom: 0.14rem; }
 
 .vitalBar {
   display: block;
@@ -443,7 +451,21 @@
 }
 
 .vitalText {
-  padding: 0.08rem 0.2rem 0.17rem;
+  position: relative;
+  height: 0.72rem;
+  margin-top: -0.77rem;
+  margin-bottom: 0.05rem;
+  color: #fff3df;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.74rem;
+  text-shadow: 0 1px 1px #000, 0 0 2px #000;
+}
+
+/* The plate of a dead enemy leaves with it (CDI-104). */
+.actor[data-team="enemies"][data-state="ko"] .actorMeta {
+  opacity: 0;
+  transition: opacity calc(300ms * var(--timing-scale, 1)) ease-out calc(200ms * var(--timing-scale, 1));
 }
 
 .actor[data-state="ko"] .visualShell {
@@ -743,7 +765,8 @@
   position: absolute;
   z-index: 40;
   left: var(--effect-origin-x, 50%);
-  top: var(--effect-origin-y, calc(-1rem + var(--effect-lane-y, 0rem)));
+  /* Follows the head of the heroes at ease, drawn larger. */
+  top: var(--effect-origin-y, calc(-1rem + var(--effect-lane-y, 0rem) - var(--actor-visual-height) * (var(--room-scale, 1) - 1)));
   width: max-content;
   color: #fff1d6;
   font-family: "Grenze", serif;
@@ -1009,8 +1032,8 @@
   position: absolute;
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
-  width: calc(100% * var(--visual-scale));
-  height: calc(100% * var(--visual-scale));
+  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
   mask-mode: alpha;
   mask-position: center bottom;
   mask-repeat: no-repeat;
@@ -1284,8 +1307,8 @@
   z-index: 1;
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
-  width: calc(100% * var(--visual-scale));
-  height: calc(100% * var(--visual-scale));
+  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
   max-width: none;
   object-fit: contain;
   object-position: center bottom;
@@ -1374,7 +1397,8 @@
   display: grid;
   /* Above the teams: a hero who levels up never covers it (CDI-161). */
   place-content: start center;
-  padding-top: 1rem;
+  /* A little to the right: clear of the level shown over the front hero (CDI-104). */
+  padding: 1rem 0 0 8cqi;
   background: rgb(1 5 6 / 54%);
   color: #e7d7bc;
   text-align: center;
@@ -1391,6 +1415,24 @@
 
 .result[data-result="defeat"] strong {
   color: #ff7d72;
+}
+
+.resultRewards {
+  display: flex;
+  flex-wrap: wrap;
+  /* Between the teams, never over them. */
+  max-width: 21cqi;
+  gap: 0.15rem 0.9rem;
+  justify-content: center;
+  margin: 0.3rem auto 0;
+  padding: 0;
+  color: #f0dfbf;
+  font-family: serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  list-style: none;
+  text-wrap: balance;
 }
 
 @container dungeon-combat (max-width: 42rem) {

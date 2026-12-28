@@ -20,9 +20,13 @@ for (const viewport of viewports) {
     const roster = page.getByTestId("dungeon-party-roster");
     const heroSheet = page.getByTestId("dungeon-hero-sheet");
     const history = page.getByTestId("dungeon-history-panel");
-    const boxes = await Promise.all([progression, encounter, party, history].map((locator) => locator.boundingBox()));
+    const boxes = await Promise.all([encounter, progression, party, history].map((locator) => locator.boundingBox()));
     boxes.forEach((box) => expect(box).not.toBeNull());
-    expect(Math.round(boxes[1]!.height)).toBe(675);
+    // The fight, its journal and its button hold in the window under the top bar (CDI-104).
+    expect(Math.round(boxes[0]!.height)).toBe(Math.min(675, Math.max(640, viewport.height - 128)));
+    const [stageBox, journalBox] = await Promise.all([page.getByTestId("dungeon-combat-stage"), encounter.locator("details > summary").first()].map((locator) => locator.boundingBox()));
+    expect(journalBox!.y).toBeGreaterThanOrEqual(stageBox!.y + stageBox!.height);
+    expect(journalBox!.height).toBeGreaterThan(24);
     expect(await page.getByTestId("dungeon-encounter-transcript").evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
     expect(boxes[0]!.y).toBeLessThan(boxes[1]!.y);
     expect(boxes[1]!.y).toBeLessThan(boxes[2]!.y);
@@ -30,7 +34,11 @@ for (const viewport of viewports) {
       expect(Math.abs(boxes[1]!.x - boxes[2]!.x)).toBeLessThanOrEqual(2);
       expect(Math.abs(boxes[1]!.width - boxes[2]!.width)).toBeLessThanOrEqual(2);
       const slotBoxes = await page.getByTestId("dungeon-party-slot").evaluateAll((slots) => slots.map((slot) => slot.getBoundingClientRect().height));
-      expect(new Set(slotBoxes.map((height) => Math.round(height))).size).toBe(1);
+      // Two slots a row, of one height; a row without heroes stays short.
+      expect(Math.round(slotBoxes[0]!)).toBe(Math.round(slotBoxes[1]!));
+      expect(Math.round(slotBoxes[2]!)).toBe(Math.round(slotBoxes[3]!));
+      expect(slotBoxes[2]!).toBeLessThan(slotBoxes[0]!);
+      expect((await progression.boundingBox())!.height).toBeLessThanOrEqual(200);
       expect(await page.getByTestId("dungeon-reserves-list").evaluate((element) => getComputedStyle(element).overflowY)).toBe("visible");
       const [rosterBox, sheetBox] = await Promise.all([roster.boundingBox(), heroSheet.boundingBox()]);
       expect(rosterBox!.x).toBeLessThan(sheetBox!.x);

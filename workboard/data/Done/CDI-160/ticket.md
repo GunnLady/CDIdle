@@ -8,7 +8,7 @@ size: S
 risk: low
 source: Audit du 19 décembre 2026 pour CDI-135 - 33 ennemis et 6 classes frappaient sans marque
 depends_on: ["CDI-120","CDI-126"]
-blocks: ["CDI-135"]
+blocks: ["CDI-135","CDI-162"]
 github_issue: null
 related_docs: ["src/domain/dungeonContactProfile.ts","docs/development/dungeon-2d-combat-effects.md","tests/unit/dungeonContactProfile.test.ts"]
 ---

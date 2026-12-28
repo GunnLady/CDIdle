@@ -118,11 +118,12 @@ export default function DungeonPage(props: DungeonPageProps) {
       onDecision={props.onCheckpointDecision}
     />}
     <DungeonFarmVocationNotice heroNames={farmVocations} />
-    <DungeonProgressControls view={progress} journey={journey} autoExplore={props.autoExplore} canMutate={props.canMutate && !checkpointPending} encounterActive={Boolean(props.activeEncounter)} activeHeroCount={activeHeroCount} resetConfirming={resetConfirming} onChangeFloor={props.onChangeFloor} onToggleAutoExplore={props.onToggleAutoExplore} onRetreatParty={props.onRetreatParty} onResetLevel={handleReset} onResume={props.onResume} onSelectFarmZone={props.onSelectFarmZone} />
-    <div className="grid grid-cols-1 items-start gap-4">
+    {/* Everything around the fight is drawn at 80 % (CDI-104). */}
+    <div className="grid grid-cols-1 items-start gap-3">
       <CurrentEncounterPanel view={encounter} canMutate={props.canMutate && !checkpointPending && !journey.halted && !journey.awaitingFarmSelection} activeHeroCount={activeHeroCount} isExploring={props.isExploring} animationsEnabled={animationsEnabled} animationsRunning={animationsRunning} onExplore={props.onExplore} onToggleAnimations={toggleAnimations} playbackSpeed={props.playbackSpeed} actionSpeed={props.encounterPlayback?.speed} onChangePlaybackSpeed={props.onChangePlaybackSpeed} />
-      <DungeonPartyWorkspace party={party.party} reserves={party.reserves} selectedHeroId={resolvedSelectedId} selectedHero={selectedHeroView} equipment={equipment} skills={skills} canMutate={props.canMutate && !props.activeEncounter && props.dungeonProgress.expedition.phase === "preparing"} onSelectHero={setSelectedHeroId} onToggleHeroActive={props.onToggleHeroActive} />
+      <div className="min-w-0 [zoom:0.8]"><DungeonProgressControls view={progress} journey={journey} autoExplore={props.autoExplore} canMutate={props.canMutate && !checkpointPending} encounterActive={Boolean(props.activeEncounter)} activeHeroCount={activeHeroCount} resetConfirming={resetConfirming} onChangeFloor={props.onChangeFloor} onToggleAutoExplore={props.onToggleAutoExplore} onRetreatParty={props.onRetreatParty} onResetLevel={handleReset} onResume={props.onResume} onSelectFarmZone={props.onSelectFarmZone} /></div>
+      <div className="min-w-0 [zoom:0.8]"><DungeonPartyWorkspace party={party.party} reserves={party.reserves} selectedHeroId={resolvedSelectedId} selectedHero={selectedHeroView} equipment={equipment} skills={skills} canMutate={props.canMutate && !props.activeEncounter && props.dungeonProgress.expedition.phase === "preparing"} onSelectHero={setSelectedHeroId} onToggleHeroActive={props.onToggleHeroActive} /></div>
+      <div className="min-w-0 [zoom:0.8]"><DungeonHistoryPanel view={history} onClearBattleLogs={props.onClearBattleLogs} /></div>
     </div>
-    <DungeonHistoryPanel view={history} onClearBattleLogs={props.onClearBattleLogs} />
   </section>;
 }

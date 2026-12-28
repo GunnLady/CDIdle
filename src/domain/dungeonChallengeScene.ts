@@ -42,6 +42,11 @@ function rewardText(reward: EncounterSceneReward): string {
   return reward.kind === "blueprint" ? `Plan · ${name}` : `${name} ×${reward.amount}`;
 }
 
+/** The announcement is too long to be read in the scene: only the quoted name is shown, the log keeps the rest (CDI-104). */
+function announcedName(summary: string | undefined): string | null {
+  return summary?.match(/« ([^»]+) »/)?.[1] ?? null;
+}
+
 function uniqueDetails(details: readonly string[]): string[] {
   return [...new Set(details.filter(Boolean))];
 }
@@ -178,7 +183,7 @@ export function createDungeonChallengeSceneView(
   const rewardDetails = scene.rewards.map(rewardText);
   const waitingDetail = focus
     ? `${focus.name} relève l'épreuve`
-    : scene.activeStep?.summary || challengeLabels[record.kind];
+    : announcedName(scene.activeStep?.summary) ?? (scene.activeStep?.summary || challengeLabels[record.kind]);
   const details = uniqueDetails([
     ...(outcome ? [outcome] : []),
     ...rewardDetails,

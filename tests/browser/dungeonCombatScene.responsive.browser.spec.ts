@@ -749,7 +749,8 @@ test("keeps dodge, critical, KO, result and reduced motion tied to the authorita
   await expect(scene.locator("[data-testid='dungeon-combat-actor'][data-active='true']")).toHaveAttribute("data-team", "enemies");
 
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&complete=1");
-  await expect(page.getByTestId("dungeon-combat-result")).toHaveText("Victoire");
+  await expect(page.getByTestId("dungeon-combat-result").locator("strong")).toHaveText("Victoire");
+  await expect(page.getByTestId("dungeon-combat-rewards")).toHaveText("+8 or");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&step=4");
