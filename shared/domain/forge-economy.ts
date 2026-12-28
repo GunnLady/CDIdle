@@ -57,6 +57,17 @@ export function scaleForgeMaterialsForItemLevel(
   return stacks.map((entry) => ({ ...entry, count: entry.count * multiplier }));
 }
 
+/** What recycling one item gives back. */
+export function getForgeRecycleRewards(
+  rarity: ForgeEconomyRarity,
+  itemLevel: number,
+  powerModelId: string,
+): readonly ForgeEconomyMaterialStack[] {
+  return powerModelId === "level-bands-v1"
+    ? scaleForgeMaterialsForItemLevel(FORGE_RECYCLE_REWARDS[rarity], itemLevel)
+    : FORGE_RECYCLE_REWARDS[rarity];
+}
+
 export function getForgeUpgradeCost(
   rarity: ForgeEconomyRarity,
   itemLevel: number,

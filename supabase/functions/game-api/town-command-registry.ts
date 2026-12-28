@@ -4,7 +4,7 @@ import {
   advanceDungeonAutomation, decideDungeonCheckpoint, exploreDungeon, resolveDungeon, retreatDungeon, resumeDungeon,
   selectDungeonFarmZone, selectDungeonFloor, setDungeonAutoExplore,
 } from "./dungeon-command-handlers.ts";
-import { cancelForge, finalizeForge, recycleInventory, startForge } from "./forge-command-handlers.ts";
+import { cancelForge, finalizeForge, lockInventory, recycleInventory, recycleInventoryBatch, startForge } from "./forge-command-handlers.ts";
 import {
   cancelRecruitOffer, changeHeroActivity, chooseHeroVocation, confirmRecruit, createRecruitOffer, dismissHero, recruitHero,
 } from "./hero-command-handlers.ts";
@@ -28,6 +28,8 @@ export const TOWN_COMMAND_HANDLERS = {
   "hero.equip": equipHero,
   "hero.unequip": unequipHero,
   "inventory.recycle": recycleInventory,
+  "inventory.recycle_many": recycleInventoryBatch,
+  "inventory.lock": lockInventory,
   "forge.start": startForge,
   "forge.finalize": finalizeForge,
   "forge.cancel": cancelForge,

@@ -19,6 +19,12 @@
   `inventory.recycle({ instanceId })` ciblent une instance exacte. Le serveur
   resout seul son modele, son `itemLevel`, son `powerModelId`, sa rarete et ses
   modificateurs.
+- `inventory.recycle_many({ instanceIds })` recycle 1 a 500 objets differents en
+  un seul ordre : un objet absent ou protege annule tout. La page Coffre utilise
+  cette commande.
+- `inventory.lock({ instanceIds, locked })` protege ou libere des objets du
+  coffre. Le champ facultatif `locked` suit l'objet quand il est equipe puis
+  retire ; un objet protege n'est jamais recycle (`ITEM_LOCKED`).
 - Les payloads du perimetre refusent les champs inconnus et les identifiants
   vides avant dispatch.
 

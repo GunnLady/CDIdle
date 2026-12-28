@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { nameItem, resolveNamedItemInstance } from '../../shared/domain/items/naming';
 import { getItemById } from '../../shared/domain/items/items';
 import type { CanonicalStoredItemInstance } from '../../shared/domain/items/types';
-import { createHeroEquipmentView, resolveStoredEquipmentItem } from '../../src/domain/heroEquipmentPresentation';
-import { createStorageEquipmentDecisionView, createStorageInventoryItemViews, defaultStorageFilters, filterAndSortStorageItems, resolveStorageItems } from '../../src/domain/storagePresentation';
+import { createEquipmentCandidateTargetView, createHeroEquipmentView, resolveStoredEquipmentItem } from '../../src/domain/heroEquipmentPresentation';
+import { createStorageRows, defaultStorageFilters, filterAndSortStorageRows, resolveStorageItems } from '../../src/domain/storagePresentation';
 import { createForgeWorkspaceView } from '../../src/domain/forgePresentation';
 import { formatCanonicalTownEvent } from '../../src/domain/townEventLog';
 import { makeHero } from '../fixtures/game';
 import EquipmentItemDetails from '../../src/components/heroes/EquipmentItemDetails';
-import ItemInventoryPanel from '../../src/components/storage/ItemInventoryPanel';
+import StoragePage from '../../src/components/storage/StoragePage';
 
 afterEach(cleanup);
 const instance = (itemId = 'progression_sword', instanceId = 'integrated:1'): CanonicalStoredItemInstance => ({
@@ -26,12 +26,11 @@ describe('integrated item naming surfaces', () => {
     const expected = displayName(item);
     const stored = resolveStorageItems([JSON.parse(JSON.stringify(item))]);
     expect(stored[0].item.name).toBe(expected);
-    expect(createStorageInventoryItemViews(stored)[0].item.name).toBe(expected);
     const hero = makeHero({ level: 40, equipment: {} });
-    const decision = createStorageEquipmentDecisionView(item, [hero])!;
-    expect(decision.item.name).toBe(expected);
-    expect(decision.targets[0].candidate?.item.name).toBe(expected);
-    const slot = decision.targets[0].slot;
+    const [row] = createStorageRows(stored, [hero]);
+    expect(row.item.name).toBe(expected);
+    expect(row.heroes[0].candidate?.item.name).toBe(expected);
+    const slot = createEquipmentCandidateTargetView(hero, item)!.key;
     const equipped = makeHero({ id: 'another-hero', level: 40, equipment: { [slot]: item } });
     expect(createHeroEquipmentView(equipped, [])?.slots.find((entry) => entry.key === slot)?.item?.name).toBe(expected);
     const replacement = instance(itemId, 'integrated:replacement');
@@ -44,11 +43,11 @@ describe('integrated item naming surfaces', () => {
   it('searches by generated name and original catalogue family and sorts by visible name', () => {
     const sword = instance();
     const ring = instance('progression_ring', 'integrated:2');
-    const stored = resolveStorageItems([sword, ring]);
+    const stored = createStorageRows(resolveStorageItems([sword, ring]));
     for (const searchTerm of [displayName(sword), getItemById(sword.itemId)!.name, 'Épée']) {
-      expect(filterAndSortStorageItems(stored, { ...defaultStorageFilters, searchTerm }).map((item) => item.instanceId)).toEqual([sword.instanceId]);
+      expect(filterAndSortStorageRows(stored, { ...defaultStorageFilters, searchTerm }).map((row) => row.id)).toEqual([sword.instanceId]);
     }
-    const sorted = filterAndSortStorageItems(stored, { ...defaultStorageFilters, sortKey: 'name' });
+    const sorted = filterAndSortStorageRows(stored, { ...defaultStorageFilters, sortKey: 'name' });
     expect(sorted.map((entry) => entry.item.name)).toEqual(stored.map((entry) => entry.item.name).sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })));
   });
 
@@ -82,9 +81,10 @@ describe('integrated item naming surfaces', () => {
 
   it('renders generated text in actual inventory and equipment components without truncating it', () => {
     const item = instance();
-    const [view] = createStorageInventoryItemViews(resolveStorageItems([item]));
-    render(<><EquipmentItemDetails item={view.item} /><ItemInventoryPanel items={[view]} totalItemCount={1} selectedItemInstanceId={null} canMutate canRecycle={false} onSelect={() => {}} onResetFilters={() => {}} /></>);
-    expect(screen.getAllByText(displayName(item))).toHaveLength(2);
+    const [row] = createStorageRows(resolveStorageItems([item]));
+    render(<><EquipmentItemDetails item={row.item} /><StoragePage storedItems={[item]} /></>);
+    expect(screen.getAllByText(displayName(item))).toHaveLength(3);
+    expect(screen.getAllByText(displayName(item))[1]).toHaveClass('break-words');
     expect(screen.getAllByText(displayName(item))[0]).toHaveClass('break-words');
   });
 });

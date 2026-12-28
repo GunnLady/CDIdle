@@ -57,5 +57,6 @@ export function recoverItemInstance(
   if (Array.isArray(input.modifiers)) recovered.modifiers = structuredClone(input.modifiers);
   if (nonEmptyString(input.sourceDungeonId)) recovered.sourceDungeonId = input.sourceDungeonId;
   if (nonEmptyString(input.sourceZoneId)) recovered.sourceZoneId = input.sourceZoneId;
+  if (input.locked === true) recovered.locked = true;
   return recovered;
 }

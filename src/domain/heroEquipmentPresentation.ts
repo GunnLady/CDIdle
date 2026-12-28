@@ -1,3 +1,4 @@
+import { modifierLabels } from "./forgePresentation";
 import { getItemById, getItemHandedness, getItemSlot } from "../../shared/domain/items/items";
 import { resolveNamedItemInstance, type NamingInstance } from "../../shared/domain/items/naming";
 import type { Hero, HeroEquipment, ItemInfo, Modifier, Rarity, StoredItemInstance } from "../../shared/contracts/game";
@@ -113,7 +114,7 @@ const comparisonKeys = Object.keys(statLabels) as Array<keyof typeof statLabels>
 function modifierViews(modifiers?: Modifier[]): EquipmentModifierView[] {
   return (modifiers ?? []).map((modifier, index) => ({
     id: `${modifier.stat}-${index}`,
-    label: statLabels[modifier.stat as keyof typeof statLabels] ?? modifier.stat,
+    label: statLabels[modifier.stat as keyof typeof statLabels] ?? modifierLabels[modifier.stat] ?? modifier.stat,
     value: `${modifier.value >= 0 ? "+" : ""}${modifier.value}${modifier.type === "percent" ? " %" : ""}`,
   }));
 }

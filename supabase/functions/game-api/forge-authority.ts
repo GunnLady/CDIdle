@@ -27,7 +27,7 @@ import {
 import {
   FORGE_CRAFT_COST,
   FORGE_RARITY_WEIGHTS,
-  FORGE_RECYCLE_REWARDS,
+  getForgeRecycleRewards,
   getForgeUpgradeCost,
   scaleForgeMaterialsForItemLevel,
 } from "../../../shared/domain/forge-economy.ts";
@@ -49,7 +49,9 @@ export type ForgeCommand =
   | { type: 'forge.start'; recipeId: string; levelBandMin?: number; commandId?: string }
   | { type: "forge.finalize"; previewId: string; acceptUpgrade?: boolean; chosenModifierStat?: string }
   | { type: "forge.cancel"; previewId: string }
-  | { type: "inventory.recycle"; instanceId: string };
+  | { type: "inventory.recycle"; instanceId: string }
+  | { type: "inventory.recycle_many"; instanceIds: string[] }
+  | { type: "inventory.lock"; instanceIds: string[]; locked: boolean };
 
 export class ForgeCommandError extends Error {
   constructor(public readonly code: string, message: string) { super(message); }
@@ -307,22 +309,44 @@ export function applyForgeCommand(
     };
   }
 
-  if (typed.type === "inventory.recycle") {
-    const index = items.findIndex((entry) => entry.instanceId === typed.instanceId);
-    if (index === -1) throw new ForgeCommandError("ITEM_NOT_FOUND", "item instance is unavailable");
-    const [instance] = items.splice(index, 1);
-    const rarity = ensureRarity(instance.rarity);
-    const definition = getItemById(instance.itemId);
-    const itemLevel = instance.itemLevel ?? definition?.requiredLevel ?? 1;
-    const rewards = instance.powerModelId === 'level-bands-v1'
-      ? scaleForgeMaterialsForItemLevel(FORGE_RECYCLE_REWARDS[rarity], itemLevel)
-      : FORGE_RECYCLE_REWARDS[rarity];
+  if (typed.type === "inventory.recycle" || typed.type === "inventory.recycle_many") {
+    const ids = typed.type === "inventory.recycle" ? [typed.instanceId] : typed.instanceIds;
     const nextMaterials = clone(materials);
-    for (const reward of rewards) addMaterial(nextMaterials, reward);
+    const gained: ForgeMaterialStack[] = [];
+    let event: Record<string, unknown> = {};
+    // All or nothing: one missing or protected item cancels the whole order.
+    for (const id of ids) {
+      const index = items.findIndex((entry) => entry.instanceId === id);
+      if (index === -1) throw new ForgeCommandError("ITEM_NOT_FOUND", "item instance is unavailable");
+      if (items[index].locked) throw new ForgeCommandError("ITEM_LOCKED", "item is protected by the player");
+      const [instance] = items.splice(index, 1);
+      const rarity = ensureRarity(instance.rarity);
+      const definition = getItemById(instance.itemId);
+      const itemLevel = instance.itemLevel ?? definition?.requiredLevel ?? 1;
+      const rewards = getForgeRecycleRewards(rarity, itemLevel, instance.powerModelId);
+      for (const reward of rewards) {
+        addMaterial(nextMaterials, reward);
+        addMaterial(gained, reward);
+      }
+      event = { type: 'inventory.recycled', instanceId: instance.instanceId, itemId: instance.itemId, itemName: nameItem(definition, instance).name, itemLevel, rarity, rewards };
+    }
     return {
       state: { ...current, storedItems: items, forgeMaterials: nextMaterials },
-      events: [{ type: 'inventory.recycled', instanceId: instance.instanceId, itemId: instance.itemId, itemName: nameItem(definition, instance).name, itemLevel, rarity, rewards }],
+      events: [typed.type === "inventory.recycle" ? event : { type: 'inventory.recycled_many', instanceIds: ids, count: ids.length, rewards: gained }],
     };
+  }
+
+  if (typed.type === "inventory.lock") {
+    const ids = new Set(typed.instanceIds);
+    if (items.filter((entry) => ids.has(entry.instanceId)).length !== ids.size) {
+      throw new ForgeCommandError("ITEM_NOT_FOUND", "item instance is unavailable");
+    }
+    const storedItems = items.map((entry) => {
+      if (!ids.has(entry.instanceId)) return entry;
+      const { locked: _previous, ...instance } = entry;
+      return typed.locked ? { ...instance, locked: true } : instance;
+    });
+    return { state: { ...current, storedItems }, events: [{ type: 'inventory.lock_changed', instanceIds: typed.instanceIds, locked: typed.locked }] };
   }
 
   throw new ForgeCommandError("INVALID_COMMAND", "unsupported forge command");

@@ -93,6 +93,17 @@ describe("authoritative shared contracts", () => {
   it("strictly validates forge and inventory payloads", () => {
     expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command: { type: "inventory.recycle", itemId: "starter_sword", itemLevel: 1, powerModelId: "legacy-fixed-v1", rarity: "mythic" } })).toEqual(expect.arrayContaining(["command contains unsupported fields", "command.instanceId is required"]));
     expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command: { type: "inventory.recycle", instanceId: "item-1" } })).toEqual([]);
+    for (const [command, valid] of [
+      [{ type: "inventory.recycle_many", instanceIds: ["a", "b"] }, true],
+      [{ type: "inventory.lock", instanceIds: ["a"], locked: false }, true],
+      [{ type: "inventory.recycle_many", instanceIds: [] }, false],
+      [{ type: "inventory.recycle_many", instanceIds: ["a", "a"] }, false],
+      [{ type: "inventory.recycle_many", instanceIds: Array.from({ length: 501 }, (_, index) => `item-${index}`) }, false],
+      [{ type: "inventory.recycle_many", instanceIds: ["a"], locked: true }, false],
+      [{ type: "inventory.lock", instanceIds: ["a"] }, false],
+    ] as const) {
+      expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command }).length === 0, JSON.stringify(command).slice(0, 80)).toBe(valid);
+    }
     expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command: { type: "hero.equip", heroId: "hero-1", instanceId: "item-1" } })).toEqual([]);
     expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command: { type: "forge.finalize", previewId: "preview", accepted: false } })).toContain("command contains unsupported fields");
     expect(validateCanonicalCommandEnvelope({ ...validEnvelope, command: { type: "forge.finalize", previewId: "preview", acceptUpgrade: true } })).toContain("command.chosenModifierStat is required for an upgrade");

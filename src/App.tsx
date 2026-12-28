@@ -704,7 +704,8 @@ export default function App() {
                 onEquipItem={(heroId, instanceId) => {
                   enqueueOptimisticCommand(`equipment:${heroId}`, { type: "hero.equip", heroId, instanceId });
                 }}
-                onScrapItem={(instanceId) => { void dispatchAuthoritativeCommand({ type: "inventory.recycle", instanceId }); }}
+                onRecycleItems={(instanceIds) => { void dispatchAuthoritativeCommand({ type: "inventory.recycle_many", instanceIds }); }}
+                onLockItems={(instanceIds, locked) => { void dispatchAuthoritativeCommand({ type: "inventory.lock", instanceIds, locked }); }}
                 forgeMaterials={dungeon.forgeMaterials}
                 canMutate={canMutate}
                 lockedHeroIds={dungeon.dungeonProgress.expedition.phase === "preparing" ? [] : dungeon.dungeonProgress.expedition.segmentHeroIds}

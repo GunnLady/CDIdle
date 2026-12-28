@@ -1,11 +1,12 @@
 import { RARITY_ORDER, getItemById } from "../../shared/domain/items/items";
 import { recoverItemInstance } from "../../shared/domain/items/item-instance-recovery";
-import { CANONICAL_HERO_STAT_PRESENTATION, type CanonicalHeroStat } from "../../shared/domain/hero-stats";
-import type { Hero, ItemInfo, StoredForgeMaterialStack, StoredItemInstance } from "../../shared/contracts/game";
-import { createForgeMaterialReserveView, type BossComponentGroupView, type ForgeMaterialView } from "./forgeMaterialPresentation";
+import { getForgeRecycleRewards } from "../../shared/domain/forge-economy";
+import type { Hero, ItemInfo, Rarity, StoredForgeMaterialStack, StoredItemInstance } from "../../shared/contracts/game";
+import { createForgeMaterialReserveView } from "./forgeMaterialPresentation";
 import {
   createEquipmentCandidateTargetView,
   createEquipmentItemView,
+  createHeroEquipmentView,
   resolveStoredEquipmentItem,
   type EquipmentCandidateView,
   type EquipmentItemView,
@@ -13,72 +14,80 @@ import {
 } from "./heroEquipmentPresentation";
 import type { HeroPortraitView } from "./heroPortrait";
 
-export type StorageSortKey = "none" | "rarity" | "requiredLevel" | "name";
-export type StorageSortDirection = "asc" | "desc";
+export type StorageItemType = ItemInfo["itemType"];
+export type StorageSortKey = "best" | "rarity" | "requiredLevel" | "name";
 export type StorageLevelRange = 'all' | '1-5' | '6-10' | '11-15' | '16-20'
   | '21-25' | '26-30' | '31-35' | '36-40';
 
 export interface StorageFilters {
   searchTerm: string;
-  rarity: string;
-  itemType: string;
+  rarity: Rarity | "all";
+  itemType: StorageItemType | "all";
   levelRange: StorageLevelRange;
   sortKey: StorageSortKey;
-  sortDirection: StorageSortDirection;
-}
-
-export type ResolvedStorageItem = StoredItemInstance & { item: ItemInfo };
-
-export interface StorageInventoryItemView {
-  instanceId: string;
-  itemTypeLabel: string;
-  item: EquipmentItemView;
-}
-
-export interface StorageSummaryView {
-  itemCount: number;
-  forgeUnlocked: boolean;
-  materials: ForgeMaterialView[];
-  bossComponents: BossComponentGroupView[];
-}
-
-export interface StorageHeroChoiceView {
-  heroId: string;
-  heroName: string;
-  portrait: HeroPortraitView;
-  identityLabel: string;
-  stats: Array<{ id: CanonicalHeroStat; label: string; name: string; value: string }>;
-  subStats: Array<{ id: string; label: string; value: string }>;
-  blockedReason?: string;
-}
-
-export interface StorageHeroEquipmentTargetView extends StorageHeroChoiceView {
-  slot: EquipmentSlot;
-  slotLabel: string;
-  currentItem: EquipmentItemView | null;
-  candidate: EquipmentCandidateView | null;
-}
-
-export interface StorageHeroItemChoiceView {
-  instanceId: string;
-  item: EquipmentItemView;
-  slotLabel: string;
-  blockedReason?: string;
-}
-
-export interface StorageEquipmentDecisionView {
-  instanceId: string;
-  item: EquipmentItemView;
-  targets: StorageHeroEquipmentTargetView[];
 }
 
 export const defaultStorageFilters: StorageFilters = {
-  searchTerm: "",
-  rarity: "all",
-  itemType: "all",
-  levelRange: "all",
-  sortKey: "none",
-  sortDirection: "asc",
+  searchTerm: "", rarity: "all", itemType: "all", levelRange: "all", sortKey: "best",
+};
+
+export type ResolvedStorageItem = StoredItemInstance & { item: ItemInfo };
+
+/** How an item compares with what a hero wears, from best to worst. */
+export type StorageVerdict = "better" | "mixed" | "same" | "worse" | "blocked";
+const VERDICTS: readonly StorageVerdict[] = ["better", "mixed", "same", "worse", "blocked"];
+
+export interface StorageGearView { slot: EquipmentSlot; label: string; item: EquipmentItemView | null }
+
+export interface StorageHeroView {
+  heroId: string;
+  heroName: string;
+  identityLabel: string;
+  portrait: HeroPortraitView;
+  /** What the hero wears, slot by slot. */
+  gear: StorageGearView[];
+}
+
+export interface StorageHeroFitView extends StorageHeroView {
+  verdict: StorageVerdict;
+  /** Where the item would go. */
+  slot: EquipmentSlot | null;
+  wornName: string | null;
+  candidate: EquipmentCandidateView | null;
+  /** The one or two changes that matter most, for the list. */
+  headline: string;
+  /** Why this hero cannot take the item now. */
+  blockedReason?: string;
+}
+
+/** One line of the chest: identical items share it. */
+export interface StorageRowView {
+  id: string;
+  /** Shared by all copies of an item, protected or not. */
+  copiesId: string;
+  instanceIds: string[];
+  itemType: StorageItemType;
+  typeLabel: string;
+  requiredLevel: number;
+  rarity: Rarity;
+  locked: boolean;
+  item: EquipmentItemView;
+  searchText: string;
+  heroes: StorageHeroFitView[];
+}
+
+export interface StorageMaterialAmountView { id: string; name: string; count: number }
+
+const itemTypeLabels: Record<StorageItemType, string> = {
+  weapon: "Arme", offhand: "Main gauche", armor: "Armure", accessory: "Accessoire",
+};
+
+const DAMAGE_PER_SECOND = "Dégâts par seconde";
+
+const shortStatLabels: Record<string, string> = {
+  "Dégâts physiques": "Dég. phys.", "Dégâts magiques": "Dég. mag.", "Défense physique": "Déf. phys.",
+  "Défense magique": "Déf. mag.", "Points de vie max": "PV", "Mana max": "PM", "Chance d’esquive": "Esquive",
+  "Chance de critique": "Critique", [DAMAGE_PER_SECOND]: "DPS",
 };
 
 export function resolveStorageItems(storedItems: StoredItemInstance[]): ResolvedStorageItem[] {
@@ -91,55 +100,114 @@ export function resolveStorageItems(storedItems: StoredItemInstance[]): Resolved
   });
 }
 
-const itemTypeLabels: Record<ItemInfo["itemType"], string> = {
-  weapon: "Arme",
-  offhand: "Main gauche",
-  armor: "Armure",
-  accessory: "Accessoire",
-};
+export function createStorageHeroViews(heroes: Hero[]): StorageHeroView[] {
+  return heroes.map((hero) => ({
+    heroId: hero.id,
+    heroName: hero.name,
+    identityLabel: `${hero.classType} ${hero.level}`,
+    portrait: { id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender, spriteIndex: hero.spriteIndex },
+    gear: (createHeroEquipmentView(hero, [])?.slots ?? []).map(({ key, label, item }) => ({ slot: key, label, item })),
+  }));
+}
 
-const storageStatLabels: Record<string, string> = {
-  physicalDamage: "Dégâts Phys",
-  magicDamage: "Dégâts Mag",
-  physicalDefense: "Défense Phys",
-  magicDefense: "Défense Mag",
-  maxHp: "PV Max",
-  maxMana: "PM Max",
-  speed: "Vitesse",
-  dodgeChance: "Esquive",
-  criticalChance: "Coup Critique",
-  blockChance: "Blocage",
-  healthRegen: "Régén. PV",
-  manaRegen: "Régén. PM",
-};
+export function formatStorageDelta(value: number): string {
+  return `${value > 0 ? "+" : ""}${value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}`;
+}
 
-export function createStorageInventoryItemViews(items: ResolvedStorageItem[]): StorageInventoryItemView[] {
-  return items.map(({ instanceId, rarity, item }) => {
-    const baseView = createEquipmentItemView(item, rarity);
+function statGain(candidate: EquipmentCandidateView | null, label: string): number {
+  return candidate?.statDeltas.find((delta) => delta.label === label)?.value ?? 0;
+}
+
+function judge(candidate: EquipmentCandidateView | null, slot: EquipmentSlot | undefined): StorageVerdict {
+  if (!candidate || candidate.levelBlocked) return "blocked";
+  // A weapon is there to hit: no side bonus makes up for lower damage.
+  if (slot === "mainHand" && statGain(candidate, DAMAGE_PER_SECOND) < 0) return "worse";
+  const gains = candidate.statDeltas.some((delta) => delta.value > 0);
+  const losses = candidate.statDeltas.some((delta) => delta.value < 0);
+  return gains && losses ? "mixed" : gains ? "better" : losses ? "worse" : "same";
+}
+
+function createHeadline(candidate: EquipmentCandidateView | null): string {
+  const isDps = (label: string) => Number(label === DAMAGE_PER_SECOND);
+  return [...candidate?.statDeltas ?? []]
+    .sort((a, b) => isDps(b.label) - isDps(a.label) || Math.abs(b.value) - Math.abs(a.value))
+    .slice(0, 2)
+    .map((delta) => `${shortStatLabels[delta.label] ?? delta.label} ${formatStorageDelta(delta.value)}`)
+    .join(" · ");
+}
+
+function createHeroFit(hero: Hero, view: StorageHeroView, stored: StoredItemInstance, lockedHeroIds: readonly string[]): StorageHeroFitView {
+  const target = createEquipmentCandidateTargetView(hero, stored);
+  const candidate = target?.candidate ?? null;
+  const unusable = target?.blockReason ?? (candidate?.levelBlocked ? `Niveau ${candidate.requiredLevel} requis` : undefined);
+  return {
+    ...view,
+    verdict: judge(candidate, target?.key),
+    slot: target?.key ?? null,
+    wornName: target?.item?.name ?? null,
+    candidate,
+    headline: unusable ?? createHeadline(candidate),
+    blockedReason: lockedHeroIds.includes(hero.id) ? "Équipement verrouillé pendant l’expédition" : unusable,
+  };
+}
+
+/** Lines of the chest, in chest order. Only items that differ by nothing but their id are grouped. */
+export function createStorageRows(
+  items: ResolvedStorageItem[],
+  heroes: Hero[] = [],
+  lockedHeroIds: readonly string[] = [],
+): StorageRowView[] {
+  const heroViews = createStorageHeroViews(heroes);
+  const groups = new Map<string, ResolvedStorageItem[]>();
+  for (const entry of items) {
+    const { instanceId: _id, item: _item, ...identity } = entry;
+    const key = JSON.stringify(Object.entries(identity).sort(([a], [b]) => a.localeCompare(b)));
+    const group = groups.get(key);
+    if (group) group.push(entry);
+    else groups.set(key, [entry]);
+  }
+  return [...groups.values()].map((copies): StorageRowView => {
+    const { item, ...stored } = copies[0];
+    const { instanceId: _id, locked: _locked, ...identity } = stored;
     return {
-      instanceId,
-      itemTypeLabel: itemTypeLabels[item.itemType],
-      item: {
-        ...baseView,
-        modifiers: (item.modifiers ?? []).map((modifier, index) => ({
-          id: `${modifier.stat}-${index}`,
-          label: storageStatLabels[modifier.stat] ?? modifier.stat,
-          value: `${modifier.value >= 0 ? "+" : ""}${modifier.value}${modifier.type === "percent" ? " %" : ""}`,
-        })),
-      },
+      id: stored.instanceId,
+      copiesId: JSON.stringify(Object.entries(identity).sort(([a], [b]) => a.localeCompare(b))),
+      instanceIds: copies.map((copy) => copy.instanceId),
+      itemType: item.itemType,
+      typeLabel: itemTypeLabels[item.itemType],
+      requiredLevel: item.requiredLevel ?? 1,
+      rarity: stored.rarity,
+      locked: stored.locked === true,
+      item: createEquipmentItemView(item, stored.rarity),
+      searchText: [item.name, getItemById(item.id)?.name, item.description].filter(Boolean).join("\n").toLocaleLowerCase("fr"),
+      heroes: heroes.map((hero, index) => createHeroFit(hero, heroViews[index], stored, lockedHeroIds)),
     };
   });
 }
 
-export function createStorageSummaryView(
-  itemCount: number,
-  forgeUnlocked: boolean,
-  forgeMaterials: StoredForgeMaterialStack[],
-): StorageSummaryView {
-  const reserve = forgeUnlocked
-    ? createForgeMaterialReserveView(forgeMaterials)
-    : { materials: [], bossComponents: [] };
-  return { itemCount, forgeUnlocked, ...reserve };
+/** One line per copy for the items the player split. */
+export function splitStorageRows(rows: StorageRowView[], splitIds: ReadonlySet<string>): StorageRowView[] {
+  return rows.flatMap((row) => splitIds.has(row.copiesId) ? row.instanceIds.map((id) => ({ ...row, id, instanceIds: [id] })) : [row]);
+}
+
+/** The same lines with only their ticked copies, at most `limit` items. */
+export function pickTickedStorageRows(rows: StorageRowView[], tickedIds: ReadonlySet<string>, limit: number): StorageRowView[] {
+  let left = limit;
+  return rows.flatMap((row) => {
+    const instanceIds = row.locked ? [] : row.instanceIds.filter((id) => tickedIds.has(id)).slice(0, left);
+    left -= instanceIds.length;
+    return instanceIds.length > 0 ? [{ ...row, instanceIds }] : [];
+  });
+}
+
+export function sortByVerdict(heroes: StorageHeroFitView[]): StorageHeroFitView[] {
+  return [...heroes].sort((a, b) => VERDICTS.indexOf(a.verdict) - VERDICTS.indexOf(b.verdict));
+}
+
+/** Verdict for one hero, or the best one among all heroes. */
+export function getStorageVerdict(row: StorageRowView, heroId: string | null): StorageVerdict {
+  const fits = heroId ? row.heroes.filter((hero) => hero.heroId === heroId) : row.heroes;
+  return VERDICTS.find((verdict) => fits.some((hero) => hero.verdict === verdict)) ?? "blocked";
 }
 
 function matchesLevel(requiredLevel: number, range: StorageLevelRange): boolean {
@@ -148,134 +216,114 @@ function matchesLevel(requiredLevel: number, range: StorageLevelRange): boolean 
   return requiredLevel >= minimum && requiredLevel <= maximum;
 }
 
-export function filterAndSortStorageItems(items: ResolvedStorageItem[], filters: StorageFilters): ResolvedStorageItem[] {
+export function filterAndSortStorageRows(rows: StorageRowView[], filters: StorageFilters, heroId: string | null = null): StorageRowView[] {
   const search = filters.searchTerm.trim().toLocaleLowerCase("fr");
-  const filtered = items.filter(({ item, rarity }) => {
-    const matchesSearch = !search
-      || item.name.toLocaleLowerCase("fr").includes(search)
-      || getItemById(item.id)?.name.toLocaleLowerCase("fr").includes(search)
-      || item.description?.toLocaleLowerCase("fr").includes(search);
-    return Boolean(matchesSearch)
-      && (filters.rarity === "all" || rarity === filters.rarity)
-      && (filters.itemType === "all" || item.itemType === filters.itemType)
-      && matchesLevel(item.requiredLevel ?? 1, filters.levelRange);
+  const byRarity = (a: StorageRowView, b: StorageRowView) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity);
+  const byLevel = (a: StorageRowView, b: StorageRowView) => b.requiredLevel - a.requiredLevel;
+  const byName = (a: StorageRowView, b: StorageRowView) => a.item.name.localeCompare(b.item.name, "fr", { sensitivity: "base" });
+  const byVerdict = (a: StorageRowView, b: StorageRowView) => VERDICTS.indexOf(getStorageVerdict(a, heroId)) - VERDICTS.indexOf(getStorageVerdict(b, heroId));
+  const damageGain = (row: StorageRowView) => statGain(row.heroes.find((hero) => hero.heroId === heroId)?.candidate ?? null, DAMAGE_PER_SECOND);
+  const byDamage = (a: StorageRowView, b: StorageRowView) => damageGain(b) - damageGain(a);
+  const orders = {
+    best: [byVerdict, byDamage, byRarity, byLevel, byName],
+    rarity: [byRarity, byLevel, byName],
+    requiredLevel: [byLevel, byRarity, byName],
+    name: [byName],
+  }[filters.sortKey];
+  return rows
+    .filter((row) => (!search || row.searchText.includes(search))
+      && (filters.rarity === "all" || row.rarity === filters.rarity)
+      && (filters.itemType === "all" || row.itemType === filters.itemType)
+      && matchesLevel(row.requiredLevel, filters.levelRange))
+    .sort((a, b) => orders.reduce((result, order) => result || order(a, b), 0));
+}
+
+export function countStorageItems(rows: StorageRowView[]): number {
+  return rows.reduce((sum, row) => sum + row.instanceIds.length, 0);
+}
+
+/** True when a hero loses nothing by wearing `other` instead of `fit`. */
+function isAtLeastAsGood(other: StorageHeroFitView, fit: StorageHeroFitView): boolean {
+  if (fit.slot === "mainHand" && statGain(other.candidate, DAMAGE_PER_SECOND) > statGain(fit.candidate, DAMAGE_PER_SECOND)) return true;
+  return [...other.candidate?.statDeltas ?? [], ...fit.candidate?.statDeltas ?? []]
+    .every(({ label }) => statGain(other.candidate, label) >= statGain(fit.candidate, label));
+}
+
+/**
+ * Lines that bring nothing: they improve no hero, or the chest holds enough items at least as good
+ * for every hero to have one. An item a hero has yet to reach the level of is never one of them.
+ * `chest` is the whole chest, so that a filter does not change the answer.
+ */
+export function findUselessStorageRows(rows: StorageRowView[], chest: StorageRowView[] = rows): StorageRowView[] {
+  return rows.filter((row) => {
+    if (row.locked || !row.heroes.some((hero) => hero.verdict !== "blocked")) return false;
+    const position = chest.findIndex((other) => other.id === row.id);
+    return row.heroes.every((fit, index) => {
+      if (fit.candidate?.levelBlocked) return false;
+      if (fit.verdict !== "better" && fit.verdict !== "mixed") return true;
+      const asGood = chest.filter((other, otherPosition) => {
+        const rival = other.heroes[index];
+        if (otherPosition === position || rival.slot !== fit.slot || rival.verdict === "blocked" || !isAtLeastAsGood(rival, fit)) return false;
+        // Of two equal items, the first one in the chest is kept.
+        return otherPosition < position || !isAtLeastAsGood(fit, rival);
+      });
+      return countStorageItems(asGood) >= row.heroes.length;
+    });
   });
-  if (filters.sortKey === "none") return filtered;
-  const direction = filters.sortDirection === "asc" ? 1 : -1;
-  return filtered
-    .map((item, originalIndex) => ({ item, originalIndex }))
-    .sort((left, right) => {
-      const comparison = filters.sortKey === "rarity"
-        ? RARITY_ORDER.indexOf(left.item.rarity) - RARITY_ORDER.indexOf(right.item.rarity)
-        : filters.sortKey === "requiredLevel"
-          ? (left.item.item.requiredLevel ?? 1) - (right.item.item.requiredLevel ?? 1)
-          : left.item.item.name.localeCompare(right.item.item.name, "fr", { sensitivity: "base" });
-      return comparison === 0 ? left.originalIndex - right.originalIndex : comparison * direction;
-    })
-    .map(({ item }) => item);
+}
+
+/** Lines nobody can wear for now, mostly because of their level. */
+export function findUnusableStorageRows(rows: StorageRowView[]): StorageRowView[] {
+  return rows.filter((row) => !row.locked && row.heroes.length > 0 && row.heroes.every((hero) => hero.verdict === "blocked"));
+}
+
+/** Lines worth a warning before recycling: they improve a hero, and nothing in the chest does it as well. */
+export function findUsefulStorageRows(rows: StorageRowView[], chest: StorageRowView[]): StorageRowView[] {
+  const useless = new Set(findUselessStorageRows(chest).map((row) => row.copiesId));
+  return rows.filter((row) => !useless.has(row.copiesId) && getStorageVerdict(row, null) === "better");
+}
+
+/** A group of lines the player can tick for recycling in one press. */
+export interface StorageQuickPickView { id: string; label: string; hint: string; instanceIds: string[]; count: number }
+
+const rarityPickLabels: Record<Rarity, string> = {
+  common: "Communs", uncommon: "Inhabituels", rare: "Rares", epic: "Épiques", legendary: "Légendaires",
+};
+
+/** Quick choices for recycling, without the empty ones; protected items are never part of them. */
+export function createStorageQuickPicks(rows: StorageRowView[], chest: StorageRowView[] = rows): StorageQuickPickView[] {
+  const pick = (id: string, label: string, hint: string, picked: StorageRowView[]) => ({ id, label, hint, instanceIds: picked.flatMap((row) => row.instanceIds), count: countStorageItems(picked) });
+  const rarities = RARITY_ORDER.map((rarity) => pick(rarity, rarityPickLabels[rarity], `Tous les objets de cette rareté : ${rarityPickLabels[rarity].toLocaleLowerCase("fr")}`, rows.filter((row) => !row.locked && row.rarity === rarity)));
+  return [
+    pick("useless", "Sans gain", "N’améliorent aucun héros, ou le coffre contient déjà mieux pour tous", findUselessStorageRows(rows, chest)),
+    pick("unusable", "Inutilisables", "Aucun héros ne peut les porter pour l’instant", findUnusableStorageRows(rows)),
+    ...rarities,
+  ].filter((view) => view.count > 0);
+}
+
+/** Material names and amounts owned; boss components appear once the player has some. */
+export function createStorageReserveView(forgeMaterials: StoredForgeMaterialStack[]): StorageMaterialAmountView[] {
+  const { materials, bossComponents } = createForgeMaterialReserveView(forgeMaterials);
+  return [...materials, ...bossComponents.flatMap((group) => group.materials)].filter((material) => material.count > 0);
+}
+
+/** What the server gives back for these lines: same shared rule. */
+export function createRecycleGains(rows: StorageRowView[], items: ResolvedStorageItem[]): StorageMaterialAmountView[] {
+  const ids = new Set(rows.flatMap((row) => row.instanceIds));
+  const counts = new Map<string, number>();
+  for (const { instanceId, rarity, itemLevel, powerModelId } of items) {
+    if (!ids.has(instanceId)) continue;
+    for (const reward of getForgeRecycleRewards(rarity, itemLevel, powerModelId)) {
+      counts.set(reward.materialId, (counts.get(reward.materialId) ?? 0) + reward.count);
+    }
+  }
+  return createStorageReserveView([...counts].map(([materialId, count]) => ({ materialId, count }) as StoredForgeMaterialStack));
 }
 
 export function hasActiveStorageFilters(filters: StorageFilters): boolean {
   return Object.entries(defaultStorageFilters).some(([key, value]) => filters[key as keyof StorageFilters] !== value);
 }
 
-export function countActiveAdvancedStorageFilters(filters: StorageFilters): number {
-  return [
-    filters.rarity !== defaultStorageFilters.rarity,
-    filters.itemType !== defaultStorageFilters.itemType,
-    filters.levelRange !== defaultStorageFilters.levelRange,
-    filters.sortKey !== defaultStorageFilters.sortKey,
-    filters.sortKey !== "none" && filters.sortDirection !== defaultStorageFilters.sortDirection,
-  ].filter(Boolean).length;
-}
-
-const storageHeroStatKeys: readonly CanonicalHeroStat[] = ["str", "agi", "end", "int", "wiz", "dex", "luk"];
-
-function createStorageHeroChoiceView(hero: Hero, lockedHeroIds: readonly string[]): StorageHeroChoiceView {
-  const baseStats = hero.baseStats ?? { str: 5, agi: 5, end: 5, int: 5, wiz: 5, dex: 5, luk: 5 };
-  return {
-    heroId: hero.id,
-    heroName: hero.name,
-    portrait: {
-      id: hero.id,
-      name: hero.name,
-      classType: hero.classType,
-      gender: hero.gender,
-      spriteIndex: hero.spriteIndex,
-    },
-    identityLabel: `${hero.classType} · Niv. ${hero.level}`,
-    stats: storageHeroStatKeys.map((key) => ({
-      id: key,
-      label: CANONICAL_HERO_STAT_PRESENTATION[key].short,
-      name: CANONICAL_HERO_STAT_PRESENTATION[key].name,
-      value: String(baseStats[key] ?? 0),
-    })),
-    subStats: [
-      { id: "hp", label: "PV", value: `${Math.max(0, Math.floor(hero.currentHp))}/${Math.max(1, hero.calculatedStats.maxHp)}` },
-      { id: "mana", label: "PM", value: `${Math.max(0, Math.floor(hero.currentMana))}/${Math.max(0, hero.calculatedStats.maxMana)}` },
-      { id: "dps", label: "DPS", value: hero.calculatedStats.estimatedDps.toFixed(2) },
-      { id: "physical-damage", label: "Dég. phys.", value: String(hero.calculatedStats.physicalDamage) },
-      { id: "magic-damage", label: "Dég. mag.", value: String(hero.calculatedStats.magicDamage) },
-      { id: "physical-defense", label: "Déf. phys.", value: String(hero.calculatedStats.physicalDefense) },
-      { id: "magic-defense", label: "Déf. mag.", value: String(hero.calculatedStats.magicDefense) },
-      { id: "speed", label: "Vitesse", value: String(hero.calculatedStats.speed) },
-      { id: "critical", label: "Critique", value: `${hero.calculatedStats.criticalChance}%` },
-      { id: "dodge", label: "Esquive", value: `${hero.calculatedStats.dodgeChance}%` },
-    ],
-    blockedReason: lockedHeroIds.includes(hero.id) ? "Équipement verrouillé pendant l’expédition" : undefined,
-  };
-}
-
-export function createStorageHeroChoiceViews(
-  heroes: Hero[],
-  lockedHeroIds: readonly string[] = [],
-): StorageHeroChoiceView[] {
-  return heroes.map((hero) => createStorageHeroChoiceView(hero, lockedHeroIds));
-}
-
-export function createStorageHeroItemChoiceViews(
-  hero: Hero | null,
-  storedItems: StoredItemInstance[],
-): StorageHeroItemChoiceView[] {
-  if (!hero) return [];
-  return resolveStorageItems(storedItems).flatMap((instance): StorageHeroItemChoiceView[] => {
-    const target = createEquipmentCandidateTargetView(hero, instance);
-    if (!target?.candidate) return [];
-    return [{
-      instanceId: instance.instanceId,
-      item: createEquipmentItemView(instance.item, instance.rarity),
-      slotLabel: target.label,
-      blockedReason: target.candidate.levelBlocked ? `Niveau ${target.candidate.requiredLevel} requis` : undefined,
-    }];
-  });
-}
-
-export function createStorageEquipmentDecisionView(
-  selectedItem: StoredItemInstance | null,
-  heroes: Hero[],
-  lockedHeroIds: readonly string[] = [],
-): StorageEquipmentDecisionView | null {
-  if (!selectedItem) return null;
-  const resolvedSelectedItem = resolveStoredEquipmentItem(selectedItem);
-  if (!resolvedSelectedItem) return null;
-  const targets = heroes.flatMap((hero): StorageHeroEquipmentTargetView[] => {
-    const target = createEquipmentCandidateTargetView(hero, selectedItem);
-    if (!target) return [];
-    const candidate = target.candidate;
-    return [{
-      ...createStorageHeroChoiceView(hero, lockedHeroIds),
-      slot: target.key,
-      slotLabel: target.label,
-      currentItem: target.item,
-      candidate,
-      blockedReason: lockedHeroIds.includes(hero.id)
-        ? "Équipement verrouillé pendant l’expédition"
-        : target.blocked ? target.blockReason : candidate?.levelBlocked ? `Niveau ${candidate.requiredLevel} requis` : undefined,
-    }];
-  });
-  return {
-    instanceId: selectedItem.instanceId,
-    item: createEquipmentItemView(resolvedSelectedItem, selectedItem.rarity),
-    targets,
-  };
+export function countExtraStorageFilters(filters: StorageFilters): number {
+  return Number(filters.rarity !== "all") + Number(filters.levelRange !== "all");
 }

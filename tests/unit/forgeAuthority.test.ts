@@ -317,6 +317,38 @@ describe("authoritative novice forge", () => {
     expect(recycled.state.forgeMaterials).toEqual(rewards);
   });
 
+  describe("several items at once (CDI-164)", () => {
+    const item = (instanceId: string, rest = {}) => ({ instanceId, itemId: "starter_sword", itemLevel: 1, powerModelId: "legacy-fixed-v1" as const, rarity: "common" as const, ...rest });
+    const chest = () => ({ ...forgeState([]), storedItems: [item("a"), item("b", { rarity: "uncommon" }), item("c", { locked: true })] });
+
+    it("recycles them in one order with one summary", () => {
+      const { state, events } = applyForgeCommand(chest(), { type: "inventory.recycle_many", instanceIds: ["a", "b"] });
+      const rewards = [{ materialId: "metal_scrap", rarity: "common", count: 6 }, { materialId: "refined_metal", rarity: "uncommon", count: 2 }];
+      expect(state.storedItems.map((entry) => entry.instanceId)).toEqual(["c"]);
+      expect(state.forgeMaterials).toEqual(rewards);
+      expect(events).toEqual([{ type: "inventory.recycled_many", instanceIds: ["a", "b"], count: 2, rewards }]);
+      const again = applyForgeCommand(chest(), { type: "inventory.recycle", instanceId: "a" });
+      expect(again.state.forgeMaterials).toEqual([{ materialId: "metal_scrap", rarity: "common", count: 2 }]);
+    });
+
+    it("cancels the whole order for one protected or missing item", () => {
+      for (const id of ["c", "gone"]) {
+        const before = chest();
+        expect(() => applyForgeCommand(before, { type: "inventory.recycle_many", instanceIds: ["a", id] })).toThrow();
+        expect(before).toEqual(chest());
+      }
+      expect(() => applyForgeCommand(chest(), { type: "inventory.recycle", instanceId: "c" })).toThrow("protected");
+    });
+
+    it("protects and releases items without touching the others", () => {
+      const locked = applyForgeCommand(chest(), { type: "inventory.lock", instanceIds: ["a"], locked: true }).state;
+      expect(locked.storedItems).toEqual([item("a", { locked: true }), item("b", { rarity: "uncommon" }), item("c", { locked: true })]);
+      const free = applyForgeCommand(locked, { type: "inventory.lock", instanceIds: ["a", "c"], locked: false }).state;
+      expect(free.storedItems).toEqual([item("a"), item("b", { rarity: "uncommon" }), item("c")]);
+      expect(() => applyForgeCommand(chest(), { type: "inventory.lock", instanceIds: ["gone"], locked: true })).toThrow();
+    });
+  });
+
   it("recycles only the selected item instance", () => {
     const physical: CanonicalStatModifier[] = [{ stat: "physicalDamage", type: "flat", value: 2 }];
     const critical: CanonicalStatModifier[] = [{ stat: "criticalChance", type: "flat", value: 1 }];

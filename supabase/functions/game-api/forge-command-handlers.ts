@@ -12,3 +12,9 @@ export const cancelForge: TownCommandHandler<"forge.cancel"> = (context, command
 
 export const recycleInventory: TownCommandHandler<"inventory.recycle"> = (context, command) =>
   applyForgeCommand(context.town, command, context.rng);
+
+export const recycleInventoryBatch: TownCommandHandler<"inventory.recycle_many"> = (context, command) =>
+  applyForgeCommand(context.town, command, context.rng);
+
+export const lockInventory: TownCommandHandler<"inventory.lock"> = (context, command) =>
+  applyForgeCommand(context.town, command, context.rng);

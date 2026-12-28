@@ -107,7 +107,7 @@ const armorModifiers = [
 
 const weaponModifiers = ["physicalDamage", "magicDamage", "criticalChance", "speed"];
 
-const modifierLabels: Record<string, string> = {
+export const modifierLabels: Record<string, string> = {
   physicalDamage: 'Dégâts physiques', magicDamage: 'Dégâts magiques',
   criticalChance: 'Chances de critique', speed: 'Vitesse', maxHp: 'PV max', maxMana: 'Mana max',
   physicalDefense: 'Défense physique', magicDefense: 'Défense magique', dodgeChance: 'Chances d’esquive',

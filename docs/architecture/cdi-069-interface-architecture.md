@@ -141,9 +141,9 @@ La page suit un maître/détail à quatre zones :
 | Décision d'équipement | objet, héros cible, équipement actuel, comparaison et confirmation |
 
 `selectedItemInstanceId`, filtres, tri et cible d'équipement sont locaux.
-`StorageEquipmentDecisionPanel` montre, pour chaque héros compatible, son portrait,
-son niveau, l'emplacement visé, l'objet actuel, les effets gagnés/perdus et les
-statistiques dérivées avant/après. Il signale le niveau requis, le blocage de
+`StorageItemDetail` montre l’équipement porté par le héros choisi, le détail d’une
+pièce portée au clic, ou les statistiques avant/après de l’objet du Coffre. Sans
+héros choisi, il liste les héros avec leur visage et un verdict. Il signale le niveau requis, le blocage de
 main gauche et tout objet déplacé par une arme à deux mains.
 
 L'action `Remplacer` est atomique : le serveur équipe le nouvel objet et restitue
@@ -220,8 +220,10 @@ App
       │  └─ DungeonHistoryPanel
       ├─ StoragePage
       │  ├─ StorageToolbar
-      │  ├─ ItemInventoryPanel
-      │  └─ StorageEquipmentDecisionPanel
+      │  ├─ StorageItemList
+      │  ├─ StorageRecycleBar
+      │  └─ StorageItemDetail
+      │     └─ StorageHeroGear
       └─ AccountPage
          ├─ AccountIdentityPanel
          ├─ SyncStatusPanel
@@ -305,9 +307,9 @@ Donjon ajoute raisons de blocage, statistiques de combat et callbacks
 `hero.activity`. La capacité active vient de `ACTIVE_HERO_LIMIT` dans le domaine
 partagé et n'est plus recopiée dans les panneaux.
 
-`EquipmentDecisionPanel` et `StorageEquipmentDecisionPanel` répondent à deux
+`EquipmentDecisionPanel` et `StorageItemDetail` répondent à deux
 contextes différents : un emplacement du héros d'un côté, un objet du Coffre et
-plusieurs héros candidats de l'autre. Ils partagent `EquipmentChangeSummary` et
+plusieurs héros candidats de l'autre. Ils partagent
 les projections pures de `heroEquipmentPresentation`, alignées sur la transition
 autoritaire. Aucun composant ne simule lui-même l'équipement.
 

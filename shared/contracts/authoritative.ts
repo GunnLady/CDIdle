@@ -147,6 +147,8 @@ export interface CanonicalStoredItemInstance {
   modifiers?: CanonicalStatModifier[];
   sourceDungeonId?: string;
   sourceZoneId?: string;
+  /** Set by the player: a protected item is never recycled (CDI-164). */
+  locked?: boolean;
 }
 
 export type CanonicalHeroEquipment = Partial<Record<
@@ -346,6 +348,8 @@ export type CanonicalGameCommand =
   | { type: "hero.equip"; heroId: string; instanceId: string }
   | { type: "hero.unequip"; heroId: string; slot: "mainHand" | "offHand" | "armor" | "accessory" }
   | { type: "inventory.recycle"; instanceId: string }
+  | { type: "inventory.recycle_many"; instanceIds: string[] }
+  | { type: "inventory.lock"; instanceIds: string[]; locked: boolean }
   | { type: 'forge.start'; recipeId: string; levelBandMin?: number }
   | { type: "forge.finalize"; previewId: string; acceptUpgrade?: boolean; chosenModifierStat?: string }
   | { type: "forge.cancel"; previewId: string }
@@ -369,10 +373,13 @@ export interface CanonicalCommandEnvelope {
   command: CanonicalGameCommand;
 }
 
+/** Most items one recycling or protection order can name. */
+export const MAX_INVENTORY_BATCH = 500;
+
 export const CANONICAL_COMMAND_TYPES = [
   "onboarding.offer", "onboarding.start", "building.upgrade", "citizens.allocate", "district.unlock",
   "hero.recruit", "hero.recruit_offer", "hero.recruit_confirm", "hero.recruit_cancel", "hero.dismiss", "hero.activity", "hero.choose_vocation", "hero.equip", "hero.unequip",
-  "inventory.recycle", "forge.start", "forge.finalize", "forge.cancel",
+  "inventory.recycle", "inventory.recycle_many", "inventory.lock", "forge.start", "forge.finalize", "forge.cancel",
   "cheat.grant_resources", "cheat.set_highest_floor",
   "dungeon.explore", "dungeon.auto_advance", "dungeon.select_floor", "dungeon.resolve", "dungeon.auto_explore", "dungeon.retreat", "dungeon.resume", "dungeon.checkpoint_decide", "dungeon.select_farm_zone",
 ] as const;
@@ -440,6 +447,18 @@ function validateCanonicalCommandPayload(command: Record<string, unknown>): stri
       if (!hasOnlyKeys(command, ["type", "instanceId"])) errors.push("command contains unsupported fields");
       requireString("instanceId");
       break;
+    case "inventory.recycle_many":
+    case "inventory.lock": {
+      const isLock = command.type === "inventory.lock";
+      if (!hasOnlyKeys(command, isLock ? ["type", "instanceIds", "locked"] : ["type", "instanceIds"])) errors.push("command contains unsupported fields");
+      const ids = command.instanceIds;
+      if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_INVENTORY_BATCH
+        || ids.some((id) => typeof id !== "string" || !id.trim()) || new Set(ids).size !== ids.length) {
+        errors.push(`command.instanceIds must list 1 to ${MAX_INVENTORY_BATCH} different items`);
+      }
+      if (isLock && typeof command.locked !== "boolean") errors.push("command.locked must be a boolean");
+      break;
+    }
     case "forge.start":
       if (!hasOnlyKeys(command, ["type", "recipeId", "levelBandMin"])) errors.push("command contains unsupported fields");
       requireString("recipeId");
@@ -728,7 +747,8 @@ export function validateCanonicalHero(input: unknown, path = "hero"): string[] {
           errors.push(`${path}.equipment.${slot} must be an object or null`);
           continue;
         }
-        if (!hasOnlyKeys(equipped, ["instanceId", "itemId", "itemLevel", "powerModelId", "rarity", "modifiers", "sourceDungeonId", "sourceZoneId"])) errors.push(`${path}.equipment.${slot} contains unsupported fields`);
+        if (!hasOnlyKeys(equipped, ["instanceId", "itemId", "itemLevel", "powerModelId", "rarity", "modifiers", "sourceDungeonId", "sourceZoneId", "locked"])) errors.push(`${path}.equipment.${slot} contains unsupported fields`);
+        if (equipped.locked !== undefined && typeof equipped.locked !== "boolean") errors.push(`${path}.equipment.${slot}.locked is invalid`);
         if (typeof equipped.instanceId !== "string" || !equipped.instanceId.trim()) errors.push(`${path}.equipment.${slot}.instanceId is required`);
         if (typeof equipped.itemId !== "string" || !equipped.itemId.trim()) errors.push(`${path}.equipment.${slot}.itemId is required`);
         if (!Number.isInteger(equipped.itemLevel) || Number(equipped.itemLevel) < 1 || Number(equipped.itemLevel) > 40) errors.push(`${path}.equipment.${slot}.itemLevel is invalid`);
@@ -823,7 +843,8 @@ export function validateCanonicalGameState(input: unknown): string[] {
         errors.push(`storedItems[${index}] must be an object`);
         return;
       }
-      if (!hasOnlyKeys(entry, ["instanceId", "itemId", "itemLevel", "powerModelId", "rarity", "modifiers", "sourceDungeonId", "sourceZoneId"])) errors.push(`storedItems[${index}] contains unsupported fields`);
+      if (!hasOnlyKeys(entry, ["instanceId", "itemId", "itemLevel", "powerModelId", "rarity", "modifiers", "sourceDungeonId", "sourceZoneId", "locked"])) errors.push(`storedItems[${index}] contains unsupported fields`);
+      if (entry.locked !== undefined && typeof entry.locked !== "boolean") errors.push(`storedItems[${index}].locked is invalid`);
       if (typeof entry.instanceId !== "string" || !entry.instanceId.trim()) errors.push(`storedItems[${index}].instanceId is required`);
       if (typeof entry.itemId !== "string" || !entry.itemId.trim()) errors.push(`storedItems[${index}].itemId is required`);
       if (!Number.isInteger(entry.itemLevel) || Number(entry.itemLevel) < 1 || Number(entry.itemLevel) > 40) errors.push(`storedItems[${index}].itemLevel is invalid`);

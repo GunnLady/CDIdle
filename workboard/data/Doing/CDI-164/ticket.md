@@ -1,7 +1,7 @@
 ---
 id: CDI-164
 title: Rendre la page Coffre facile à lire et à utiliser
-status: ToDo
+status: Doing
 area: frontend
 priority: P1
 size: L
@@ -10,7 +10,7 @@ source: Demande utilisateur du 28 décembre 2026 - la page Coffre est difficile 
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["src/components/storage/StoragePage.tsx","src/components/storage/StorageToolbar.tsx","src/components/storage/ItemInventoryPanel.tsx","src/components/storage/StorageEquipmentDecisionPanel.tsx","src/domain/storagePresentation.ts","src/domain/heroEquipmentPresentation.ts","tests/browser/storagePage.responsive.browser.spec.ts"]
+related_docs: ["src/components/storage/StoragePage.tsx","src/components/storage/StorageToolbar.tsx","src/components/storage/StorageItemList.tsx","src/components/storage/StorageItemDetail.tsx","src/domain/storagePresentation.ts","src/domain/heroEquipmentPresentation.ts","tests/browser/storagePage.responsive.browser.spec.ts"]
 ---
 
 # CDI-164 — Rendre la page Coffre facile à lire et à utiliser
@@ -41,6 +41,7 @@ Mesuré le 28 décembre 2026 sur la vraie page, dans le cadre du jeu, avec 57 ob
 | Trop de boutons | 171 dans l'inventaire, dont « Équiper » et « Recycler » répétés sur chaque carte |
 | Aucun repère de choix | rien n'indique si un objet est meilleur que l'équipement porté avant d'avoir choisi l'objet puis le héros |
 | Rareté peu visible | même couleur dorée pour toutes les raretés |
+| Libellés non traduits | certaines résistances s’affichent « windResistance » dans le détail d’un objet |
 | Tri du ménage objet par objet | un recyclage et une confirmation par objet, aucun moyen de protéger un objet |
 
 Sur mobile, le panneau des héros commence après toute la liste, à 15 616 px.
@@ -89,12 +90,22 @@ Ce sont des avis de développeurs et de joueurs, pas des études.
 - Présentation préparée hors de React ; réutiliser les calculs et composants existants.
 - Le menu principal et la barre du haut ne changent pas.
 
-## A decider avec l'utilisateur
+## Decisions
 
-- Maquette.
-- Recyclage groupé : le serveur recycle aujourd'hui un objet par commande (`inventory.recycle`) ; une commande groupée
-  est à créer.
-- Verrou : il doit être sauvegardé, donc ajouté à l'état du joueur. Dans ce ticket ou plus tard ?
+- Maquette montrée dans le cadre du jeu ; l'utilisateur a demandé de continuer, puis deux ajouts : le visage des héros
+  en gros plan, et l'équipement porté affiché à droite quand un héros est choisi, avec le détail de chaque pièce au clic.
+- Recyclage groupé et protection sont faits dans ce ticket, avec deux commandes serveur.
+
+- Le cadenas se ferme et s'ouvre directement sur chaque ligne de la liste, à la demande de l'utilisateur ; il n'y a plus de
+  bouton « Protéger » dans le détail.
+- « Séparer » affiche une ligne par exemplaire d'un objet possédé en plusieurs fois, pour n'en protéger ou n'en recycler
+  qu'un ; « Regrouper » les remet ensemble.
+- Recyclage par groupe demandé ensuite par l'utilisateur : « Sans gain », « Inutilisables » ou une rareté. Chaque bouton
+  coche les objets ; rien n'est recyclé sans la confirmation.
+- « Sans gain » : l'objet n'améliore aucun héros, ou le coffre garde assez d'objets au moins aussi bons pour que chaque
+  héros en ait un. Un objet dont un héros n'a pas encore le niveau n'en fait pas partie.
+- « Inutilisables » : aucun héros ne peut porter l'objet pour l'instant.
+- Une arme qui baisse les dégâts par seconde est « Moins bien », quels que soient ses autres bonus.
 
 ## Dependances
 
@@ -102,13 +113,13 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Maquette validée par l'utilisateur avant tout code.
-- [ ] À l'ouverture, au moins huit objets entièrement visibles en 1920 × 1080 et cinq en 1366 × 768.
-- [ ] Un seul défilement pour la liste ; aucun libellé ni quantité coupé, de 360 à 1920 px.
-- [ ] Aucun texte sous 13 px.
-- [ ] Pour un héros choisi, chaque objet montre s'il est meilleur, mitigé ou moins bon, sans l'ouvrir.
-- [ ] « Équiper » équipe vraiment et reste visible sans défiler.
-- [ ] Recycler dix objets demande une seule confirmation ; un objet protégé n'est jamais recyclé.
+- [x] Maquette montrée avant de coder la page ; l'utilisateur a demandé de continuer.
+- [x] À l'ouverture, au moins huit objets entièrement visibles en 1920 × 1080 et cinq en 1366 × 768.
+- [x] Un seul défilement pour la liste ; aucun libellé ni quantité coupé, de 360 à 1920 px.
+- [x] Aucun texte sous 13 px.
+- [x] Pour un héros choisi, chaque objet montre s'il est meilleur, mitigé ou moins bon, sans l'ouvrir.
+- [x] « Équiper » équipe vraiment et reste visible sans défiler.
+- [x] Recycler dix objets demande une seule confirmation ; un objet protégé n'est jamais recyclé.
 - [ ] Page validée par l'utilisateur dans le vrai jeu.
 
 ## Tests
@@ -131,4 +142,11 @@ Coffre du jeu local avec un vrai inventaire : trouver une amélioration, l'équi
 
 ## Handoff
 
-Indiquer la maquette retenue, les décisions, les commandes exécutées et les limites.
+- Commandes ajoutées : `inventory.recycle_many` (tout ou rien) et `inventory.lock`. Champ facultatif `locked` sur un
+  objet ; les sauvegardes existantes restent valides sans migration.
+- Au déploiement, publier le serveur avant l'interface : l'ancien serveur ne connaît pas ces commandes.
+- Seuls les objets identiques en tout point sont regroupés. Un objet masqué par un filtre n'est jamais recyclé.
+- La fiche complète des caractéristiques d'un héros n'est plus sur cette page ; elle reste dans Aventuriers.
+- Vérifié dans le vrai jeu local avec un compte jetable : équiper, protéger, recycler quatre objets, recharger.
+- Sur un vrai coffre de 65 objets, « Sans gain » en coche 26 et garde la meilleure arme de chaque héros.
+- Limite : en 1280 × 720, trois objets entiers sont visibles à l'ouverture.

@@ -74,11 +74,15 @@ export function formatCanonicalTownEvent(event: Record<string, unknown>): TownEv
   if (event.type === "forge.preview_cancelled") {
     return { message: "🔥 Forge annulée : les matériaux de base restent consumés.", type: "info" };
   }
-  if (event.type === "inventory.recycled" && Array.isArray(event.rewards)) {
+  if ((event.type === "inventory.recycled" || event.type === "inventory.recycled_many") && Array.isArray(event.rewards)) {
     const rewards = event.rewards.map((reward) => {
       const entry = reward as Record<string, unknown>;
       return `${entry.count} ${MATERIAL_LABELS[String(entry.materialId)] ?? entry.materialId}`;
     }).join(", ");
+    if (event.type === "inventory.recycled_many") {
+      const count = Number(event.count);
+      return { message: `♻️ ${count} objet${count > 1 ? "s recyclés" : " recyclé"} : ${rewards}.`, type: "loot" };
+    }
     const item = getItemById(String(event.itemId));
     const itemName = typeof event.itemName === 'string' && event.itemName ? event.itemName : item?.name ?? event.itemId;
     return { message: `♻️ ${itemName} recyclé : ${rewards}.`, type: "loot" };
