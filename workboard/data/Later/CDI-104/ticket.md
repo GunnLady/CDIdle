@@ -114,3 +114,8 @@ Réunir le verdict visuel final de l'utilisateur et les contrôles interactifs r
 Actualiser plan et matrice V01–V18 avec preuves, métriques, verdict utilisateur et procédure de repli. Décrire distinctement toute publication autorisée et utiliser cdidle-ci-monitor si une CI distante doit alors être suivie.
 
 Indiquer fichiers, commandes réellement exécutées, résultats et limites. Ne pas clore avec un écart réel non corrigé ; ne pas attribuer au présent ticket la livraison de ses successeurs.
+
+## Reporté de CDI-116 (28 décembre 2026)
+
+- [ ] Jouer une vraie session connectée : fluidité, et même nombre de commandes envoyées avec ou sans animations.
+- [ ] Masquer réellement l'onglet pendant un combat : la scène ne travaille plus, puis reprend correctement.

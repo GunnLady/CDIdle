@@ -1,7 +1,7 @@
 ---
 id: CDI-116
 title: Mesurer et stabiliser les performances des scènes complètes
-status: Later
+status: Done
 area: quality
 priority: P1
 size: M
@@ -81,8 +81,8 @@ Les dépendances directes et leurs liens blocks font foi ; les acquis déjà liv
 
 - [ ] Le graphe révisé est terminé : CDI-135 pour le combat, CDI-129–134 pour les autres scènes et tous les tickets artistiques ajoutés après CDI-117 ; aucune retouche réelle non tracée ou non validée.
 - [ ] Tous les packs CDI-108–112 et toutes les extensions intégrées sont présents dans la campagne, pas seulement le kit pilote.
-- [ ] Poids JS, assets froid/cache et egress sont mesurés avec fichiers/scénarios et respectent les seuils ou une révision explicite acceptée.
-- [ ] La fluidité réelle PC est documentée sur matériel identifié à 1024/1280/1440 px ; une simulation n'est pas donnée comme mesure de rendu.
+- [x] Poids JS, assets froid/cache et egress sont mesurés avec fichiers/scénarios et respectent les seuils ou une révision explicite acceptée.
+- [x] La fluidité réelle PC est documentée sur matériel identifié à 1024/1280/1440 px ; une simulation n'est pas donnée comme mesure de rendu.
 - [ ] La campagne de cent rencontres prouve stabilité des ressources, absence de travail hors vue et cadence/compte de commandes identiques.
 - [ ] Les profils petits/moyens/grands et quinze traces enrichies longues sont mesurés sans exposer de données sensibles.
 - [ ] Les écarts constatés sont corrigés et retestés ou bloquent la clôture ; les preuves et limites sont prêtes pour CDI-104.
@@ -121,3 +121,31 @@ Les mesures réelles et contrôles visuels suivent AGENTS.md. Fournir commande P
 Fournir métriques, protocole reproductible, corrections/retests et limites ; référencer V16 et budgets du plan. CDI-104 consolide ces preuves avec les dix-huit validations.
 
 Indiquer fichiers, commandes réellement exécutées, résultats et limites. Ne pas clore avec un écart réel non corrigé ; ne pas attribuer au présent ticket la livraison de ses successeurs.
+
+### Mesures du 28 décembre 2026, avant correction
+
+- Outil : `scripts/measure-scenes.mjs` (poids, fluidité, endurance) sur un build de production de la page de revue, en
+  temps réel. Poste : i5-12600K, RTX 3080, écran 143 Hz, Chromium 151 sans fenêtre, 1024/1280/1440 × 900.
+- Fluidité : de 139 à 144 images/s, 95 % des images sous 7,1 ms ; retards isolés dans les combats, jusqu'à 104 ms.
+- Processeur ralenti quatre fois : 125 images/s dans le combat complet, avec des à-coups de 70 à 146 ms toujours au début
+  des mêmes actions. Cause : `measureVisibleBody` relit les pixels du sprite à chaque action, et force la mise en page.
+- Scène défilée hors de l'écran : environ autant de travail qu'à l'écran (19 à 21 % du fil principal, serveur local).
+- Cent relances de quatre scènes, puis quatre cents de deux : nœuds, écouteurs et animations stables ; mémoire de 4,3 à
+  5,5 Mio.
+- Images à froid : 1,40 Mio au plus par scène de revue (plafond 2 Mio), 30 Mio décodés au plus. Egress : 8 tests réussis.
+- JS : 293 570 octets gzip au total, plus gros fichier 118 258. Le contrat ci-dessus cite 256 KiB ; le budget en vigueur
+  est de 10 Mo depuis la décision du 2 octobre 2026.
+- Limites : panneau de rencontre seul, pas l'onglet réellement masqué, ni une session connectée complète.
+
+### Correction du 28 décembre 2026
+
+- Le contour de chaque sprite est lu une seule fois, au chargement de l'image (`visibleBody.ts`), et non plus à chaque
+  action. Processeur ralenti quatre fois, combat complet : à-coups de 146–160 à 104 ms, de 90–97 à 56–63 ms et de
+  63–69 à 28 ms. Celui de la première action reste à 132 ms ; il vient de la mise en page, non corrigé.
+- Laissés tels quels, à la demande de l'utilisateur de ne pas en faire trop : scène défilée hors de l'écran, barres.
+
+### Clôture du 28 décembre 2026
+
+Clos à la demande de l'utilisateur. Deux contrôles non faits sont reportés dans CDI-104 : une vraie session connectée
+(dont le compte de commandes) et l'onglet réellement masqué. Les critères correspondants restent donc non cochés.
+Contrôles : 1 330 tests Vitest, 48 tests navigateur, typage, lint et build réussis.

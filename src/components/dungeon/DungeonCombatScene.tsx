@@ -27,7 +27,7 @@ import { SpellBolt } from "./SpellBolt";
 import { StaticTrap } from "./StaticTrap";
 import { SpellCast } from "./SpellCast";
 import { TeamSong } from "./TeamSong";
-import { BODY_UNITS, useVisibleBody, type BodyBox } from "./visibleBody";
+import { BODY_UNITS, readOutline, useVisibleBody, type BodyBox } from "./visibleBody";
 import { EnigmaRunes } from "./EnigmaRunes";
 import { TRAP_PARTS, TrapBite } from "./TrapDevice";
 import { AmbushAttack } from "./AmbushAttack";
@@ -170,6 +170,8 @@ function VisualAsset({ className, clip, testId, visualKey, cast, assault, transf
             onLoad={(event) => {
               const image = event.currentTarget;
               if (image.naturalHeight) setLoaded({ url, ratio: image.naturalWidth / image.naturalHeight });
+              // Read now, so that the first attack does not wait for it.
+              readOutline(image);
             }}
             src={url}
             style={clip ? { ...style, clipPath: clip } : style}

@@ -8,11 +8,16 @@ interface Point { x: number; y: number }
  */
 export interface BodyBox extends Box { sprite: Box; tips?: { left: Point; right: Point } }
 
-/** Visible part of the sprite, in % of the actor box: small creatures fill only part of it. */
-export function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
-  const shell = image?.parentElement;
-  if (!image?.naturalHeight || !shell?.offsetHeight || typeof CanvasRenderingContext2D === "undefined") return null;
-  const size = 64;
+const size = 64;
+interface Outline { minX: number; minY: number; maxX: number; maxY: number; left: Point; right: Point }
+/** Reading pixels is slow and a picture never changes: each one is read once (CDI-116). */
+const outlines = new Map<string, Outline | null>();
+
+/** Visible pixels of a loaded picture, on a grid of 64 by 64. */
+export function readOutline(image: HTMLImageElement): Outline | null {
+  if (!image.naturalHeight || typeof CanvasRenderingContext2D === "undefined") return null;
+  const known = outlines.get(image.currentSrc);
+  if (known !== undefined) return known;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -28,7 +33,6 @@ export function measureVisibleBody(image: HTMLImageElement | null | undefined): 
     minY = Math.min(minY, Math.floor(index / size));
     maxY = Math.max(maxY, Math.floor(index / size) + 1);
   }
-  if (maxX < 0) return null;
   const tip = (from: number, to: number) => {
     for (let index = minY * size; index < maxY * size; index += 1) {
       const column = index % size;
@@ -37,6 +41,18 @@ export function measureVisibleBody(image: HTMLImageElement | null | undefined): 
     return { x: (from + to) / 2, y: (minY + maxY) / 2 };
   };
   const edge = Math.max(2, Math.round((maxX - minX) * 0.16));
+  const outline = maxX < 0 ? null : { minX, minY, maxX, maxY, left: tip(minX, minX + edge), right: tip(maxX - edge, maxX) };
+  if (image.currentSrc) outlines.set(image.currentSrc, outline);
+  return outline;
+}
+
+/** Visible part of the sprite, in % of the actor box: small creatures fill only part of it. */
+export function measureVisibleBody(image: HTMLImageElement | null | undefined): BodyBox | null {
+  const shell = image?.parentElement;
+  if (!image?.naturalHeight || !shell?.offsetHeight) return null;
+  const outline = readOutline(image);
+  if (!outline) return null;
+  const { minX, minY, maxX, maxY } = outline;
   // The sprite is drawn bottom-centred in its box, "contain" or height-fitted.
   const ratio = image.naturalWidth / image.naturalHeight;
   const drawnHeight = Math.min(image.offsetHeight, image.offsetWidth / ratio);
@@ -49,7 +65,7 @@ export function measureVisibleBody(image: HTMLImageElement | null | undefined): 
     y: ((y + (point.y / size) * drawnHeight) / shell.offsetHeight) * 100,
   });
   return {
-    tips: { left: place(tip(minX, minX + edge)), right: place(tip(maxX - edge, maxX)) },
+    tips: { left: place(outline.left), right: place(outline.right) },
     left: ((x + (minX / size) * drawnWidth) / shell.offsetWidth) * 100,
     top: ((y + (minY / size) * drawnHeight) / shell.offsetHeight) * 100,
     width: (((maxX - minX) / size) * drawnWidth / shell.offsetWidth) * 100,
