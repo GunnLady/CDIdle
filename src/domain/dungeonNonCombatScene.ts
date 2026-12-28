@@ -2,7 +2,7 @@ import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/aut
 import { createDungeonChallengeSceneView } from "./dungeonChallengeScene";
 import { actorVisualKey, createDungeonCombatSceneView, rewardText, type DungeonCombatSceneView } from "./dungeonCombatScene";
 import { getDungeonNonCombatSceneSlot } from "./dungeonSceneLayout";
-import type { EncounterSceneReward, EncounterSceneState, EncounterSceneTimeline } from "./encounterSceneProjection";
+import { revealedRewards, type EncounterSceneReward, type EncounterSceneState, type EncounterSceneTimeline } from "./encounterSceneProjection";
 
 function chestText(reward: EncounterSceneReward): string {
   return reward.kind === "empty" ? "Coffre vide" : rewardText(reward);
@@ -21,7 +21,7 @@ export function createDungeonNonCombatSceneView(
     ? timeline.steps.slice(0, scene.visibleCount).find((step) => step.type === "party.restored") ?? scene.activeStep
     : scene.activeStep;
   const base = createDungeonCombatSceneView({ ...scene, activeStep, complete: false });
-  const details = kind === "treasure" ? scene.rewards.map(chestText) : [];
+  const details = kind === "treasure" ? revealedRewards(timeline, scene).map(chestText) : [];
   const recoveryDetails = base.actors.flatMap((actor) => {
     const effects = base.effects.filter((effect) => effect.targetActorId === actor.id);
     return effects.length > 0 ? [`${actor.name} : ${effects.map((effect) => effect.label).join(", ")}`] : [];

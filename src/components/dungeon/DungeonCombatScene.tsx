@@ -879,7 +879,6 @@ export default function DungeonCombatScene({
                 className={styles.nonCombatSummaryItem}
                 data-testid="dungeon-non-combat-summary-item"
                 key={`${view.encounterId}:${index}:${detail}`}
-                style={{ "--summary-delay": `${index * DUNGEON_COMBAT_EFFECT_STAGGER_MS * timingScale}ms` } as SceneStyle}
               >
                 {detail}
               </li>

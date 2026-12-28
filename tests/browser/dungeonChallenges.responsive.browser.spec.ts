@@ -114,3 +114,33 @@ test("keeps every challenge keyboard-focusable and loads one background plus its
     await page.close();
   }
 });
+
+test("keeps the outcome and the winnings centred while they arrive (CDI-104)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&integrated=1&status-effects=riddle");
+  await page.getByRole("button", { name: "×2" }).first().click();
+  await page.getByRole("button", { name: /Rejouer/ }).first().click();
+  const seen = await page.getByTestId("dungeon-combat-stage").evaluate(async (stage) => {
+    const lines: { text: string; offset: number }[] = [];
+    const end = performance.now() + 7_000;
+    while (performance.now() < end) {
+      const middle = stage.getBoundingClientRect().left + stage.getBoundingClientRect().width / 2;
+      const rows = new Map<number, DOMRect[]>();
+      const items = [...stage.querySelectorAll("[data-testid=dungeon-non-combat-summary-item]")];
+      for (const item of items) {
+        const box = item.getBoundingClientRect();
+        const row = Math.round(box.top / 20);
+        rows.set(row, [...(rows.get(row) ?? []), box]);
+      }
+      for (const boxes of rows.values()) {
+        const left = Math.min(...boxes.map((box) => box.left)), right = Math.max(...boxes.map((box) => box.right));
+        lines.push({ text: items.map((item) => item.textContent).join(" / "), offset: Math.abs((left + right) / 2 - middle) });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    }
+    return lines;
+  });
+  expect([...new Set(seen.map(({ text }) => text))]).toContain("Épreuve réussie / Or +8 / Débris métalliques ×2");
+  expect(seen.some(({ text }) => text === "Épreuve réussie / Or +8")).toBe(false);
+  expect(Math.max(...seen.map(({ offset }) => offset))).toBeLessThan(3);
+});

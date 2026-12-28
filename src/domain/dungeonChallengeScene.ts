@@ -6,10 +6,11 @@ import {
   type DungeonCombatSceneView,
 } from "./dungeonCombatScene";
 import { getDungeonNonCombatSceneSlot } from "./dungeonSceneLayout";
-import type {
-  EncounterSceneReward,
-  EncounterSceneState,
-  EncounterSceneTimeline,
+import {
+  revealedRewards,
+  type EncounterSceneReward,
+  type EncounterSceneState,
+  type EncounterSceneTimeline,
 } from "./encounterSceneProjection";
 
 export const DUNGEON_CHALLENGE_KINDS = [
@@ -180,7 +181,7 @@ export function createDungeonChallengeSceneView(
     : scene.result === "defeat"
       ? "Épreuve échouée · progression maintenue"
       : null;
-  const rewardDetails = scene.rewards.map(rewardText);
+  const rewardDetails = revealedRewards(timeline, scene).map(rewardText);
   const waitingDetail = focus
     ? `${focus.name} relève l'épreuve`
     : announcedName(scene.activeStep?.summary) ?? (scene.activeStep?.summary || challengeLabels[record.kind]);

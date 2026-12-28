@@ -251,6 +251,12 @@ function rewardForEvent(event: CanonicalDungeonTranscriptEvent): EncounterSceneR
   return [];
 }
 
+/** Everything a special room gives, as soon as the first reward shows: the list never moves afterwards (CDI-104). */
+export function revealedRewards(timeline: EncounterSceneTimeline, scene: EncounterSceneState): EncounterSceneReward[] {
+  if (!scene.rewards.some(({ kind }) => kind !== "empty" && kind !== "gold-loss") || timeline.finalRewards.length === 0) return scene.rewards;
+  return [...scene.rewards.filter(({ kind }) => kind === "gold-loss"), ...timeline.finalRewards];
+}
+
 function finalRewardsForEncounter(encounter: CanonicalDungeonEncounterRecord): EncounterSceneReward[] {
   const received = encounter.transcript.flatMap(rewardForEvent);
   const rewards = encounter.rewards.loot.map((loot) => {

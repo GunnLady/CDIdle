@@ -1363,7 +1363,18 @@
   font-size: 0.9rem;
   font-weight: 700;
   overflow-wrap: anywhere;
-  animation: encounter-summary-item-arrival calc(420ms * var(--timing-scale, 1)) ease-out var(--summary-delay, 0ms) both;
+  animation: encounter-summary-item-arrival calc(420ms * var(--timing-scale, 1)) ease-out both;
+}
+
+/* The winnings stack under the outcome, which never moves, clear of the numbers over the heroes (CDI-104). */
+.scene:is([data-encounter-outcome="victory"], [data-encounter-outcome="defeat"]) .nonCombatSummary {
+  flex-flow: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.scene:is([data-encounter-outcome="victory"], [data-encounter-outcome="defeat"]) .nonCombatSummaryItem:not(:first-child) {
+  padding: 0.3rem 0.6rem;
 }
 
 .scene[data-encounter-outcome="victory"] .nonCombatSummaryItem:first-child {
