@@ -2,6 +2,7 @@ import type { CanonicalPendingClassTransition } from "../../../shared/contracts/
 import type { Hero } from "../../../shared/contracts/game";
 import Panel from "../../ui/components/Panel";
 import Button from "../../ui/primitives/Button";
+import HeroFace from "../HeroFace";
 
 export default function DungeonCheckpointDecision(props: {
   floor: number;
@@ -25,8 +26,9 @@ export default function DungeonCheckpointDecision(props: {
         {props.heroIds.map((id) => {
           const hero = heroById.get(id);
           if (!hero) return null;
-          return <li key={id} className="rounded-ui-control border border-ui-border-subtle bg-ui-surface p-2">
-            <strong>{hero.name}</strong> — {knockedOut.has(id) ? "KO, conserve sa place" : `${hero.currentHp}/${hero.calculatedStats.maxHp} PV`}
+          return <li key={id} className="flex items-center gap-2 rounded-ui-control border border-ui-border-subtle bg-ui-surface p-2">
+            <HeroFace hero={hero} />
+            <span className="min-w-0 flex-1 break-words"><strong>{hero.name}</strong> — {knockedOut.has(id) ? "KO, conserve sa place" : `${hero.currentHp}/${hero.calculatedStats.maxHp} PV`}</span>
           </li>;
         })}
       </ul>

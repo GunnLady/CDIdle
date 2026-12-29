@@ -282,7 +282,8 @@ describe("DungeonPanel authoritative structure", () => {
     const sheet = within(sheetElement);
     expect(sheet.getByText(/Réserve · Lv 1/)).toBeInTheDocument();
     expect(sheet.queryByText(/Humain · Novice/)).not.toBeInTheDocument();
-    expect(sheetElement.querySelector('[id^="hero-portrait-"]')).not.toBeNull();
+    expect(within(sheetElement).getAllByTestId("hero-face")).toHaveLength(1);
+    expect(sheetElement.querySelector('[id^="hero-portrait-"]')).toBeNull();
     expect(sheet.getByText("Défense magique")).toBeInTheDocument();
     fireEvent.click(party.getByRole("button", { name: "Compétences" }));
     expect(party.getByTestId("dungeon-hero-skills")).toBeInTheDocument();

@@ -61,6 +61,31 @@ for (const viewport of viewports) {
   });
 }
 
+for (const [width, height] of [[360, 800], [768, 900], [1280, 800], [1366, 768], [1920, 1080]] as const) {
+  test(`shows every hero of a full guild by face at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/tests/browser/fixtures/dungeon-harness.html?guild=1&checkpoint=1");
+    await expect(page.getByTestId("dungeon-checkpoint-decision").getByTestId("hero-face")).toHaveCount(4);
+    await page.goto("/tests/browser/fixtures/dungeon-harness.html?guild=1");
+    const roster = page.getByTestId("dungeon-party-roster");
+    // Four in the team, six in reserve, and their pictures really load.
+    await expect(roster.getByTestId("hero-face").locator("img")).toHaveCount(10);
+    await expect(page.getByTestId("dungeon-hero-sheet").getByTestId("hero-face").locator("img")).toHaveCount(1);
+    // The open tab of the hero sheet stands out at every size.
+    const tabColour = (name: string) => page.getByRole("navigation", { name: "Sections de la fiche héros" }).getByRole("button", { name }).evaluate((button) => getComputedStyle(button).backgroundColor);
+    expect(await tabColour("Profil")).not.toBe(await tabColour("Équipement"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    const faults = await roster.evaluate((root) => [...root.querySelectorAll<HTMLElement>("*")].filter((element) => {
+      const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
+      if (!text || element.getAttribute("role") === "tooltip" || element.tagName === "BUTTON") return false;
+      const card = element.closest("[class*=rounded-ui]") ?? root;
+      return getComputedStyle(element).display !== "inline" && element.scrollWidth > element.clientWidth + 1
+        || element.getBoundingClientRect().right > card.getBoundingClientRect().right + 1;
+    }).map((element) => element.textContent));
+    expect(faults).toEqual([]);
+  });
+}
+
 test("integrates the combat scene and keeps the PC animation preference local", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/tests/browser/fixtures/dungeon-harness.html?step=2");
@@ -86,7 +111,7 @@ test("keeps Dungeon consultation local in read-only mode", async ({ page }) => {
   await page.getByRole("button", { name: /^Borin/ }).click();
   const heroSheet = page.getByTestId("dungeon-hero-sheet");
   await expect(heroSheet).not.toContainText("Humain · Novice");
-  await expect(heroSheet.locator('[id^="hero-portrait-"]')).toBeVisible();
+  await expect(heroSheet.getByTestId("hero-face")).toBeVisible();
   await expect(heroSheet).toContainText("Défense magique");
   await page.getByRole("button", { name: "Compétences" }).click();
   await expect(page.getByTestId("dungeon-hero-skills")).toBeVisible();

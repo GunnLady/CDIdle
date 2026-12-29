@@ -25,6 +25,7 @@ describe("dungeon checkpoint presentation harness", () => {
     />);
     expect(screen.getByText("Jalon 5 atteint")).toBeInTheDocument();
     expect(screen.getByText("Diane").closest("li")).toHaveTextContent("Diane — KO, conserve sa place");
+    expect(screen.getAllByTestId("hero-face")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "Continuer avec la même équipe" }));
     expect(onDecision).toHaveBeenCalledWith("continue");
     fireEvent.click(screen.getByRole("button", { name: "Retourner en ville et gérer l’équipe" }));

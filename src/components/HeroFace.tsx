@@ -49,7 +49,7 @@ export default function HeroFace({ hero, className = "h-11 w-11" }: { hero: Hero
     return () => { active = false; };
   }, [gender, hero.classType, variant]);
   const height = 100 / FACE_SHARE;
-  return <span aria-hidden="true" className={`relative block shrink-0 overflow-hidden rounded-ui-control border border-ui-accent/50 bg-[#160f0a] ${className}`}>
+  return <span aria-hidden="true" data-testid="hero-face" className={`relative block shrink-0 overflow-hidden rounded-ui-control border border-ui-accent/50 bg-[#160f0a] ${className}`}>
     {url && <img
       src={url}
       alt=""

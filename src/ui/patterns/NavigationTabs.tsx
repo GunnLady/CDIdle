@@ -26,6 +26,8 @@ export default function NavigationTabs<Id extends string>(props: {
       <div className={classNames("relative z-10 flex min-w-0 max-w-full gap-1", props.listClassName)}>
         {props.items.map((item) => {
           const active = props.activeId === item.id;
+          // On large screens a picture draws the button and its state; without one, the tab keeps its own colours.
+          const pictured = Boolean(item.backgroundImage);
           return (
           <button
             key={item.id}
@@ -35,8 +37,10 @@ export default function NavigationTabs<Id extends string>(props: {
             aria-current={props.activeId === item.id ? "page" : undefined}
             onClick={() => props.onChange(item.id)}
             className={classNames(
-              "relative flex min-h-ui-control min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-ui-control px-2 py-2 text-sm font-bold transition-colors duration-[var(--ui-motion-fast)] focus-visible:outline-ui-focus focus-visible:[outline-width:var(--ui-focus-width)] focus-visible:[outline-offset:var(--ui-focus-offset)] disabled:cursor-not-allowed disabled:text-ui-text-disabled disabled:opacity-60 min-[1440px]:flex-col min-[1440px]:gap-0.5 min-[1440px]:overflow-visible min-[1440px]:rounded-none min-[1440px]:border-0 min-[1440px]:p-0",
-              active ? "border border-ui-accent bg-ui-accent text-ui-canvas min-[1440px]:bg-transparent min-[1440px]:text-[#fff1be] min-[1440px]:hover:bg-transparent" : "border border-transparent text-ui-text-muted hover:bg-ui-surface hover:text-ui-text min-[1440px]:bg-transparent min-[1440px]:text-[#e9d8ab] min-[1440px]:hover:bg-transparent min-[1440px]:hover:text-[#fff1be]",
+              "relative flex min-h-ui-control min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-ui-control px-2 py-2 text-sm font-bold transition-colors duration-[var(--ui-motion-fast)] focus-visible:outline-ui-focus focus-visible:[outline-width:var(--ui-focus-width)] focus-visible:[outline-offset:var(--ui-focus-offset)] disabled:cursor-not-allowed disabled:text-ui-text-disabled disabled:opacity-60",
+              pictured && "min-[1440px]:flex-col min-[1440px]:gap-0.5 min-[1440px]:overflow-visible min-[1440px]:rounded-none min-[1440px]:border-0 min-[1440px]:p-0",
+              active ? "border border-ui-accent bg-ui-accent text-ui-canvas" : "border border-transparent text-ui-text-muted hover:bg-ui-surface hover:text-ui-text",
+              pictured && (active ? "min-[1440px]:bg-transparent min-[1440px]:text-[#fff1be] min-[1440px]:hover:bg-transparent" : "min-[1440px]:bg-transparent min-[1440px]:text-[#e9d8ab] min-[1440px]:hover:bg-transparent min-[1440px]:hover:text-[#fff1be]"),
             )}
           >
             {item.backgroundImage && <img
@@ -45,8 +49,8 @@ export default function NavigationTabs<Id extends string>(props: {
               aria-hidden="true"
               className="pointer-events-none absolute left-0 top-0 hidden w-full select-none object-fill min-[1440px]:-top-0.5 min-[1440px]:block min-[1440px]:h-[calc(100%+2px)]"
             />}
-            {item.icon && <span aria-hidden="true" className="relative z-10 shrink-0 min-[1440px]:text-xl min-[1440px]:leading-none">{item.icon}</span>}
-            <span className={classNames("relative z-10 hidden min-w-0 truncate font-serif uppercase tracking-wide sm:inline min-[1440px]:text-[0.7rem] min-[1440px]:leading-none", item.labelClassName)}>{item.label}</span>
+            {item.icon && <span aria-hidden="true" className={classNames("relative z-10 shrink-0", pictured && "min-[1440px]:text-xl min-[1440px]:leading-none")}>{item.icon}</span>}
+            <span className={classNames("relative z-10 hidden min-w-0 truncate font-serif uppercase tracking-wide sm:inline", pictured && "min-[1440px]:text-[0.7rem] min-[1440px]:leading-none", item.labelClassName)}>{item.label}</span>
           </button>
           );
         })}

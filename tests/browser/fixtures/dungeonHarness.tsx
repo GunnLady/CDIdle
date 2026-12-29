@@ -30,6 +30,10 @@ import type { Hero } from "../../../shared/contracts/game";
 import { makeHero } from "../../fixtures/game";
 import { createUndercityProgress } from "../../../shared/domain/undercity-progression";
 import "../../../src/index.css";
+import AppShell from "../../../src/components/app-shell/AppShell";
+import PrimaryNavigation from "../../../src/components/app-shell/PrimaryNavigation";
+import ResourceHeader from "../../../src/components/app-shell/ResourceHeader";
+import { guildHeroes } from "./guildHeroes";
 import { contactFamiliesRecord, contactFamiliesLethalRecord } from "./contactFamiliesRecord";
 import { pugilistPilotRecord, pugilistLethalRecord } from "./pugilistPilotRecord";
 import { createReaderReview, createServerStatusEffectsReview } from "./serverStatusEffectsRecord";
@@ -80,6 +84,9 @@ const playbackComplete = harnessParams.get("complete") === "1";
 const combatSceneOnly = harnessParams.get("combat-scene") === "1" || warriorCinema || rogueCinema || archerCinema || mageCinema || acolyteCinema || aedeCinema || druidCinema || artificerCinema || pugilistCinema;
 const integratedCombat = harnessParams.get("integrated") === "1" || warriorCinema || rogueCinema || archerCinema || mageCinema || acolyteCinema || aedeCinema || druidCinema || artificerCinema || pugilistCinema;
 const advancedCombat = harnessParams.get("advanced-combat") === "1";
+/** A full guild in the frame of the game; `checkpoint=1` stops it at a floor to decide. */
+const guild = harnessParams.get("guild") === "1";
+const checkpoint = harnessParams.get("checkpoint") === "1";
 const visualScenario = harnessParams.get("scenario") === "1";
 const statusEffectsReview = harnessParams.get("status-effects") === "1";
 // CDI-114 review on a trace produced by the real authoritative resolver.
@@ -940,7 +947,7 @@ function Harness() {
   const [serverPlaybackReplay, setServerPlaybackReplay] = useState(0);
   const [contactPilotSeenCounts, setContactPilotSeenCounts] = useState<number[]>([]);
   const [harnessAnimationsEnabled, setHarnessAnimationsEnabled] = useState(animationsEnabled);
-  const [heroes, setHeroes] = useState<Hero[]>([
+  const [heroes, setHeroes] = useState<Hero[]>(guild ? guildHeroes : [
     makeHero({ id: "ariane", name: "Ariane", isActive: true, currentMana: 7 }),
     makeHero({ id: "borin", name: "Borin", isActive: false, currentHp: 16 }),
     makeHero({ id: "celia", name: "Célia", isActive: false, currentHp: 0 }),
@@ -1204,14 +1211,16 @@ function Harness() {
     </main>;
   }
 
-  return <main className="mx-auto w-full max-w-[1440px] p-3 sm:p-6">
+  const team = heroes.filter((hero) => hero.isActive).map((hero) => hero.id);
+  const progress = createUndercityProgress(guild ? heroes.map((hero) => hero.id) : ["ariane", "borin", "celia"], 2);
+  const page = <>
     <output data-testid="mutation-count" className="sr-only">{mutationCount}</output>
     <DungeonPage
       heroes={heroes}
       activeDungeonFloor={3}
       activeDungeonRoom={4}
       autoExplore={false}
-      dungeonProgress={createUndercityProgress(["ariane", "borin", "celia"], 2)}
+      dungeonProgress={checkpoint ? { ...progress, expedition: { ...progress.expedition, phase: "checkpoint_decision", checkpointFloor: 5, segmentHeroIds: team, knockedOutHeroIds: team.slice(1, 2) } } : progress}
       battleLogs={[{ id: "colony", timestamp: "10:00", message: "Récolte terminée", type: "info", category: "colony" }]}
       highestFloorReached={4}
       canMutate={!readOnly}
@@ -1231,7 +1240,13 @@ function Harness() {
       onCheckpointDecision={recordMutation}
       onToggleHeroActive={toggleHero}
     />
-  </main>;
+  </>;
+  if (!guild) return <main className="mx-auto w-full max-w-[1440px] p-3 sm:p-6">{page}</main>;
+  return <AppShell
+    header={<ResourceHeader cityName="Valbois" authenticated resources={{ gold: 1240, food: 380, wood: 210, stone: 160, ore: 95 }} rates={{ food: 1, wood: 1, stone: 1, ore: 1 }} accountActive={false} onOpenAccount={() => {}} />}
+    statusLayer={null}
+    navigation={<PrimaryNavigation activeTab="dungeon" authenticated onChange={() => {}} />}
+  >{page}</AppShell>;
 }
 
 createRoot(document.getElementById("root")!).render(soloEffectReview ? <SoloEffectReview /> : <Harness />);

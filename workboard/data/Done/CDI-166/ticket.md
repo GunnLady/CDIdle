@@ -1,7 +1,7 @@
 ---
 id: CDI-166
 title: Afficher le visage des héros sur la page Donjon
-status: ToDo
+status: Done
 area: frontend
 priority: P2
 size: S
@@ -58,11 +58,11 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Chaque héros de l'équipe et de la réserve du Donjon a son visage.
-- [ ] La fiche du héros montre le visage, plus le personnage en pied.
-- [ ] Le visage est le même que celui du Coffre pour un même héros.
-- [ ] Noms, niveaux, PV, PM et boutons restent lisibles, de 360 à 1920 px.
-- [ ] Affichage validé par l'utilisateur.
+- [x] Chaque héros de l'équipe et de la réserve du Donjon a son visage.
+- [x] La fiche du héros montre le visage, plus le personnage en pied.
+- [x] Le visage est le même que celui du Coffre pour un même héros.
+- [x] Noms, niveaux, PV, PM et boutons restent lisibles, de 360 à 1920 px.
+- [x] Affichage validé par l'utilisateur.
 
 ## Tests
 
@@ -83,4 +83,8 @@ Ouvrir la page Donjon avec plusieurs classes, genres et variantes de héros, sur
 
 ## Handoff
 
-Indiquer les emplacements modifiés, les largeurs vérifiées et les limites.
+- Visage (`HeroFace`, le même qu'au Coffre) dans l'équipe, la réserve, la fiche du héros et le choix au point de contrôle.
+- Les noms ne sont plus coupés : ils passent à la ligne.
+- Les onglets de la fiche montrent de nouveau lequel est ouvert à partir de 1440 px (demande de l'utilisateur).
+- Vérifié avec une guilde de dix héros à 360, 768, 1280, 1366 et 1920 px (`dungeon-harness.html?guild=1`).
+- Limite : la page Donjon reste affichée à 80 % autour du combat (CDI-104), textes compris.
