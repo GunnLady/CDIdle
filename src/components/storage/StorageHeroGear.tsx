@@ -12,7 +12,7 @@ export default function StorageHeroGear({ hero, viewedSlot, targetSlot, classNam
   onView: (slot: EquipmentSlot) => void;
 }) {
   return <div role="group" aria-label={`Équipement porté par ${hero.heroName}`} className={`grid grid-cols-2 gap-1 ${className}`}>
-    {hero.gear.map(({ slot, label, item }) => <button
+    {hero.gear.map(({ slot, label, item, heldWeapon }) => <button
       key={slot}
       type="button"
       disabled={!item}
@@ -21,7 +21,7 @@ export default function StorageHeroGear({ hero, viewedSlot, targetSlot, classNam
       className={`min-h-11 min-w-0 py-0.5 text-left leading-tight disabled:cursor-default ${choiceClass(viewedSlot === slot)} ${targetSlot === slot && viewedSlot === null ? "border-dashed border-ui-accent!" : ""}`}
     >
       <span className="block text-[13px] text-[#a8937d]">{label}</span>
-      <strong className={`block break-words text-[13px] ${item?.rarity ? rarityText[item.rarity] : "text-[#a8937d]"}`}>{item?.name ?? "Vide"}</strong>
+      <strong className={`block break-words text-[13px] ${item?.rarity ? rarityText[item.rarity] : heldWeapon ? "text-[#8f7a67]" : "text-[#a8937d]"}`}>{item?.name ?? heldWeapon?.name ?? "Vide"}{heldWeapon && <span className="font-normal"> · {heldWeapon.handednessLabel}</span>}</strong>
     </button>)}
   </div>;
 }

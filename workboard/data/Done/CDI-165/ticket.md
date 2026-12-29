@@ -1,7 +1,7 @@
 ---
 id: CDI-165
 title: Montrer clairement les armes à deux mains et les armes jumelles
-status: ToDo
+status: Done
 area: frontend
 priority: P2
 size: S
@@ -64,11 +64,11 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Chaque arme indique « Une main », « Deux mains » ou « Paire » au Coffre, dans Aventuriers, au Donjon et à la Forge.
-- [ ] Une main gauche occupée montre l'arme principale en grisé, jamais une case vide ni une erreur.
-- [ ] Une main gauche réellement libre reste affichée comme vide.
-- [ ] Aucun libellé coupé, de 360 à 1920 px.
-- [ ] Affichage validé par l'utilisateur.
+- [x] Chaque arme indique « Une main », « Deux mains » ou « Paire » au Coffre, dans Aventuriers, au Donjon et à la Forge.
+- [x] Une main gauche occupée montre l'arme principale en grisé, jamais une case vide ni une erreur.
+- [x] Une main gauche réellement libre reste affichée comme vide.
+- [x] Aucun libellé coupé, de 360 à 1920 px.
+- [x] Affichage validé par l'utilisateur dans le vrai jeu (« it's ok », 29 décembre 2026).
 
 ## Tests
 
@@ -89,4 +89,9 @@ Vitest, types, lint et build.
 
 ## Handoff
 
-Indiquer le choix d'affichage retenu, les écrans vérifiés et les limites.
+- Libellé unique `getHandednessLabel` (« Une main », « Deux mains », « Paire »), lu dans le catalogue partagé.
+- Main gauche occupée : nom de l'arme principale en grisé, suivi de la prise en main.
+- Regardé sur des pages de test : Coffre en 1366 et 360 px, Aventuriers en 1366 et 360 px, Donjon en 700 et 360 px, Forge
+  en 1920 et 360 px. Vrai jeu local regardé par l'utilisateur.
+- Un bouclier choisi au Coffre reste refusé avec « Bloquée par l'arme principale », comme avant.
+- Vitest, types, lint, build et tests navigateur du Coffre, des Aventuriers et de la Cité passent. Serveur inchangé.

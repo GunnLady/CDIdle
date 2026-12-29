@@ -3,7 +3,7 @@ import { getItemById, getItemHandedness, getItemSlot } from "../../shared/domain
 import { resolveNamedItemInstance, type NamingInstance } from "../../shared/domain/items/naming";
 import type { Hero, HeroEquipment, ItemInfo, Modifier, Rarity, StoredItemInstance } from "../../shared/contracts/game";
 import { equipItem, isMainHandTwoHanded, resolveWeaponDamageTypes } from "../utils/gameCalculations";
-import { formatWeaponAttackSpeed, getWeaponAttackProfileLabel, getWeaponScalingLabel } from "./weaponPresentation";
+import { formatWeaponAttackSpeed, getHandednessLabel, getWeaponAttackProfileLabel, getWeaponScalingLabel } from "./weaponPresentation";
 
 export type EquipmentSlot = keyof HeroEquipment;
 
@@ -37,12 +37,16 @@ export interface EquipmentCandidateView {
   statDeltas: Array<{ label: string; value: number; before: number; after: number }>;
 }
 
+/** Main weapon that also takes the left hand. */
+export interface HeldWeaponView { name: string; handednessLabel: string }
+
 export interface EquipmentSlotView {
   key: EquipmentSlot;
   label: string;
   icon: string;
   blocked: boolean;
-  blockReason?: string;
+  /** Set on the empty left hand when the main weapon takes both hands. */
+  heldWeapon: HeldWeaponView | null;
   item: EquipmentItemView | null;
   candidates: EquipmentCandidateView[];
 }
@@ -121,7 +125,9 @@ function modifierViews(modifiers?: Modifier[]): EquipmentModifierView[] {
 
 export function createEquipmentItemView(item: ItemInfo, rarity?: Rarity): EquipmentItemView {
   const facts: EquipmentFactView[] = [];
+  const handednessLabel = getHandednessLabel(item);
   if (item.requiredLevel !== undefined) facts.push({ id: "required-level", label: "Niveau requis", value: String(item.requiredLevel) });
+  if (handednessLabel) facts.push({ id: "handedness", label: "Prise en main", value: handednessLabel });
   if (item.itemType === "weapon" && item.damageRange) facts.push({ id: "damage", label: "Dégâts", value: `${item.damageRange.min} à ${item.damageRange.max}` });
   if (item.itemType === "weapon" && item.attackSpeed !== undefined) facts.push({ id: "attack-speed", label: "Vitesse d’attaque", value: formatWeaponAttackSpeed(item.attackSpeed) });
   if (item.itemType === "weapon") facts.push({ id: "damage-types", label: "Type de dégâts", value: resolveWeaponDamageTypes(item).map((type) => damageTypeLabels[type] ?? type).join(", ") });
@@ -203,6 +209,7 @@ export function createEquipmentCandidateTargetView(
 export function createHeroEquipmentView(hero: Hero | null, storedItems: StoredItemInstance[]): HeroEquipmentView | null {
   if (!hero) return null;
   const offHandBlocked = isMainHandTwoHanded(hero);
+  const mainWeapon = resolveEquippedItem(hero.equipment?.mainHand);
   return {
     heroId: hero.id,
     heroName: hero.name,
@@ -218,7 +225,7 @@ export function createHeroEquipmentView(hero: Hero | null, storedItems: StoredIt
       return {
         ...slot,
         blocked,
-        blockReason: blocked ? "Bloquée par l’arme principale" : undefined,
+        heldWeapon: blocked && !equipped && mainWeapon ? { name: mainWeapon.name, handednessLabel: getHandednessLabel(mainWeapon) ?? "" } : null,
         item: equipped ? createEquipmentItemView(equipped, equippedRef?.rarity) : null,
         candidates,
       };

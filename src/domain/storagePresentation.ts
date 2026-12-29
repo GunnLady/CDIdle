@@ -11,8 +11,10 @@ import {
   type EquipmentCandidateView,
   type EquipmentItemView,
   type EquipmentSlot,
+  type HeldWeaponView,
 } from "./heroEquipmentPresentation";
 import type { HeroPortraitView } from "./heroPortrait";
+import { getHandednessLabel } from "./weaponPresentation";
 
 export type StorageItemType = ItemInfo["itemType"];
 export type StorageSortKey = "best" | "rarity" | "requiredLevel" | "name";
@@ -37,7 +39,7 @@ export type ResolvedStorageItem = StoredItemInstance & { item: ItemInfo };
 export type StorageVerdict = "better" | "mixed" | "same" | "worse" | "blocked";
 const VERDICTS: readonly StorageVerdict[] = ["better", "mixed", "same", "worse", "blocked"];
 
-export interface StorageGearView { slot: EquipmentSlot; label: string; item: EquipmentItemView | null }
+export interface StorageGearView { slot: EquipmentSlot; label: string; item: EquipmentItemView | null; heldWeapon: HeldWeaponView | null }
 
 export interface StorageHeroView {
   heroId: string;
@@ -106,7 +108,7 @@ export function createStorageHeroViews(heroes: Hero[]): StorageHeroView[] {
     heroName: hero.name,
     identityLabel: `${hero.classType} ${hero.level}`,
     portrait: { id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender, spriteIndex: hero.spriteIndex },
-    gear: (createHeroEquipmentView(hero, [])?.slots ?? []).map(({ key, label, item }) => ({ slot: key, label, item })),
+    gear: (createHeroEquipmentView(hero, [])?.slots ?? []).map(({ key, label, item, heldWeapon }) => ({ slot: key, label, item, heldWeapon })),
   }));
 }
 
@@ -174,7 +176,7 @@ export function createStorageRows(
       copiesId: JSON.stringify(Object.entries(identity).sort(([a], [b]) => a.localeCompare(b))),
       instanceIds: copies.map((copy) => copy.instanceId),
       itemType: item.itemType,
-      typeLabel: itemTypeLabels[item.itemType],
+      typeLabel: [itemTypeLabels[item.itemType], getHandednessLabel(item)].filter(Boolean).join(" · "),
       requiredLevel: item.requiredLevel ?? 1,
       rarity: stored.rarity,
       locked: stored.locked === true,

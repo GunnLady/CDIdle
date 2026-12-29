@@ -3,6 +3,7 @@ import Alert from "../../ui/components/Alert";
 import Panel from "../../ui/components/Panel";
 import Button from "../../ui/primitives/Button";
 import EquipmentItemDetails from "./EquipmentItemDetails";
+import HeldWeapon from "./HeldWeapon";
 import HeroDetailFrame from "./HeroDetailFrame";
 
 export default function HeroEquipmentPanel(props: {
@@ -18,7 +19,7 @@ export default function HeroEquipmentPanel(props: {
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[10px] uppercase tracking-wider text-[#8f7a67]">{slot.icon} {slot.label}</span>
-              {slot.blocked ? <p className="mt-1 text-[11px] text-red-400">{slot.blockReason}</p> : slot.item ? <div className="mt-1"><EquipmentItemDetails item={slot.item} /></div> : <p className="mt-1 text-[11px] italic text-[#756353]">Emplacement vide</p>}
+              {slot.heldWeapon ? <HeldWeapon weapon={slot.heldWeapon} /> : slot.item ? <div className="mt-1"><EquipmentItemDetails item={slot.item} /></div> : <p className="mt-1 text-[11px] italic text-[#756353]">Emplacement vide</p>}
             </div>
             {slot.item && props.onUnequipItem && <Button type="button" size="xs" variant="danger" disabled={!props.canMutate} onClick={() => props.onUnequipItem?.(props.view!.heroId, slot.key)}>Retirer</Button>}
           </div>

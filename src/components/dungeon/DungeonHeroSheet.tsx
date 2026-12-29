@@ -8,6 +8,7 @@ import EmptySlot from "../../ui/components/EmptySlot";
 import Panel from "../../ui/components/Panel";
 import NavigationTabs from "../../ui/patterns/NavigationTabs";
 import EquipmentItemDetails from "../heroes/EquipmentItemDetails";
+import HeldWeapon from "../heroes/HeldWeapon";
 import HeroPortrait from "../HeroPortrait";
 
 type SheetTab = "profile" | "skills" | "equipment";
@@ -41,7 +42,7 @@ export default function DungeonHeroSheet({ hero, equipment, skills }: { hero: Se
         {hero.descriptions.length > 0 && <div className="space-y-1 text-[13px] leading-relaxed text-[#9f8872]">{hero.descriptions.map((value) => <p key={value.label}><strong className="text-[#caa050]">{value.label} :</strong> {value.description}</p>)}</div>}
       </div>}
       {tab === "skills" && <div data-testid="dungeon-hero-skills" className="space-y-3"><SkillList title="Actives" skills={skills?.active ?? []} /><SkillList title="Passives" skills={skills?.passive ?? []} /></div>}
-      {tab === "equipment" && <div data-testid="dungeon-hero-equipment">{equipment ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{equipment.slots.map((slot) => <div key={slot.key} className="rounded border border-[#342317] p-2"><span className="text-[13px] uppercase tracking-wider text-[#8f7a67]">{slot.icon} {slot.label}</span>{slot.item ? <div className="mt-1"><EquipmentItemDetails item={slot.item} showDescription /></div> : <p className="mt-1 text-[13px] italic text-[#756353]">Emplacement vide</p>}</div>)}</div> : <EmptySlot>Aucun équipement disponible.</EmptySlot>}</div>}
+      {tab === "equipment" && <div data-testid="dungeon-hero-equipment">{equipment ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{equipment.slots.map((slot) => <div key={slot.key} className="rounded border border-[#342317] p-2"><span className="text-[13px] uppercase tracking-wider text-[#8f7a67]">{slot.icon} {slot.label}</span>{slot.heldWeapon ? <HeldWeapon weapon={slot.heldWeapon} /> : slot.item ? <div className="mt-1"><EquipmentItemDetails item={slot.item} showDescription /></div> : <p className="mt-1 text-[13px] italic text-[#756353]">Emplacement vide</p>}</div>)}</div> : <EmptySlot>Aucun équipement disponible.</EmptySlot>}</div>}
     </>}
   </Panel>;
 }

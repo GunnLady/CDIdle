@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createHeroEquipmentView } from "../../src/domain/heroEquipmentPresentation";
 import { refreshHeroDerivedStats } from "../../src/utils/gameCalculations";
+import { getItemById } from "../../shared/domain/items/items";
 import { makeHero } from "../fixtures/game";
 
 describe("heroEquipmentPresentation", () => {
@@ -27,6 +28,7 @@ describe("heroEquipmentPresentation", () => {
     expect(candidate?.item.rarityLabel).toBe("Commune");
     expect(candidate?.item.facts.map((fact) => fact.label)).toEqual([
       "Niveau requis",
+      "Prise en main",
       "Dégâts",
       "Vitesse d’attaque",
       "Type de dégâts",
@@ -53,6 +55,19 @@ describe("heroEquipmentPresentation", () => {
       },
     });
     const slot = createHeroEquipmentView(hero, [{ instanceId: "shield", itemId: "wooden_shield", itemLevel: 1, powerModelId: "legacy-fixed-v1", rarity: "common" }])?.slots.find((entry) => entry.key === "offHand");
-    expect(slot).toMatchObject({ blocked: true, candidates: [] });
+    expect(slot).toMatchObject({ blocked: true, candidates: [], item: null, heldWeapon: { handednessLabel: "Deux mains" } });
+    expect(slot?.heldWeapon?.name).toBeTruthy();
+  });
+
+  it.each([
+    ["basic_sword", "Une main", null],
+    ["basic_greatsword", "Deux mains", "Deux mains"],
+    ["twin_steel_swords", "Paire", "Paire"],
+  ])("tells how %s is held and whether it takes the left hand", (itemId, label, held) => {
+    const hero = makeHero({ equipment: { mainHand: { instanceId: "weapon", itemId, itemLevel: getItemById(itemId)!.levelRange.min, powerModelId: "legacy-fixed-v1", rarity: "common" }, offHand: null, armor: null, accessory: null } });
+    const slots = createHeroEquipmentView(hero, [])!.slots;
+    expect(slots.find((entry) => entry.key === "mainHand")?.item?.facts.find((fact) => fact.id === "handedness")?.value).toBe(label);
+    expect(slots.find((entry) => entry.key === "offHand")?.heldWeapon?.handednessLabel ?? null).toBe(held);
+    expect(slots.filter((entry) => entry.key !== "offHand").every((entry) => entry.heldWeapon === null)).toBe(true);
   });
 });

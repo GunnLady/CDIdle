@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  countStorageItems, createRecycleGains, createStorageReserveView, createStorageRows, defaultStorageFilters,
+  countStorageItems, createRecycleGains, createStorageHeroViews, createStorageReserveView, createStorageRows, defaultStorageFilters,
   filterAndSortStorageRows, findUselessStorageRows, getStorageVerdict, resolveStorageItems, type StorageFilters,
 } from "../../src/domain/storagePresentation";
 import { ITEM_LIBRARY } from "../../shared/domain/items/items";
@@ -43,6 +43,7 @@ describe("storage presentation", () => {
 
   it("explains an off-hand blocked by a two-handed weapon, and a hero away on expedition", () => {
     const hero = wearing(makeHero({ id: "h", level: 20 }), stored("lute", "basic_lute", { itemLevel: 10 }));
+    expect(createStorageHeroViews([hero])[0].gear.find((entry) => entry.slot === "offHand")).toMatchObject({ item: null, heldWeapon: { handednessLabel: "Deux mains" } });
     expect(rowsOf([stored("shield", "wooden_shield")], [hero])[0].heroes[0]).toMatchObject({ verdict: "blocked", blockedReason: "Bloquée par l’arme principale" });
     const away = rowsOf([stored("steel", "steel_sword", { itemLevel: 20 })], [makeHero({ id: "h", level: 20 })], ["h"])[0].heroes[0];
     expect(away.verdict).not.toBe("blocked");

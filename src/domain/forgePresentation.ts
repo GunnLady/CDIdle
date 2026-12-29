@@ -14,6 +14,7 @@ import { createForgeMaterialReserveView, type BossComponentGroupView } from "./f
 import { applyItemLevelScaling, applyItemRarityScaling } from "../../shared/domain/items/scaling";
 import {
   formatWeaponAttackSpeed,
+  getHandednessLabel,
   getWeaponAttackProfileLabel,
   getWeaponScalingLabel,
 } from "./weaponPresentation";
@@ -150,7 +151,7 @@ function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: numb
   return {
     id: item.id,
     category: item.itemType,
-    categoryLabel: FORGE_CATEGORIES.find((entry) => entry.id === item.itemType)!.label,
+    categoryLabel: [FORGE_CATEGORIES.find((entry) => entry.id === item.itemType)!.label, getHandednessLabel(item)].filter(Boolean).join(' · '),
     discoveryLabel: item.blueprintDiscovery.kind === 'random-drop'
       ? `Plan à découvrir · ${item.blueprintDiscovery.sources.map((source) => source === 'boss' ? 'boss' : 'coffres').join(' / ')} · étages ${item.blueprintDiscovery.floorMin}–${item.blueprintDiscovery.floorMax}`
       : 'Plan de départ',

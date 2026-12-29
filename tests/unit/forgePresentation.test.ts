@@ -63,6 +63,8 @@ describe("createForgeWorkspaceView", () => {
     expect(view.selectedRecipe).toMatchObject({ id: "progression_sword", unlocked: true, rarityLabel: "Commune" });
     expect(view.progression).toEqual({ openedRangeLabel: "1–5", nextRangeLabel: "6–10", nextRequiredFloor: 8 });
     expect(view.selectedRecipe?.weaponDetails).toContain("Caractéristique : Force");
+    expect(view.selectedRecipe?.categoryLabel).toMatch(/^Armes · (Une main|Deux mains|Paire)$/);
+    expect(view.recipes.filter((recipe) => recipe.category !== "weapon").every((recipe) => !recipe.categoryLabel.includes("·"))).toBe(true);
     expect(view.materials.find((material) => material.id === "metal_scrap")?.count).toBe(6);
   });
 
