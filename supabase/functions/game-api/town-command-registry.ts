@@ -6,7 +6,8 @@ import {
 } from "./dungeon-command-handlers.ts";
 import { cancelForge, finalizeForge, lockInventory, recycleInventory, recycleInventoryBatch, startForge } from "./forge-command-handlers.ts";
 import {
-  cancelRecruitOffer, changeHeroActivity, chooseHeroVocation, confirmRecruit, createRecruitOffer, dismissHero, recruitHero,
+  cancelRecruitOffer, changeHeroActivity, changeRecruitLook, chooseHeroVocation, confirmRecruit, createRecruitOffer, dismissHero,
+  recruitHero, rerollRecruitOffer,
 } from "./hero-command-handlers.ts";
 import { equipHero, unequipHero } from "./inventory-command-handlers.ts";
 import { offerOnboarding, startOnboarding } from "./onboarding-command-handlers.ts";
@@ -22,6 +23,8 @@ export const TOWN_COMMAND_HANDLERS = {
   "hero.recruit_offer": createRecruitOffer,
   "hero.recruit_confirm": confirmRecruit,
   "hero.recruit_cancel": cancelRecruitOffer,
+  "hero.recruit_reroll": rerollRecruitOffer,
+  "hero.recruit_change_look": changeRecruitLook,
   "hero.dismiss": dismissHero,
   "hero.activity": changeHeroActivity,
   "hero.choose_vocation": chooseHeroVocation,

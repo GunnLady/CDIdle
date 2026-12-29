@@ -16,6 +16,7 @@ import {
   getItemSlot,
   rarityRank,
 } from "../../../shared/domain/items/items.ts";
+import { createRecruitRerolls } from "../../../shared/domain/recruit-rerolls.ts";
 import { initialCanonicalRngState } from "./authoritative-rng.ts";
 import { TownCommandError } from "./command-handler.ts";
 import { DEFAULT_NOVICE_ITEM_BLUEPRINTS } from "./forge-blueprints.ts";
@@ -40,6 +41,7 @@ export const initialTownState = (rngSeed?: number): TownState => ({
   , activeDungeonFloor: 1, activeDungeonRoom: 1, highestFloorReached: 1, currentEncounter: null, encounterHistory: [], autoExplore: false,
   onboardingCandidates: [], pendingOnboardingCityName: "", pendingClassTransitions: []
   , dungeonProgress: createUndercityProgress()
+  , recruitRerolls: createRecruitRerolls()
   , rngState: initialCanonicalRngState(rngSeed)
 });
 
@@ -99,6 +101,7 @@ function validateCatalogReferences(state: Record<string, unknown>): string[] {
     ["heroes", state.heroes],
     ["onboardingCandidates", state.onboardingCandidates],
     ["pendingRecruit", state.pendingRecruit ? [state.pendingRecruit] : []],
+    ["declinedRecruit", state.declinedRecruit ? [state.declinedRecruit] : []],
   ] as const;
   for (const [groupName, group] of heroGroups) {
     if (!Array.isArray(group)) continue;
@@ -148,6 +151,9 @@ export function migrateTownState(current: Record<string, unknown>, legacySeed?: 
     ...(structurallyMigrated.pendingRecruit
       ? validateAuthoritativeHero(structurallyMigrated.pendingRecruit, "pendingRecruit", persistedXpCurve)
       : []),
+    ...(structurallyMigrated.declinedRecruit
+      ? validateAuthoritativeHero(structurallyMigrated.declinedRecruit, "declinedRecruit", persistedXpCurve)
+      : []),
   ];
   if (persistedProgressionErrors.length > 0) {
     const reason = persistedProgressionErrors.join("; ");
@@ -173,6 +179,9 @@ export function migrateTownState(current: Record<string, unknown>, legacySeed?: 
     ...validateAuthoritativeHeroes(migrated.onboardingCandidates ?? [], "onboardingCandidates"),
     ...(migrated.pendingRecruit
       ? validateAuthoritativeHero(migrated.pendingRecruit, "pendingRecruit")
+      : []),
+    ...(migrated.declinedRecruit
+      ? validateAuthoritativeHero(migrated.declinedRecruit, "declinedRecruit")
       : []),
     ...validateCatalogReferences(migrated as unknown as Record<string, unknown>),
     ...validateUndercityProgress(migrated.dungeonProgress),

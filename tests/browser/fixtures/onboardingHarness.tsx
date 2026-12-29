@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import AuthenticationPage from "../../../src/components/auth/AuthenticationPage";
 import RecruitmentOfferDialog from "../../../src/components/heroes/RecruitmentOfferDialog";
 import OnboardingPage from "../../../src/components/onboarding/OnboardingPage";
+import { createRecruitRerollView } from "../../../src/domain/recruitmentPresentation";
 import { makeHero } from "../../fixtures/game";
 import "../../../src/index.css";
 
@@ -18,21 +19,25 @@ const candidates = Array.from({ length: 5 }, (_, index) => makeHero({
 
 function Harness() {
   const [mutationCount, setMutationCount] = useState(0);
-  const [recruitName, setRecruitName] = useState(candidates[0].name);
+  const [recruit, setRecruit] = useState(candidates[0]);
+  const [rerolls, setRerolls] = useState(2);
   const record = async () => { setMutationCount((count) => count + 1); return true; };
   const content = step === "auth"
     ? <AuthenticationPage sessionLoading={false} onAuthenticate={async () => { await record(); }} />
     : step === "recruit"
       ? <RecruitmentOfferDialog
-          candidate={candidates[0]}
-          editedName={recruitName}
+          candidate={recruit}
+          editedName={recruit.name}
           heroCount={2}
-          pending={false}
+          pendingAction={null}
+          rerolls={createRecruitRerollView({ available: rerolls, progressSeconds: 0 }, 0)}
           readOnly={readOnly}
           blockReason={readOnly ? "Mode observateur" : undefined}
-          onNameChange={setRecruitName}
+          onNameChange={(name) => setRecruit({ ...recruit, name })}
           onConfirm={() => { void record(); }}
           onCancel={() => { void record(); }}
+          onReroll={() => { setRecruit(candidates[(candidates.findIndex(({ id }) => id === recruit.id) + 1) % candidates.length]); setRerolls(rerolls - 1); }}
+          onChangeLook={() => setRecruit({ ...recruit, spriteIndex: ((recruit.spriteIndex ?? 0) + 1) % 10 })}
         />
       : <OnboardingPage
           candidates={step === "founders" ? candidates : []}

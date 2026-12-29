@@ -71,6 +71,8 @@ import { clearVisualAssetSession } from "./assets/visualAssetSession";
 
 const cheatsEnabled = import.meta.env.MODE === "development" || import.meta.env.MODE === "staging";
 import { useDungeonSystem } from "./hooks/useDungeonSystem";
+import { createRecruitRerollView } from "./domain/recruitmentPresentation";
+import { createRecruitRerolls } from "../shared/domain/recruit-rerolls";
 
 
 export default function App() {
@@ -354,12 +356,14 @@ export default function App() {
     handleAccountAuthenticate,
     handleAccountSignOut,
     handleCancelRecruit,
+    handleChangeRecruitLook,
     handleConfirmRecruit,
     handleConfirmStartingFounders,
     handleRequestStartingCandidates,
+    handleRerollRecruit,
     handleUpdatePendingName,
-    isRecruitConfirmationPending,
     pendingRecruit,
+    recruitAction,
   } = useEntryLifecycleActions({
     addLog,
     canonicalPendingRecruit,
@@ -744,12 +748,15 @@ export default function App() {
           candidate={pendingRecruit}
           editedName={pendingRecruit.name}
           heroCount={dungeon.heroes.length}
-          pending={isRecruitConfirmationPending}
+          rerolls={createRecruitRerollView(canonicalProjection?.recruitRerolls ?? createRecruitRerolls(), town.elapsedSeconds)}
+          pendingAction={recruitAction}
           readOnly={!canMutate}
           blockReason={mutationBlockReason}
           onNameChange={handleUpdatePendingName}
           onConfirm={handleConfirmRecruit}
           onCancel={handleCancelRecruit}
+          onReroll={handleRerollRecruit}
+          onChangeLook={handleChangeRecruitLook}
         />
       </Suspense>}
 

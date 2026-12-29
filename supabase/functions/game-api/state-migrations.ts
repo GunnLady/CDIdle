@@ -27,6 +27,7 @@ import {
   getUndercityCommonCheckpoint,
 } from "../../../shared/domain/undercity-progression.ts";
 import { UNDERCITY_DUNGEON_ID, UNDERCITY_MAX_FLOOR } from "../../../shared/domain/undercity.ts";
+import { createRecruitRerolls } from "../../../shared/domain/recruit-rerolls.ts";
 import { getStableNovicePortraitVariant } from "../../../shared/domain/hero-portrait-identity.ts";
 import {
   recoverItemInstance,
@@ -84,6 +85,7 @@ function recoverPersistedItemInstances(input: Record<string, unknown>): Record<s
     }
   }
   if (state.pendingRecruit) state.pendingRecruit = recoverHeroItemInstances(state.pendingRecruit, "pendingRecruit");
+  if (state.declinedRecruit) state.declinedRecruit = recoverHeroItemInstances(state.declinedRecruit, "declinedRecruit");
   return state;
 }
 
@@ -471,7 +473,7 @@ function migrateNovicePortrait(input: unknown): unknown {
 }
 
 function migrateV6ToV7(current: Record<string, unknown>): Record<string, unknown> {
-  const migrated = {
+  return {
     ...current,
     stateVersion: 7,
     heroes: Array.isArray(current.heroes)
@@ -484,8 +486,13 @@ function migrateV6ToV7(current: Record<string, unknown>): Record<string, unknown
       ? migrateNovicePortrait(current.pendingRecruit)
       : current.pendingRecruit,
   };
+}
+
+/** Every save starts with its first recruitment pulls. */
+function migrateV7ToV8(current: Record<string, unknown>): Record<string, unknown> {
+  const migrated = { ...current, stateVersion: 8, recruitRerolls: createRecruitRerolls() };
   return validateCanonicalGameState(migrated).length === 0
-    ? reconcileExistingVocations(migrated as CanonicalGameState)
+    ? reconcileExistingVocations(migrated as unknown as CanonicalGameState)
     : migrated;
 }
 
@@ -497,6 +504,7 @@ export const CANONICAL_STATE_MIGRATIONS: readonly CanonicalStateMigration[] = [
   { from: 4, to: 5, migrate: migrateV4ToV5 },
   { from: 5, to: 6, migrate: migrateV5ToV6 },
   { from: 6, to: 7, migrate: migrateV6ToV7 },
+  { from: 7, to: 8, migrate: migrateV7ToV8 },
 ];
 
 export function migrateCanonicalState(

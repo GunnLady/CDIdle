@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CanonicalHero } from '../../shared/contracts/authoritative';
 import type { GameApplicationPorts } from '../application/gameApplicationPorts';
 import type { StartingFounderChoice } from '../domain/onboardingPresentation';
+import type { GameCommand } from '../domain/commands';
 import type { DispatchAuthoritativeCommand } from './useAuthoritativeCommandDispatch';
 import type { GameLogChannel } from './useGameLog';
 import type { BattleLogEntry } from '../../shared/contracts/game';
@@ -11,6 +12,8 @@ type AddGameLog = (
   type?: BattleLogEntry['type'],
   channel?: GameLogChannel,
 ) => void;
+
+export type RecruitAction = 'confirm' | 'reroll' | 'look' | 'decline';
 
 export interface EntryLifecycleActionDependencies {
   addLog: AddGameLog;
@@ -31,7 +34,7 @@ export function useEntryLifecycleActions(
     ports,
   } = dependencies;
   const [pendingRecruitName, setPendingRecruitName] = useState<string | null>(null);
-  const [isRecruitConfirmationPending, setIsRecruitConfirmationPending] = useState(false);
+  const [recruitAction, setRecruitAction] = useState<RecruitAction | null>(null);
 
   useEffect(() => {
     setPendingRecruitName(canonicalPendingRecruit?.name ?? null);
@@ -46,19 +49,20 @@ export function useEntryLifecycleActions(
       : null
   ), [canonicalPendingRecruit, pendingRecruitName]);
 
-  const handleConfirmRecruit = useCallback(() => {
-    if (!pendingRecruit || isRecruitConfirmationPending) return;
-    setIsRecruitConfirmationPending(true);
-    void dispatchAuthoritativeCommand({
-      type: 'hero.recruit_confirm',
-      name: pendingRecruit.name,
-    }).finally(() => setIsRecruitConfirmationPending(false));
-  }, [dispatchAuthoritativeCommand, isRecruitConfirmationPending, pendingRecruit]);
+  /** One order at a time: a second click must not spend a second pull. */
+  const runRecruitAction = useCallback((action: RecruitAction, command: GameCommand) => {
+    if (!canonicalPendingRecruit || recruitAction) return;
+    setRecruitAction(action);
+    void dispatchAuthoritativeCommand(command).finally(() => setRecruitAction(null));
+  }, [canonicalPendingRecruit, dispatchAuthoritativeCommand, recruitAction]);
 
-  const handleCancelRecruit = useCallback(() => {
-    if (isRecruitConfirmationPending) return;
-    void dispatchAuthoritativeCommand({ type: 'hero.recruit_cancel' });
-  }, [dispatchAuthoritativeCommand, isRecruitConfirmationPending]);
+  const handleConfirmRecruit = useCallback(
+    () => runRecruitAction('confirm', { type: 'hero.recruit_confirm', name: pendingRecruit?.name }),
+    [pendingRecruit, runRecruitAction],
+  );
+  const handleCancelRecruit = useCallback(() => runRecruitAction('decline', { type: 'hero.recruit_cancel' }), [runRecruitAction]);
+  const handleRerollRecruit = useCallback(() => runRecruitAction('reroll', { type: 'hero.recruit_reroll' }), [runRecruitAction]);
+  const handleChangeRecruitLook = useCallback(() => runRecruitAction('look', { type: 'hero.recruit_change_look' }), [runRecruitAction]);
 
   const handleUpdatePendingName = useCallback((name: string) => {
     if (!canonicalPendingRecruit) return;
@@ -114,11 +118,13 @@ export function useEntryLifecycleActions(
     handleAccountAuthenticate,
     handleAccountSignOut,
     handleCancelRecruit,
+    handleChangeRecruitLook,
     handleConfirmRecruit,
     handleConfirmStartingFounders,
     handleRequestStartingCandidates,
+    handleRerollRecruit,
     handleUpdatePendingName,
-    isRecruitConfirmationPending,
     pendingRecruit,
+    recruitAction,
   };
 }

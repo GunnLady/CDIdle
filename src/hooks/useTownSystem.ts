@@ -61,26 +61,28 @@ export function useTownSystem(options: {
     return () => window.clearInterval(interval);
   }, [currentUser, isOnline]);
 
+  // When transport drops, projectionNow stops advancing but the last
+  // read-only projection remains visible until the server reconciles.
+  const elapsedSeconds = projectAuthoritativeElapsedSeconds(timeAnchor, projectionNow);
   const displayProjection = useMemo(() => projectTownDisplay({
     resources,
     rates: getRates(),
-    // When transport drops, projectionNow stops advancing but the last
-    // read-only projection remains visible until the server reconciles.
-    elapsedSeconds: projectAuthoritativeElapsedSeconds(timeAnchor, projectionNow),
+    elapsedSeconds,
     totalCitizens,
     habitationLevel: buildings.habitation ?? 0,
     citizenGrowthProgress,
   }), [
     buildings.habitation,
     citizenGrowthProgress,
+    elapsedSeconds,
     getRates,
-    projectionNow,
     resources,
-    timeAnchor,
     totalCitizens,
   ]);
 
   return {
+    /** Seconds since the server last updated this state. */
+    elapsedSeconds,
     resources,
     displayResources: displayProjection.resources,
     displayTotalCitizens: displayProjection.totalCitizens,

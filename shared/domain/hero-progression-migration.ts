@@ -19,5 +19,6 @@ export function upgradeCanonicalHeroProgression(state: CanonicalGameState): Cano
     heroes: state.heroes.map(migrateHero),
     onboardingCandidates: (state.onboardingCandidates ?? []).map(migrateHero),
     pendingRecruit: state.pendingRecruit ? migrateHero(state.pendingRecruit) : state.pendingRecruit,
+    ...(state.declinedRecruit ? { declinedRecruit: migrateHero(state.declinedRecruit) } : {}),
   };
 }

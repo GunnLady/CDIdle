@@ -538,6 +538,7 @@ describe("authoritative shared contracts", () => {
   it("uses the same inclusive safe-integer draw boundary as the RNG runtime", () => {
     const errors = validateCanonicalGameState({
       stateVersion: CURRENT_CANONICAL_STATE_VERSION,
+      recruitRerolls: { available: 5, progressSeconds: 0 },
       heroProgressionModelId: "harmonized-level-bands-v2",
       resources: { gold: 0, food: 0, wood: 0, stone: 0, ore: 0 }, buildings: {}, citizens: { farmers: 0, woodcutters: 0, quarrymen: 0, miners: 0, unassigned: 3 }, districts: {}, heroes: [],
       storedItems: [], forgeMaterials: [], itemBlueprints: [], encounterHistory: [],
@@ -568,6 +569,7 @@ describe("authoritative shared contracts", () => {
 
     const errors = validateCanonicalGameState({
       stateVersion: CURRENT_CANONICAL_STATE_VERSION,
+      recruitRerolls: { available: 5, progressSeconds: 0 },
       heroProgressionModelId: "harmonized-level-bands-v2",
       resources: { gold: 0, food: 0, wood: 0, stone: 0, ore: 0 }, buildings: {}, citizens: { farmers: 0, woodcutters: 0, quarrymen: 0, miners: 0, unassigned: 3 }, districts: {}, heroes: [],
       storedItems: [], forgeMaterials: [], itemBlueprints: [], encounterHistory: [],

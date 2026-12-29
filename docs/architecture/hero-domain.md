@@ -10,6 +10,10 @@ objets de donjon n'ajoute aucun tirage et ne modifie aucune statistique à ce
 parcours.
 
 - `recruitmentCost` calcule le coût selon le nombre de héros présents ;
+- `recruit-rerolls.ts` compte les tirages qui remplacent le candidat proposé : 5 au
+  départ, 1 toutes les 12 minutes, 10 au plus. Le serveur les fait avancer avec le
+  temps écoulé (`applyIdleAuthority`) ; décliner garde le candidat
+  (`declinedRecruit`) et changer d'apparence est gratuit ;
 - `growHeroStats` reçoit un `Rng` injecté et ne dépend pas de `Math.random` ;
 - `applyHeroExperienceLevels` applique les niveaux multiples, récupère une
   seule fois 20 % des PV max et 30 % des PM max, puis rafraîchit les stats

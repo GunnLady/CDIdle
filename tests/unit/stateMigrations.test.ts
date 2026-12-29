@@ -34,8 +34,8 @@ import {
 const migrationContext = (seed = 42) => ({ defaults: initialTownState(seed), legacySeed: seed });
 
 describe("canonical state migrations", () => {
-  it("registers contiguous v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 migrations", () => {
-    expect(CURRENT_CANONICAL_STATE_VERSION).toBe(7);
+  it("registers contiguous v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v8 migrations", () => {
+    expect(CURRENT_CANONICAL_STATE_VERSION).toBe(8);
     expect(CANONICAL_STATE_MIGRATIONS.map(({ from, to }) => ({ from, to }))).toEqual([
       { from: 0, to: 1 },
       { from: 1, to: 2 },
@@ -44,6 +44,7 @@ describe("canonical state migrations", () => {
       { from: 4, to: 5 },
       { from: 5, to: 6 },
       { from: 6, to: 7 },
+      { from: 7, to: 8 },
     ]);
   });
 
@@ -99,7 +100,7 @@ describe("canonical state migrations", () => {
       },
     } as unknown as Record<string, unknown>;
     const migrated = migrateCanonicalState(v3, migrationContext());
-    expect(migrated.stateVersion).toBe(7);
+    expect(migrated.stateVersion).toBe(8);
     expect(migrated.storedItems).toEqual(inventory);
     expect(migrated.itemBlueprints).toEqual([
       { itemId: "progression_sword", unlocked: true },
@@ -161,7 +162,7 @@ describe("canonical state migrations", () => {
     } as unknown as Record<string, unknown>;
 
     const migrated = migrateCanonicalState(v2, migrationContext());
-    expect(migrated.stateVersion).toBe(7);
+    expect(migrated.stateVersion).toBe(8);
     expect(migrated.storedItems[0]).toMatchObject({ itemLevel: 1, powerModelId: 'legacy-fixed-v1' });
     for (const hero of [migrated.heroes[0], migrated.onboardingCandidates?.[0], migrated.pendingRecruit]) {
       expect(hero?.equipment?.mainHand).toMatchObject({ itemLevel: 1, powerModelId: 'legacy-fixed-v1' });

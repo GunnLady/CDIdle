@@ -13,6 +13,11 @@ export function normalizeHeroPortraitVariant(spriteIndex: number): number {
   return spriteIndex % HERO_PORTRAIT_VARIANT_COUNT;
 }
 
+/** The look after this one; going through them all comes back to the first. */
+export function nextNovicePortraitVariant(spriteIndex: number): number {
+  return (spriteIndex + 1) % NOVICE_PORTRAIT_VARIANT_COUNT;
+}
+
 export function getStableNovicePortraitVariant(heroId: string): number {
   let hash = 0x811c9dc5;
   const seed = `cdi-136:${heroId}`;

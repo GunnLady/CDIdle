@@ -20,6 +20,11 @@ describe("recruitment presentation", () => {
     });
   });
 
+  it("names the same best stat whatever order a tie was saved in", () => {
+    const tie = createRecruitmentOfferView(makeHero({ baseStats: { luk: 7, wiz: 7, str: 7, end: 1, dex: 1, agi: 4, int: 6 } }), 0);
+    expect(tie).toMatchObject({ bestStat: { label: "FOR" }, weakestStat: { label: "END" } });
+  });
+
   it("keeps the legacy gender fallback consistent", () => {
     const offer = createRecruitmentOfferView(makeHero({ gender: undefined }), 0);
     expect(offer.genderText).toBe("♂ Homme");

@@ -87,11 +87,26 @@ describe('entry lifecycle actions hook', () => {
     expect(result.current.pendingRecruit?.name).toBe('Nora');
 
     act(() => result.current.handleConfirmRecruit());
-    await waitFor(() => expect(result.current.isRecruitConfirmationPending).toBe(false));
+    await waitFor(() => expect(result.current.recruitAction).toBeNull());
     expect(options.dispatchAuthoritativeCommand).toHaveBeenCalledWith({
       type: 'hero.recruit_confirm',
       name: 'Nora',
     });
+  });
+
+  it('sends one order at a time so a double click spends a single pull', async () => {
+    let finish = (_ok: boolean) => {};
+    const options = createOptions({ dispatchAuthoritativeCommand: vi.fn(() => new Promise<boolean>((resolve) => { finish = resolve; })) });
+    const { result } = renderHook(() => useEntryLifecycleActions(options));
+    act(() => result.current.handleRerollRecruit());
+    act(() => result.current.handleRerollRecruit());
+    act(() => result.current.handleChangeRecruitLook());
+    expect(options.dispatchAuthoritativeCommand).toHaveBeenCalledExactlyOnceWith({ type: 'hero.recruit_reroll' });
+    expect(result.current.recruitAction).toBe('reroll');
+
+    await act(async () => finish(true));
+    act(() => result.current.handleChangeRecruitLook());
+    expect(options.dispatchAuthoritativeCommand).toHaveBeenLastCalledWith({ type: 'hero.recruit_change_look' });
   });
 
   it('reports successful authentication and sign-out without owning the session', async () => {

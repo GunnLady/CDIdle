@@ -1,3 +1,4 @@
+import { validateRecruitRerolls, type RecruitRerolls } from "../domain/recruit-rerolls.ts";
 import {
   CANONICAL_ITEM_MODIFIER_FIELDS,
   CANONICAL_RESISTANCE_FIELDS,
@@ -274,7 +275,7 @@ export interface CanonicalRngState {
 }
 
 export const MAX_CANONICAL_RNG_DRAWS = Number.MAX_SAFE_INTEGER;
-export const CURRENT_CANONICAL_STATE_VERSION = 7 as const;
+export const CURRENT_CANONICAL_STATE_VERSION = 8 as const;
 
 export const CANONICAL_GAME_STATE_REQUIRED_FIELDS = [
   "stateVersion", "resources", "buildings", "citizens", "districts", "heroes", "storedItems",
@@ -282,6 +283,7 @@ export const CANONICAL_GAME_STATE_REQUIRED_FIELDS = [
   "totalCitizensCount", "activeDungeonFloor", "activeDungeonRoom",
   "highestFloorReached", "citizenGrowthProgress", "autoExplore", "currentEncounter",
   "pendingClassTransitions", "heroProgressionModelId", "dungeonProgress",
+  "recruitRerolls",
 ] as const;
 
 export interface CanonicalGameStateFields {
@@ -309,6 +311,9 @@ export interface CanonicalGameStateFields {
   rngState: CanonicalRngState;
   pendingForge?: CanonicalPendingForge | null;
   pendingRecruit?: CanonicalHero | null;
+  /** The candidate last declined: the next offer shows it again. */
+  declinedRecruit?: CanonicalHero | null;
+  recruitRerolls: RecruitRerolls;
   onboardingCandidates?: CanonicalHero[];
   pendingOnboardingCityName?: string;
 }
@@ -342,6 +347,8 @@ export type CanonicalGameCommand =
   | { type: "hero.recruit_offer" }
   | { type: "hero.recruit_confirm"; name?: string }
   | { type: "hero.recruit_cancel" }
+  | { type: "hero.recruit_reroll" }
+  | { type: "hero.recruit_change_look" }
   | { type: "hero.dismiss"; heroId: string }
   | { type: "hero.activity"; heroId: string; active: boolean }
   | { type: "hero.choose_vocation"; heroId: string; classType: string }
@@ -378,7 +385,7 @@ export const MAX_INVENTORY_BATCH = 500;
 
 export const CANONICAL_COMMAND_TYPES = [
   "onboarding.offer", "onboarding.start", "building.upgrade", "citizens.allocate", "district.unlock",
-  "hero.recruit", "hero.recruit_offer", "hero.recruit_confirm", "hero.recruit_cancel", "hero.dismiss", "hero.activity", "hero.choose_vocation", "hero.equip", "hero.unequip",
+  "hero.recruit", "hero.recruit_offer", "hero.recruit_confirm", "hero.recruit_cancel", "hero.recruit_reroll", "hero.recruit_change_look", "hero.dismiss", "hero.activity", "hero.choose_vocation", "hero.equip", "hero.unequip",
   "inventory.recycle", "inventory.recycle_many", "inventory.lock", "forge.start", "forge.finalize", "forge.cancel",
   "cheat.grant_resources", "cheat.set_highest_floor",
   "dungeon.explore", "dungeon.auto_advance", "dungeon.select_floor", "dungeon.resolve", "dungeon.auto_explore", "dungeon.retreat", "dungeon.resume", "dungeon.checkpoint_decide", "dungeon.select_farm_zone",
@@ -1253,6 +1260,10 @@ export function validateCanonicalGameState(input: unknown): string[] {
   if (value.pendingRecruit !== undefined && value.pendingRecruit !== null) {
     errors.push(...validateCanonicalHero(value.pendingRecruit, "pendingRecruit"));
   }
+  if (value.declinedRecruit !== undefined && value.declinedRecruit !== null) {
+    errors.push(...validateCanonicalHero(value.declinedRecruit, "declinedRecruit"));
+  }
+  if ("recruitRerolls" in value) errors.push(...validateRecruitRerolls(value.recruitRerolls));
   if (value.pendingOnboardingCityName !== undefined && typeof value.pendingOnboardingCityName !== "string") {
     errors.push("pendingOnboardingCityName must be a string");
   }
@@ -1283,6 +1294,9 @@ export function validateCanonicalGameState(input: unknown): string[] {
   }
   if (isRecord(value.pendingRecruit)) {
     registerEquipment(value.pendingRecruit, "pendingRecruit");
+  }
+  if (isRecord(value.declinedRecruit)) {
+    registerEquipment(value.declinedRecruit, "declinedRecruit");
   }
   return errors;
 }

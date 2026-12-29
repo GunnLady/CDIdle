@@ -47,7 +47,8 @@ export const legacyV0GoldenBefore: Record<string, unknown> = {
 
 export const currentV4GoldenAfter: Record<string, unknown> = {
   ...legacyV0GoldenBefore,
-  stateVersion: 7,
+  stateVersion: 8,
+  recruitRerolls: { available: 5, progressSeconds: 0 },
   heroProgressionModelId: "legacy-global-v1",
   pendingRecruit: undefined,
   pendingForge: undefined,

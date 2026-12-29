@@ -21,11 +21,12 @@ export interface HeroCandidateSummaryView {
   maxMana: number;
 }
 
+/** Always in the same order, so equal stats give the same answer however the save was read. */
 function rankedStats(hero: Hero): Array<[CanonicalHeroStat, number]> {
-  return Object.entries(hero.baseStats ?? {})
-    .filter((entry): entry is [CanonicalHeroStat, number] => (
-      isCanonicalHeroStat(entry[0]) && typeof entry[1] === "number"
-    ));
+  return Object.keys(CANONICAL_HERO_STAT_PRESENTATION)
+    .filter(isCanonicalHeroStat)
+    .map((stat): [CanonicalHeroStat, number | undefined] => [stat, hero.baseStats?.[stat]])
+    .filter((entry): entry is [CanonicalHeroStat, number] => typeof entry[1] === "number");
 }
 
 export function createHeroCandidateSummary(hero: Hero, editedName = hero.name): HeroCandidateSummaryView {

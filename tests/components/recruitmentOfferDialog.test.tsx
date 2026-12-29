@@ -6,6 +6,8 @@ import { makeHero } from "../fixtures/game";
 
 afterEach(cleanup);
 
+const rerolls = { available: 3, countLabel: "3 tirages sur 10", nextLabel: "Prochain dans 7 min" };
+
 function renderDialog(overrides: Partial<ComponentProps<typeof RecruitmentOfferDialog>> = {}) {
   const props: ComponentProps<typeof RecruitmentOfferDialog> = {
     candidate: makeHero({
@@ -15,11 +17,14 @@ function renderDialog(overrides: Partial<ComponentProps<typeof RecruitmentOfferD
     }),
     editedName: "Aldric",
     heroCount: 2,
-    pending: false,
+    pendingAction: null,
+    rerolls,
     readOnly: false,
     onNameChange: vi.fn(),
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
+    onReroll: vi.fn(),
+    onChangeLook: vi.fn(),
     ...overrides,
   };
   render(<RecruitmentOfferDialog {...props} />);
@@ -43,6 +48,24 @@ describe("RecruitmentOfferDialog", () => {
     expect(props.onCancel).toHaveBeenCalledOnce();
   });
 
+  it("offers another candidate while pulls remain, and another look at any time", () => {
+    const props = renderDialog();
+    expect(screen.getByText("3 tirages sur 10")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Autre candidat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Autre apparence" }));
+    expect(props.onReroll).toHaveBeenCalledOnce();
+    expect(props.onChangeLook).toHaveBeenCalledOnce();
+    cleanup();
+
+    renderDialog({ rerolls: { available: 0, countLabel: "Aucun tirage", nextLabel: "Prochain dans 7 min" } });
+    expect(screen.getByRole("button", { name: "Autre candidat" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Autre apparence" })).toBeEnabled();
+    cleanup();
+
+    renderDialog({ pendingAction: "reroll" });
+    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+  });
+
   it("contains keyboard focus, closes with Escape and restores the previous focus", () => {
     const previous = document.createElement("button");
     document.body.append(previous);
@@ -52,11 +75,14 @@ describe("RecruitmentOfferDialog", () => {
       candidate={makeHero({ name: "Aldric" })}
       editedName="Aldric"
       heroCount={1}
-      pending={false}
+      pendingAction={null}
+      rerolls={rerolls}
       readOnly={false}
       onNameChange={vi.fn()}
       onConfirm={vi.fn()}
       onCancel={onCancel}
+      onReroll={vi.fn()}
+      onChangeLook={vi.fn()}
     />);
 
     const nameInput = screen.getByLabelText("Prénom de l'aventurier");
@@ -64,7 +90,7 @@ describe("RecruitmentOfferDialog", () => {
     expect(nameInput).toHaveFocus();
     confirm.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(nameInput).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Autre apparence" })).toHaveFocus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onCancel).toHaveBeenCalledOnce();
 

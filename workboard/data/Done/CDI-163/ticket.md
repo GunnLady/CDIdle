@@ -1,7 +1,7 @@
 ---
 id: CDI-163
 title: Relancer le candidat depuis la fenêtre de recrutement
-status: ToDo
+status: Done
 area: gameplay
 priority: P2
 size: M
@@ -54,6 +54,7 @@ combien de tirages il lui reste.
 - Décliner puis rouvrir la fenêtre montre le même candidat, gratuitement. Seule une relance le change.
 - 1 tirage revient toutes les 12 minutes, jusqu'à 10.
 - Stock de départ : 5 tirages, pour une nouvelle partie comme pour une partie existante.
+- Un bouton change aussi l'apparence du candidat. Il est gratuit.
 
 ## Dependances
 
@@ -61,11 +62,11 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Une relance change le candidat, laisse la fenêtre ouverte et retire exactement 1 tirage.
-- [ ] À 0 tirage, la relance est refusée par le serveur et le bouton est désactivé.
-- [ ] Le stock augmente de 1 toutes les 12 minutes et ne dépasse jamais 10, même après une longue absence.
-- [ ] La limite ne se contourne pas en fermant et en rouvrant la fenêtre : le même candidat revient.
-- [ ] Une partie existante se charge sans perte et reçoit 5 tirages de départ.
+- [x] Une relance change le candidat, laisse la fenêtre ouverte et retire exactement 1 tirage.
+- [x] À 0 tirage, la relance est refusée par le serveur et le bouton est désactivé.
+- [x] Le stock augmente de 1 toutes les 12 minutes et ne dépasse jamais 10, même après une longue absence.
+- [x] La limite ne se contourne pas en fermant et en rouvrant la fenêtre : le même candidat revient.
+- [x] Une partie existante se charge sans perte et reçoit 5 tirages de départ.
 
 ## Tests
 
@@ -88,4 +89,11 @@ sur la fenêtre.
 
 ## Handoff
 
-Indiquer les décisions prises, les commandes exécutées, le résultat de la migration et les limites.
+- Règle dans `shared/domain/recruit-rerolls.ts` ; le serveur ajoute les tirages avec le temps écoulé qu'il compte déjà pour la cité.
+- Commandes `hero.recruit_reroll` (1 tirage) et `hero.recruit_change_look` (gratuit, même héros, 10 apparences à la suite).
+- Décliner range le candidat dans `declinedRecruit` ; l'offre suivante le ressort.
+- État sauvegardé v7 vers v8 : 5 tirages de départ, rien d'autre ne change. Essayé sur la partie de développement.
+- À stats égales, « Meilleur » et « Faible » suivent un ordre fixe : le même candidat pouvait sembler différent.
+- Vérifié sur le serveur local : renvoi sans double dépense, refus à 0, compteur calé sur l'heure réelle.
+- Limite : le front et le serveur doivent être déployés ensemble (nouvelle version d'état).
+- Hors ticket : `heroXpTier1Simulation` échoue déjà sur le commit précédent (« resolve the checkpoint decision first »).

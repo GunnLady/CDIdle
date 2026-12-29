@@ -1,5 +1,6 @@
 import { recoverRestingGauge } from "../../../shared/domain/rest-recovery.ts";
 import type { CanonicalGameState } from "../../../shared/contracts/authoritative.ts";
+import { advanceRecruitRerolls } from "../../../shared/domain/recruit-rerolls.ts";
 import { isDungeonSegmentMember } from "../../../shared/domain/dungeon-segment.ts";
 
 export const MAX_IDLE_SECONDS = 24 * 60 * 60;
@@ -105,6 +106,7 @@ export function applyIdleAuthority(
   next.totalCitizensCount = totalCitizens;
   next.citizenGrowthProgress = totalCitizens < maxCitizens ? progress : 0;
   next.heroes = heroes;
+  next.recruitRerolls = advanceRecruitRerolls(next.recruitRerolls, elapsedSeconds);
   return {
     state: next,
     // PostgreSQL timestamps may contain microseconds that Date cannot represent.

@@ -16,8 +16,10 @@ import {
   decideDungeonHeroMutation,
   type DungeonHeroMutation,
 } from "../../../shared/domain/dungeon-segment.ts";
+import { nextNovicePortraitVariant } from "../../../shared/domain/hero-portrait-identity.ts";
+import { spendRecruitReroll } from "../../../shared/domain/recruit-rerolls.ts";
 import { generateAuthoritativeNovice } from "./novice-authority.ts";
-import { TownCommandError, type TownCommandHandler } from "./command-handler.ts";
+import { TownCommandError, type TownCommandContext, type TownCommandHandler } from "./command-handler.ts";
 
 function throwRecruitmentError(error: HeroEligibilityError): never {
   if (error === "GUILD_REQUIRED") throw new TownCommandError(error, "guild building is required");
@@ -88,6 +90,12 @@ export const chooseHeroVocation: TownCommandHandler<"hero.choose_vocation"> = (c
   });
 };
 
+const drawCandidate = (context: TownCommandContext, commandId: string | undefined): Hero => generateAuthoritativeNovice(
+  context.nextSeedKey("recruit"),
+  `candidate-${commandId ?? "offer"}`,
+  "Humain",
+);
+
 export const createRecruitOffer: TownCommandHandler<"hero.recruit_offer"> = (context, command) => {
   const town = context.town;
   const heroes = town.heroes ?? [];
@@ -95,20 +103,43 @@ export const createRecruitOffer: TownCommandHandler<"hero.recruit_offer"> = (con
   const guildLevel = town.buildings.guilde ?? 0;
   const eligibility = recruitmentEligibility(heroes.length, town.resources.gold, guildLevel);
   if (eligibility.ok === false) throwRecruitmentError(eligibility.error);
-  const candidate = generateAuthoritativeNovice(
-    context.nextSeedKey("recruit"),
-    `candidate-${command.commandId ?? "offer"}`,
-    "Humain",
-  );
+  // Declining and asking again must not be a free way to change the candidate.
+  const candidate = town.declinedRecruit ?? drawCandidate(context, command.commandId);
   return context.withRng({
-    state: { ...town, pendingRecruit: candidate },
+    state: { ...town, pendingRecruit: candidate, declinedRecruit: null },
     events: [{ type: "hero.recruit_offer_created", heroId: candidate.id }],
   });
 };
 
 export const cancelRecruitOffer: TownCommandHandler<"hero.recruit_cancel"> = (context) => {
   if (!context.town.pendingRecruit) throw new TownCommandError("RECRUIT_NOT_FOUND", "recruit offer not found");
-  return { state: { ...context.town, pendingRecruit: null }, events: [{ type: "hero.recruit_offer_cancelled" }] };
+  return {
+    state: { ...context.town, pendingRecruit: null, declinedRecruit: context.town.pendingRecruit },
+    events: [{ type: "hero.recruit_offer_cancelled" }],
+  };
+};
+
+export const rerollRecruitOffer: TownCommandHandler<"hero.recruit_reroll"> = (context, command) => {
+  const town = context.town;
+  if (!town.pendingRecruit) throw new TownCommandError("RECRUIT_NOT_FOUND", "recruit offer not found");
+  const recruitRerolls = spendRecruitReroll(town.recruitRerolls);
+  if (!recruitRerolls) throw new TownCommandError("RECRUIT_REROLL_EMPTY", "no recruit reroll left");
+  const candidate = drawCandidate(context, command.commandId);
+  return context.withRng({
+    state: { ...town, pendingRecruit: candidate, recruitRerolls },
+    events: [{ type: "hero.recruit_rerolled", heroId: candidate.id, rerollsLeft: recruitRerolls.available }],
+  });
+};
+
+/** Free: only the picture changes, never the hero behind it. */
+export const changeRecruitLook: TownCommandHandler<"hero.recruit_change_look"> = ({ town }) => {
+  const pending = town.pendingRecruit;
+  if (!pending) throw new TownCommandError("RECRUIT_NOT_FOUND", "recruit offer not found");
+  const spriteIndex = nextNovicePortraitVariant(pending.spriteIndex ?? 0);
+  return {
+    state: { ...town, pendingRecruit: { ...pending, spriteIndex } },
+    events: [{ type: "hero.recruit_look_changed", heroId: pending.id, spriteIndex }],
+  };
 };
 
 export const confirmRecruit: TownCommandHandler<"hero.recruit_confirm"> = (context, command) => {
