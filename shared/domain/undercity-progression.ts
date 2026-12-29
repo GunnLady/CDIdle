@@ -245,7 +245,8 @@ export function settleUndercityVictory(
   for (const heroId of participantHeroIds) {
     const hero = heroes[heroId];
     if (!hero) continue;
-    if (room === roomCount && hero.completedFloor === floor - 1) hero.completedFloor = floor;
+    // A hero who fell and missed a floor catches up with the next one they help to win.
+    if (room === roomCount && hero.completedFloor < floor) hero.completedFloor = floor;
     if (fixedVictoryId && !hero.fixedVictoryIds.includes(fixedVictoryId)) {
       hero.fixedVictoryIds.push(fixedVictoryId);
       firstVictoryHeroIds.push(heroId);

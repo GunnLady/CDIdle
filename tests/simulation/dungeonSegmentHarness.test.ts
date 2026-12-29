@@ -1,3 +1,4 @@
+import { getDungeonRoomCount } from "../../shared/domain/dungeon-progression";
 import { describe, expect, it } from "vitest";
 import { CURRENT_CANONICAL_STATE_VERSION } from "../../shared/contracts/authoritative";
 import { createUndercityProgress } from "../../shared/domain/undercity-progression";
@@ -597,6 +598,41 @@ describe(`dungeon segment harness — ${DUNGEON_SEGMENT_HARNESS_SOURCE}`, () => 
       type: "dungeon.checkpoint_decide",
       decision: "return_to_town",
     })).toThrowError(expect.objectContaining({ code: "CHECKPOINT_NOT_PENDING" }));
+  });
+
+  it("goes on to the next floor when a hero fell before the last room, and lets them catch up", () => {
+    const fallenId = "segment-hero-ko";
+    const harness = new DungeonSegmentHarness().positionAtFinalRoom(4);
+    const enterRoom = (floor: number, knockedOutHeroIds: string[]) => {
+      const { expedition } = harness.state.dungeonProgress;
+      const room = getDungeonRoomCount(floor);
+      Object.assign(expedition, {
+        phase: "running", floor, room, knockedOutHeroIds, segmentHeroIds: harness.state.heroes.map((hero) => hero.id),
+      });
+      harness.state.activeDungeonRoom = room;
+      harness.state.heroes = harness.state.heroes.map((hero) => {
+        const fallen = knockedOutHeroIds.includes(hero.id);
+        return { ...hero, currentHp: fallen ? 0 : 10_000, isActive: !fallen, status: fallen ? "resting" as const : "idle" as const };
+      });
+    };
+
+    enterRoom(4, [fallenId]);
+    harness.startRoom("fallen-last-room");
+    harness.resolveRoom(createDungeonSegmentRng());
+    expect(harness.state.dungeonProgress.heroes[fallenId].completedFloor).toBe(3);
+    expect(harness.state.dungeonProgress.expedition).toMatchObject({ phase: "running", floor: 5, room: 1 });
+    expect(harness.command({ type: "dungeon.explore", floor: 5, commandId: "fallen-next-floor" }).events)
+      .toEqual([expect.objectContaining({ type: "dungeon.encounter_started", floor: 5 })]);
+
+    // Back on their feet for the last room of floor 5: the floor, its receipt and the checkpoint are theirs.
+    harness.state.currentEncounter = null;
+    enterRoom(5, []);
+    harness.startRoom("caught-up-last-room");
+    harness.resolveRoom(createDungeonSegmentRng());
+    expect(harness.state.dungeonProgress.heroes[fallenId])
+      .toEqual({ completedFloor: 5, fixedVictoryIds: ["undercity:elite:05"] });
+    harness.command({ type: "dungeon.checkpoint_decide", decision: "return_to_town" });
+    expect(harness.state.dungeonProgress.expedition.floor).toBe(6);
   });
 
   const pendingScenarios = DUNGEON_SEGMENT_SCENARIOS.filter(([id]) => !ACTIVE_SCENARIOS.has(id));

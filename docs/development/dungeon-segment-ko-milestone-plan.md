@@ -164,6 +164,11 @@ et tombe KO pendant celle-ci :
 - l'exception validée est la salle de repos : s'il y est ranimé, il reçoit son
   XP de repos.
 
+Un héros déjà KO avant la dernière salle n'a pas l'étage, mais il n'arrête pas
+l'expédition : la progression personnelle limite l'étage de départ, jamais la
+suite d'un segment en cours. Il rattrape son retard dès la prochaine dernière
+salle remportée avec lui.
+
 ### 4.4 Jalon atteint en mode progression
 
 Après la victoire finale d'un étage multiple de cinq :

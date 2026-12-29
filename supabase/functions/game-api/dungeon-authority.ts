@@ -320,9 +320,13 @@ export function applyDungeonCommand(current: CanonicalGameState, command: Record
   }
 
   if (progressionComplete) throw new DungeonCommandError('DUNGEON_COMPLETED', 'select a farm zone to continue');
-  const personalCeiling = prepared.ids.length > 0
-    ? Math.min(...prepared.ids.map((heroId) => (state.dungeonProgress.heroes[heroId]?.completedFloor ?? 0) + 1))
-    : 0;
+  // Personal progress limits where a party may set off, never how far it goes: a hero who
+  // fell and missed a floor must not stop the expedition under way.
+  const personalCeiling = state.dungeonProgress.expedition.phase === "running"
+    ? UNDERCITY_MAX_FLOOR
+    : prepared.ids.length > 0
+      ? Math.min(...prepared.ids.map((heroId) => (state.dungeonProgress.heroes[heroId]?.completedFloor ?? 0) + 1))
+      : 0;
   if (typed.type !== "dungeon.explore" || !Number.isInteger(typed.floor) || typed.floor !== floor || typed.floor > highest || typed.floor > personalCeiling) {
     throw new DungeonCommandError("FLOOR_NOT_REACHED", "requested dungeon floor is not available");
   }
