@@ -7,10 +7,15 @@ const SHARD_COUNT = Number(process.env.XP_SHARD_COUNT ?? 10);
 const SEEDS_PER_SHARD = Number(process.env.XP_SEEDS_PER_SHARD ?? 10);
 const SEED_STRIDE = Number(process.env.XP_SEED_STRIDE ?? 1);
 const TARGET = 2 / 3;
-const CHALLENGE_LEVEL_BANDS = ["1-9", "10-19", "20-29", "30-34", "35-40"];
-const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25", "26-30", "31-35", "36-40"];
+const CHALLENGE_LEVEL_BANDS = ["1-9", "10-14", "15-19", "20-40"];
+const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25"];
 const CHALLENGE_KINDS = ["trap", "enigma", "ambush", "ritual", "obstacle", "negotiation"];
-const MILESTONES = [10, 20, 30, 35, 40];
+const MILESTONES = [10, 15, 20];
+/** Normal mode ends with the Rat King (CDI-171). */
+const KING_FLOOR = 50;
+const KING_LEVEL = [23, 25];
+const KING_HOURS = [8, 12];
+const MAJOR_BOSS_FLOORS = [10, 20, 30, 40, 50];
 const PROFILE_IDS = ["optimized", "average"];
 const OUTPUT_DIRECTORY = resolve(process.env.XP_OUTPUT_DIRECTORY ?? join("test-results", "xp-tier1"));
 const RUN_ID = new Date().toISOString().replaceAll(":", "-");
@@ -291,7 +296,7 @@ for (const kind of CHALLENGE_KINDS) {
   assertBetween(successes / attempts, 0.4, 0.95, `Defi global ${kind}`);
 }
 const firstBandRate = challengeByLevelBand["1-9"].successes / challengeByLevelBand["1-9"].attempts;
-const finalBandRate = challengeByLevelBand["35-40"].successes / challengeByLevelBand["35-40"].attempts;
+const finalBandRate = challengeByLevelBand["20-40"].successes / challengeByLevelBand["20-40"].attempts;
 if (finalBandRate > firstBandRate - 0.02) {
   violations.push(`Les defis ne deviennent pas plus difficiles: ${(firstBandRate * 100).toFixed(2)} % -> ${(finalBandRate * 100).toFixed(2)} %.`);
 }
@@ -303,28 +308,35 @@ const profileSummaries = PROFILE_IDS.map((profile) => {
   const profileReports = allReports.filter((report) => report.profile === profile);
   const completed = profileReports.filter((report) => (
     !report.blockedReason
-    && report.finalLevels.every((level) => level >= 40)
-    && report.highestFloor <= 50
-    && (report.farmLoops === 0 || report.personalFirstRewards === 40)
+    && report.majorBossFirstWins[KING_FLOOR]
+    && report.highestFloor <= KING_FLOOR
   ));
   if (completed.length !== profileReports.length) {
     violations.push(`${profile}: ${completed.length}/${profileReports.length} campagnes produit terminees.`);
   }
-  const level40Hours = profileReports.map((report) => report.milestoneSeconds[40] / 3600);
-  const medianHours = percentile(level40Hours, 0.5);
-  assertBetween(medianHours, 12, 13, `Temps median niveau 40 ${profile}`);
+  const wins = profileReports.map((report) => report.majorBossFirstWins[KING_FLOOR]);
+  const kingHours = wins.map((win) => win.seconds / 3600);
+  const kingHoursMedian = percentile(kingHours, 0.5);
+  const kingLevelMedian = percentile(wins.map((win) => win.level), 0.5);
+  assertBetween(kingHoursMedian, ...KING_HOURS, `Temps median jusqu'au Roi des Rats ${profile}`);
+  assertBetween(kingLevelMedian, ...KING_LEVEL, `Niveau median au Roi des Rats ${profile}`);
   return {
     profile,
     runs: profileReports.length,
     completed: completed.length,
-    level40HoursP10: percentile(level40Hours, 0.1),
-    level40HoursMedian: medianHours,
-    level40HoursP90: percentile(level40Hours, 0.9),
-    explorationsMedian: percentile(profileReports.map((report) => report.milestones[40]), 0.5),
+    kingLevelMedian,
+    kingHoursP10: percentile(kingHours, 0.1),
+    kingHoursMedian,
+    kingHoursP90: percentile(kingHours, 0.9),
+    explorationsMedian: percentile(profileReports.map((report) => report.explorations), 0.5),
+    wipesMedian: percentile(profileReports.map((report) => report.wipes), 0.5),
+    majorBosses: Object.fromEntries(MAJOR_BOSS_FLOORS.map((floor) => [floor, {
+      level: percentile(profileReports.map((report) => report.majorBossFirstWins[floor].level), 0.5),
+      hours: percentile(profileReports.map((report) => report.majorBossFirstWins[floor].seconds / 3600), 0.5),
+    }])),
     encounterHoursMedian: percentile(profileReports.map((report) => report.encounterSeconds / 3600), 0.5),
     recoveryHoursMedian: percentile(profileReports.map((report) => report.recoveryWaitSeconds / 3600), 0.5),
     personalXpMedian: percentile(profileReports.map((report) => report.personalXp), 0.5),
-    farmLoopsMedian: percentile(profileReports.map((report) => report.farmLoops), 0.5),
   };
 });
 const minimumUsableRates = {
@@ -333,9 +345,6 @@ const minimumUsableRates = {
     "11-15": 0.55,
     "16-20": 0.6,
     "21-25": 0.65,
-    "26-30": 0.7,
-    "31-35": 0.75,
-    "36-40": 0.8,
 };
 for (const profile of PROFILE_IDS) {
   const { itemByLevelBand, equipmentByLevelBand } = profileMetrics[profile];
@@ -375,10 +384,8 @@ const medianVisibleSecondsPerExploration = percentile(
 );
 const phaseCosts = [
   milestoneMedian[10] / 9,
-  (milestoneMedian[20] - milestoneMedian[10]) / 10,
-  (milestoneMedian[30] - milestoneMedian[20]) / 10,
-  (milestoneMedian[35] - milestoneMedian[30]) / 5,
-  (milestoneMedian[40] - milestoneMedian[35]) / 5,
+  (milestoneMedian[15] - milestoneMedian[10]) / 5,
+  (milestoneMedian[20] - milestoneMedian[15]) / 5,
 ];
 for (let index = 1; index < phaseCosts.length; index += 1) {
   if (phaseCosts[index] <= phaseCosts[index - 1]) {
@@ -395,15 +402,23 @@ console.table(profileSummaries.map((summary) => ({
   profil: summary.profile,
   runs: summary.runs,
   termines: summary.completed,
-  heures_niveau_40_p10: Number(summary.level40HoursP10.toFixed(2)),
-  heures_niveau_40_mediane: Number(summary.level40HoursMedian.toFixed(2)),
-  heures_niveau_40_p90: Number(summary.level40HoursP90.toFixed(2)),
-  explorations_niveau_40_mediane: summary.explorationsMedian,
+  niveau_roi_mediane: summary.kingLevelMedian,
+  heures_roi_p10: Number(summary.kingHoursP10.toFixed(2)),
+  heures_roi_mediane: Number(summary.kingHoursMedian.toFixed(2)),
+  heures_roi_p90: Number(summary.kingHoursP90.toFixed(2)),
+  explorations_mediane: summary.explorationsMedian,
+  defaites_totales_mediane: summary.wipesMedian,
   heures_rencontres_mediane: Number(summary.encounterHoursMedian.toFixed(2)),
   heures_recuperation_mediane: Number(summary.recoveryHoursMedian.toFixed(2)),
   xp_personnelle_mediane: summary.personalXpMedian,
-  boucles_cour_mediane: summary.farmLoopsMedian,
 })));
+console.info("[XPT1] niveau et heures medians a la premiere victoire sur chaque boss majeur");
+console.table(profileSummaries.flatMap((summary) => MAJOR_BOSS_FLOORS.map((floor) => ({
+  profil: summary.profile,
+  etage: floor,
+  niveau: summary.majorBosses[floor].level,
+  heures: Number(summary.majorBosses[floor].hours.toFixed(2)),
+}))));
 console.info("[XPT1] objets: catalogue canonique level-bands-v1, rarete explosive");
 console.info(`[XPT1] secondes visibles medianes par exploration: ${medianVisibleSecondsPerExploration.toFixed(3)}`);
 console.table(MILESTONES.map((level) => {
@@ -468,8 +483,7 @@ if (process.env.XP_DIAGNOSTICS === "1") {
   }
 }
 console.info("[XPT1] courbes XP gagnee / XP necessaire");
-console.table(Array.from({ length: 39 }, (_, index) => {
-  const level = index + 1;
+console.table(Object.keys(xpByHeroLevel).map(Number).filter((level) => xpByHeroLevel[level].exposures > 0).map((level) => {
   const destination = level + 1;
   const xpNeeded = calculateXpNeeded(destination, "Novice");
   const gain = xpByHeroLevel[level].xp / xpByHeroLevel[level].exposures;

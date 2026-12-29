@@ -39,25 +39,23 @@ describe("dungeon challenge rules", () => {
   });
 
   it("applies the canonical party-of-four calibration anchors", () => {
-    expect(DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID).toBe("undercity-two-profiles-v3");
+    expect(DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID).toBe("undercity-normal-mode-v4");
     expect(DUNGEON_CHALLENGE_DIFFICULTY_ANCHORS.trap).toEqual([
-      { floor: 1, difficulty: 12 }, { floor: 10, difficulty: 29 },
-      { floor: 20, difficulty: 72 }, { floor: 25, difficulty: 80 },
-      { floor: 30, difficulty: 93 }, { floor: 40, difficulty: 110 },
-      { floor: 50, difficulty: 119 }, { floor: 60, difficulty: 133 },
-      { floor: 65, difficulty: 140 }, { floor: 99, difficulty: 140 },
+      { floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 },
+      { floor: 20, difficulty: 55 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 77 },
+      { floor: 50, difficulty: 87 },
     ]);
-    expect([1, 10, 20, 25, 30, 40, 50, 60, 70, 99].map((floor) => (
+    expect([1, 10, 15, 20, 30, 40, 50].map((floor) => (
       getCanonicalDungeonChallengeDifficulty(floor, "ritual")
-    ))).toEqual([12, 29, 60, 71, 81, 98, 113, 127, 132, 132]);
-    expect([1, 10, 20, 25, 30, 40, 99].map((floor) => (
+    ))).toEqual([12, 33, 51, 63, 79, 89, 109]);
+    expect([1, 10, 15, 20, 30, 40, 50].map((floor) => (
       getCanonicalDungeonChallengeDifficulty(floor, "negotiation")
-    ))).toEqual([12, 30, 51, 54, 63, 67, 67]);
+    ))).toEqual([12, 35, 46, 49, 56, 61, 73]);
     expect(DUNGEON_CHALLENGE_FARM_LEVEL_BASELINE).toBe(20);
     expect(DUNGEON_CHALLENGE_FARM_DIFFICULTY_PER_LEVEL).toBe(2);
     expect(DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET).toBe(1);
-    expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: false, partyLevel: 40 })).toBe(120);
-    expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: true, partyLevel: 40 })).toBe(160);
+    expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: false, partyLevel: 40 })).toBe(88);
+    expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: true, partyLevel: 40 })).toBe(128);
   });
 
   it("keeps every calibrated challenge curve monotonic through and beyond level 99", () => {

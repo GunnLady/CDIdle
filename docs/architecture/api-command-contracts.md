@@ -156,11 +156,11 @@ sont appliqués par le chemin temporel CDI-061.
   par commande authentifiée ; aucune mutation de donjon n'est exécutée hors
   ligne.
 - Les montants d'XP sont calculés par la politique canonique
-  `level-aligned-v2`. Chaque source produit ses événements autoritaires ; les
+  `level-aligned-v3`. Chaque source produit ses événements autoritaires ; les
   défis réussis attribuent à tous les héros actifs et vivants la part prévue
   par la table de groupe, tandis qu'un échec n'attribue aucune XP. Chaque
   événement d'XP expose explicitement sa `source` et son `floor`.
-- La difficulté effective des défis suit `undercity-two-profiles-v3`. Ses
+- La difficulté effective des défis suit `undercity-normal-mode-v4`. Ses
   ancres monotones par type sont interpolées selon l'étage. En farm, le seuil
   ajoute `2` points par niveau entier du groupe au-dessus du niveau 20. Cette
   calibration applique aussi un décalage global de `+1`, sans modifier la

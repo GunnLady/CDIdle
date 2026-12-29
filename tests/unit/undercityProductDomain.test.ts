@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeHero } from "../fixtures/game";
 import { applyTownCommand, initialTownState, migrateTownState } from "../../supabase/functions/game-api/town-authority";
 import { applyDungeonCommand, type DungeonRng } from "../../supabase/functions/game-api/dungeon-authority";
+import { applyInventoryCommand } from "../../supabase/functions/game-api/inventory-authority";
 import { applyForgeCommand } from "../../supabase/functions/game-api/forge-authority";
 import {
   UNDERCITY_DUNGEON_ID,
@@ -29,6 +30,7 @@ import {
 } from "../../shared/domain/undercity-combat";
 import {
   RAT_KING_MARK_ID,
+  createRatKingSignatureInstance,
   RAT_KING_SIGNATURE_FINAL_MODIFIERS,
   RAT_KING_SIGNATURE_IDS,
   RAT_KING_SIGNATURE_PARAMETERS,
@@ -315,7 +317,7 @@ describe("UnderCity product domain", () => {
 
   it("forges a signature with its dedicated costs and exact epic modifiers", () => {
     const source = initialTownState(42);
-    source.buildings.forge = 7;
+    source.buildings.forge = 5;
     source.itemBlueprints.push({ itemId: "rat_king_fang", unlocked: true });
     source.forgeMaterials = RAT_KING_SIGNATURE_PARAMETERS.recipeCosts.map((cost) => ({ ...cost }));
     const started = applyForgeCommand(source, { type: "forge.start", recipeId: "rat_king_fang", commandId: "signature" }, { next: () => 0.5, nextInt: () => 0, snapshot: () => source.rngState });
@@ -329,6 +331,16 @@ describe("UnderCity product domain", () => {
       sourceDungeonId: UNDERCITY_DUNGEON_ID,
       sourceZoneId: "court",
     });
+  });
+
+  it("lets a hero wear the gear of the king at the level the king is beaten", () => {
+    const instance = createRatKingSignatureInstance("tribute_chain", "epic", "king-chain");
+    const at = (level: number) => ({ ...initialTownState(42), heroes: [makeHero({ id: "wearer", level })], storedItems: [instance] });
+    const command = { type: "hero.equip", heroId: "wearer", instanceId: "king-chain" } as const;
+    expect(() => applyInventoryCommand(at(24), command)).toThrow("hero level is too low");
+    const worn = applyInventoryCommand(at(25), command).state.heroes[0];
+    expect(worn.equipment.accessory).toMatchObject({ instanceId: "king-chain", itemLevel: 35 });
+    expect(worn.calculatedStats.maxHp).toBeGreaterThan(makeHero({ level: 25 }).calculatedStats.maxHp);
   });
 
   it("awards four personal boss lots, none on replay, then only the novice lot", () => {

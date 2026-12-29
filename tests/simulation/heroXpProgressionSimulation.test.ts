@@ -150,12 +150,22 @@ function runCampaign(profile: CurveProfile, mode: RecoveryMode, seed: number): C
 
     const floor = state.activeDungeonFloor;
     const room = state.activeDungeonRoom;
-    const resolution = resolveAuthoritativeDungeonEncounter(
-      state,
-      `xp-${profile.id}-${mode}-${seed}-${result.encounters}`,
-      rng,
-      { xpCurve: profile.curve },
-    );
+    let resolution: ReturnType<typeof resolveAuthoritativeDungeonEncounter>;
+    try {
+      resolution = resolveAuthoritativeDungeonEncounter(
+        state,
+        `xp-${profile.id}-${mode}-${seed}-${result.encounters}`,
+        rng,
+        { xpCurve: profile.curve },
+      );
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== "COMBAT_LIMIT_REACHED") throw error;
+      // Without any gear a fight can last forever: the party goes home and tries again.
+      result.encounters += 1;
+      stalledEncounters += 1;
+      state = recoverParty(state);
+      continue;
+    }
     state = {
       ...resolution.state,
       encounterHistory: [...(state.encounterHistory ?? []), resolution.encounter].slice(-15),

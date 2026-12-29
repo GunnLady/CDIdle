@@ -48,19 +48,19 @@ ordinaire du même étage.
 ## Courbe canonique du runtime
 
 Le runtime et la simulation dédiée appliquent la courbe versionnée
-`undercity-two-profiles-v3`, calibrée par type sur un groupe réel de quatre
+`undercity-normal-mode-v4`, calibrée par type sur un groupe réel de quatre
 héros. Les valeurs intermédiaires sont interpolées et arrondies ; chaque
 courbe reste monotone, y compris après la dernière ancre. Le seuil effectif
 ajoute ensuite un décalage global de `+1`.
 
 | Défi | Ancres `étage:difficulté` |
 |---|---|
-| Piège | `1:12, 10:29, 20:72, 25:80, 30:93, 40:110, 50:119, 60:133, 65:140, 99:140` |
-| Énigme | `1:11, 10:29, 20:58, 25:70, 30:82, 40:100, 50:113, 60:125, 65:130, 70:133, 99:133` |
-| Embuscade | `1:12, 10:30, 20:53, 25:66, 30:77, 40:92, 50:106, 60:113, 99:113` |
-| Rituel | `1:11, 10:28, 20:59, 25:70, 30:80, 40:97, 50:112, 60:126, 70:131, 99:131` |
-| Obstacle | `1:12, 10:30, 20:58, 25:73, 30:81, 40:102, 50:116, 60:128, 70:142, 80:145, 99:145` |
-| Négociation | `1:11, 10:29, 20:50, 25:53, 30:62, 40:66, 99:66` |
+| Piège | `1:12, 10:34, 15:46, 20:55, 30:69, 40:77, 50:87` |
+| Énigme | `1:11, 10:34, 15:46, 20:53, 30:64, 40:71, 50:86` |
+| Embuscade | `1:12, 10:34, 15:40, 20:45, 30:57, 40:65, 50:77` |
+| Rituel | `1:11, 10:32, 15:50, 20:62, 30:78, 40:88, 50:108` |
+| Obstacle | `1:12, 10:36, 15:46, 20:58, 30:69, 40:75, 50:92` |
+| Négociation | `1:11, 10:34, 15:45, 20:48, 30:55, 40:60, 50:72` |
 
 La salle ne modifie pas la difficulté : le seuil reste lisible pendant un
 étage. En progression, la courbe est portée par les paliers d'étage. En farm,
@@ -99,11 +99,8 @@ Le harness de campagne `npm.cmd run test:xp-tier1` complète cette preuve avec
 100 seeds distinctes, chacune rejouée sous les profils optimisé et moyen. Sa
 cible est `66,7 %` de réussite globale, avec une enveloppe explicite par bande
 et par type, et une dernière bande au moins deux points plus difficile que la
-première. La validation complète du 8 septembre 2026 sur 100 seeds par profil
-donne `66,10 %` global ; les bandes de niveaux 1–9, 10–19, 20–29, 30–34 et
-35–40 donnent respectivement `63,96 %`, `70,83 %`, `74,05 %`, `72,40 %` et
-`58,69 %`. La dernière bande est ainsi `5,27` points plus difficile que la
-première.
+première. Les mesures courantes sont dans
+[`hero-xp-progression-simulation.md`](hero-xp-progression-simulation.md).
 
 Le choix du candidat et la résolution conservent exactement un tirage RNG par
 tentative. La calibration modifie uniquement le seuil effectif ; elle n'ajoute

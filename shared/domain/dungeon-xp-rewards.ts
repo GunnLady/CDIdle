@@ -18,7 +18,7 @@ export type DungeonXpRewardPolicy = {
   multipliers: Readonly<Record<DungeonXpRewardSource, number>>;
 };
 
-export const DUNGEON_XP_REWARD_MODEL_ID = "level-aligned-v2" as const;
+export const DUNGEON_XP_REWARD_MODEL_ID = "level-aligned-v3" as const;
 
 const DUNGEON_XP_REWARD_MULTIPLIERS: DungeonXpRewardPolicy["multipliers"] = {
   regular_combat: 1,

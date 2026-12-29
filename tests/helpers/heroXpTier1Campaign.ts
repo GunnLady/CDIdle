@@ -29,7 +29,7 @@ import {
   secondsUntilRested,
   startNewGame,
 } from "./simulatedPlayer";
-import { UNDERCITY_DUNGEON_ID } from "../../shared/domain/undercity";
+import { UNDERCITY_DUNGEON_ID, UNDERCITY_MAX_FLOOR } from "../../shared/domain/undercity";
 import {
   FORGE_CANDIDATE_ENABLED,
   createForgeCandidateContext,
@@ -40,7 +40,8 @@ import {
   type ForgeCandidateReport,
 } from "./forgeProgressionCandidate";
 
-export const TARGET_LEVEL = 40;
+/** Levels tracked by the report: the king falls well before the last one. */
+export const TRACKED_LEVELS = 40;
 export const MAX_EXPLORATIONS = Math.max(
   1,
   Number.parseInt(process.env.XP_MAX_EXPLORATIONS ?? "100000", 10),
@@ -52,10 +53,10 @@ export const SEEDS = Array.from(
   { length: SEED_COUNT },
   (_, index) => 0x515050 + (SEED_OFFSET + index) * SEED_STRIDE,
 );
-export const MILESTONES = [10, 20, 30, 35, 40] as const;
-export const CHALLENGE_LEVEL_BANDS = ["1-9", "10-19", "20-29", "30-34", "35-40"] as const;
+export const MILESTONES = [10, 15, 20] as const;
+export const CHALLENGE_LEVEL_BANDS = ["1-9", "10-14", "15-19", "20-40"] as const;
 export type ChallengeLevelBand = (typeof CHALLENGE_LEVEL_BANDS)[number];
-export const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25", "26-30", "31-35", "36-40"] as const;
+export const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25"] as const;
 export type ItemLevelBand = (typeof ITEM_LEVEL_BANDS)[number];
 export type ChallengeBandResult = { attempts: number; successes: number; zeroChance: number };
 export type ChallengeCalibrationResult = ChallengeBandResult & {
@@ -141,7 +142,8 @@ export type LongCampaignReport = {
   personalFirstRewards: number;
   personalFirstRewardsByFloor: Record<number, number>;
   personalXp: number;
-  farmLoops: number;
+  /** Hours and average level when each major boss first falls. */
+  majorBossFirstWins: Record<number, { seconds: number; level: number }>;
   kinds: Record<DungeonEncounterType, number>;
   xpBySource: Record<DungeonXpRewardSource, number>;
   xpByHero: Record<string, number>;
@@ -162,14 +164,14 @@ export type LongCampaignReport = {
 
 function challengeLevelBand(level: number): ChallengeLevelBand {
   if (level < 10) return "1-9";
-  if (level < 20) return "10-19";
-  if (level < 30) return "20-29";
-  if (level < 35) return "30-34";
-  return "35-40";
+  if (level < 15) return "10-14";
+  if (level < 20) return "15-19";
+  return "20-40";
 }
 
+/** The last band also holds the few levels above it. */
 function itemLevelBand(level: number): ItemLevelBand {
-  const boundedLevel = Math.max(1, Math.min(TARGET_LEVEL, Math.floor(level)));
+  const boundedLevel = Math.max(1, Math.min(25, Math.floor(level)));
   const firstLevel = Math.floor((boundedLevel - 1) / 5) * 5 + 1;
   return `${firstLevel}-${firstLevel + 4}` as ItemLevelBand;
 }
@@ -290,7 +292,8 @@ function rewardSource(
   return "challenge";
 }
 
-export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCampaignReport {
+/** Plays the normal mode from an empty city to the first victory over the Rat King. */
+export function runNormalModeCampaign(profile: RewardProfile, seed: number): LongCampaignReport {
   const collectChallengeDiagnostics = process.env.XP_DIAGNOSTICS === "1";
   let state = startNewGame(seed);
   const forgeContext = createForgeCandidateContext(
@@ -330,7 +333,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     personalFirstRewards: 0,
     personalFirstRewardsByFloor: {},
     personalXp: 0,
-    farmLoops: 0,
+    majorBossFirstWins: {},
     kinds: {
       fight: 0,
       trap: 0,
@@ -366,7 +369,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     ))) as Record<ChallengeKind, Record<ChallengeLevelBand, ChallengeBandResult>>,
     challengeByFloorAndKind: {},
     challengeCandidateHistogram: {},
-    xpByHeroLevel: Object.fromEntries(Array.from({ length: TARGET_LEVEL - 1 }, (_, index) => (
+    xpByHeroLevel: Object.fromEntries(Array.from({ length: TRACKED_LEVELS - 1 }, (_, index) => (
       [index + 1, { xp: 0, exposures: 0 }]
     ))) as Record<number, XpLevelResult>,
     itemByLevelBand: Object.fromEntries(ITEM_LEVEL_BANDS.map((band) => (
@@ -391,7 +394,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     ))) as Record<ItemLevelBand, EquipmentProgressionBandResult>,
   };
 
-  while (!allHeroesReached(state, TARGET_LEVEL) && report.explorations < MAX_EXPLORATIONS) {
+  while (!report.majorBossFirstWins[UNDERCITY_MAX_FLOOR] && report.explorations < MAX_EXPLORATIONS) {
     trackForgeCandidateHeroBand(
       forgeContext,
       Math.min(...state.heroes.map((hero) => hero.level)),
@@ -426,14 +429,14 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     const partyLevelBefore = Math.min(...(state.heroes ?? []).map((hero) => hero.level));
     const heroLevelsBefore = new Map((state.heroes ?? []).map((hero) => [hero.id, hero.level]));
     for (const hero of state.heroes ?? []) {
-      if (hero.level < TARGET_LEVEL) report.xpByHeroLevel[hero.level]!.exposures += 1;
+      if (hero.level < TRACKED_LEVELS) report.xpByHeroLevel[hero.level]!.exposures += 1;
     }
     try {
       state = play(state, {
         type: "dungeon.auto_advance",
         dungeonId: UNDERCITY_DUNGEON_ID,
         floor,
-        commandId: `xp-level-40-${profile.id}-${seed}-${report.explorations}-${report.townStops}`,
+        commandId: `xp-normal-${profile.id}-${seed}-${report.explorations}-${report.townStops}`,
       });
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
@@ -446,12 +449,6 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     if (!encounter) throw new Error("MISSING_RESOLVED_ENCOUNTER");
     const partyWiped = encounter.kind === "fight" && encounter.outcome === "defeat";
     if (partyWiped) report.wipes += 1;
-    if (
-      state.dungeonProgress.expedition.mode === "farm"
-      && floor === 50
-      && state.activeDungeonFloor === 41
-      && state.activeDungeonRoom === 1
-    ) report.farmLoops += 1;
     const encounterElapsedMs = roomDurationMs(encounter);
     state = passTime(state, clock, encounterElapsedMs);
     report.encounterSeconds += encounterElapsedMs / 1_000;
@@ -549,7 +546,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
         report.personalXp += event.xp;
         report.xpByHero[event.heroId] = (report.xpByHero[event.heroId] ?? 0) + event.xp;
         const heroLevel = heroLevelsBefore.get(event.heroId);
-        if (heroLevel !== undefined && heroLevel < TARGET_LEVEL) {
+        if (heroLevel !== undefined && heroLevel < TRACKED_LEVELS) {
           report.xpByHeroLevel[heroLevel]!.xp += event.xp;
         }
         continue;
@@ -561,7 +558,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
       report.xpBySource[source] += event.xp;
       report.xpByHero[event.heroId] = (report.xpByHero[event.heroId] ?? 0) + event.xp;
       const heroLevel = heroLevelsBefore.get(event.heroId);
-      if (heroLevel !== undefined && heroLevel < TARGET_LEVEL) {
+      if (heroLevel !== undefined && heroLevel < TRACKED_LEVELS) {
         report.xpByHeroLevel[heroLevel]!.xp += event.xp;
       }
     }
@@ -569,7 +566,15 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     if (encounter.kind === "fight") report.fights += 1;
     else report.nonCombat += 1;
     if (encounter.enemy?.isBoss) {
-      if (isMajorBossFloor(floor)) report.majorBosses += 1;
+      if (isMajorBossFloor(floor)) {
+        report.majorBosses += 1;
+        if (encounter.outcome !== "defeat") {
+          report.majorBossFirstWins[floor] ??= {
+            seconds: report.simulatedSeconds,
+            level: state.heroes.reduce((sum, hero) => sum + hero.level, 0) / state.heroes.length,
+          };
+        }
+      }
       else report.elites += 1;
     }
     if (encounter.transcript.some((event) => event.type === "dungeon.floor_completed")) {
@@ -602,9 +607,6 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
         vocationsPending: state.pendingClassTransitions.length,
         newItems: itemsSinceTown,
       }));
-    } else if (expedition.mode === "farm" && expedition.phase === "running" && floor === 50 && state.activeDungeonFloor === 41) {
-      // The farm never asks: the player goes home between two loops to change gear.
-      state = play(state, { type: "dungeon.retreat", dungeonId: UNDERCITY_DUNGEON_ID });
     }
     if (report.explorations % 25_000 === 0) {
       console.info(

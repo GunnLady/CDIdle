@@ -12,16 +12,16 @@ import {
   MILESTONES,
   SEEDS,
   SEED_COUNT,
-  TARGET_LEVEL,
-  runLevel40Campaign,
+  TRACKED_LEVELS,
+  runNormalModeCampaign,
   type ChallengeCalibrationResult,
   type LongCampaignReport,
 } from "../helpers/heroXpTier1Campaign";
 
-describe("complete Tier 1 XP campaign", () => {
-  it("simulates the canonical reward and challenge curves to hero level 40", () => {
+describe("complete normal mode campaign", () => {
+  it("simulates the canonical reward and challenge curves until the Rat King falls", () => {
     const reports = ACTIVE_REWARD_PROFILES.flatMap((profile) => (
-      SEEDS.map((seed) => runLevel40Campaign(profile, seed))
+      SEEDS.map((seed) => runNormalModeCampaign(profile, seed))
     ));
     const verboseReport = SEED_COUNT <= 3 || process.env.XP_DIAGNOSTICS === "1";
     if (SEED_COUNT <= 3) console.table(reports.map((report) => ({
@@ -40,9 +40,6 @@ describe("complete Tier 1 XP campaign", () => {
       temps_visible_heures: Number((report.simulatedSeconds / 3_600).toFixed(1)),
       niveau_10: report.milestoneExplorations[10],
       niveau_20: report.milestoneExplorations[20],
-      niveau_30: report.milestoneExplorations[30],
-      niveau_35: report.milestoneExplorations[35],
-      niveau_40: report.milestoneExplorations[40],
       xp_total: Object.values(report.xpBySource).reduce((sum, xp) => sum + xp, 0),
       ecart_xp_heros: Math.max(...Object.values(report.xpByHero)) - Math.min(...Object.values(report.xpByHero)),
       defis_tentes: report.challengeAttempts,
@@ -62,7 +59,7 @@ describe("complete Tier 1 XP campaign", () => {
       expect(report.explorations).toBeLessThan(MAX_EXPLORATIONS);
       expect(report.highestFloor).toBeLessThanOrEqual(50);
       if (!report.blockedReason) {
-        expect(report.finalLevels.every((level) => level >= TARGET_LEVEL)).toBe(true);
+        expect(report.majorBossFirstWins[50]).toBeDefined();
       } else if (!report.forgeCandidate) {
         expect(report.blockedReason).toBeUndefined();
       }
@@ -80,9 +77,8 @@ describe("complete Tier 1 XP campaign", () => {
         5: 4, 10: 4, 15: 4, 20: 4, 25: 4,
         30: 4, 35: 4, 40: 4, 45: 4,
       });
-      // A hero down when the king falls has to beat him again: level 40 may come first. The farm needs all four.
+      // A hero down when the king falls has no reward yet.
       expect(report.personalFirstRewardsByFloor[50]).toBeGreaterThan(0);
-      if (report.farmLoops > 0) expect(report.personalFirstRewards).toBe(40);
       expect(report.roster).toBe(4);
       expect(report.partyOfFourSeconds).toBeGreaterThan(0);
       expect(report.townStops).toBeGreaterThan(0);
@@ -117,7 +113,7 @@ describe("complete Tier 1 XP campaign", () => {
       const completed = reports.filter((report) => (
         report.profile === profile.id
         && !report.blockedReason
-        && report.finalLevels.every((level) => level >= TARGET_LEVEL)
+        && report.majorBossFirstWins[50] !== undefined
       ));
       if (!reports.some((report) => report.forgeCandidate)) {
         expect(completed.length).toBe(reports.filter((report) => report.profile === profile.id).length);
@@ -191,16 +187,13 @@ describe("complete Tier 1 XP campaign", () => {
         runs: profileReports.length,
         niveau_10_p10_mediane_p90: summary(10),
         niveau_20_p10_mediane_p90: summary(20),
-        niveau_30_p10_mediane_p90: summary(30),
-        niveau_35_p10_mediane_p90: summary(35),
-        niveau_40_p10_mediane_p90: summary(40),
       };
     }));
 
     if (verboseReport) console.info("[XPT1] courbes XP gagnee et XP necessaire");
     if (verboseReport) console.table(ACTIVE_REWARD_PROFILES.flatMap((profile) => {
       const profileReports = reports.filter((report) => report.profile === profile.id);
-      return Array.from({ length: TARGET_LEVEL - 1 }, (_, index) => index + 1).map((level) => {
+      return Array.from({ length: TRACKED_LEVELS - 1 }, (_, index) => index + 1).map((level) => {
         const gains = profileReports.map((report) => {
           const result = report.xpByHeroLevel[level]!;
           return result.exposures === 0 ? 0 : result.xp / result.exposures;
@@ -249,6 +242,7 @@ describe("complete Tier 1 XP campaign", () => {
       blockedReason: report.blockedReason,
       itemLoots: report.itemLoots,
       equipmentChanges: report.equipmentChanges,
+      wipes: report.wipes,
       combatLimitRetreats: report.combatLimitRetreats,
       floorsWithFallenHero: report.floorsWithFallenHero,
       townStops: report.townStops,
@@ -259,10 +253,10 @@ describe("complete Tier 1 XP campaign", () => {
       personalFirstRewards: report.personalFirstRewards,
       personalFirstRewardsByFloor: report.personalFirstRewardsByFloor,
       personalXp: report.personalXp,
-      farmLoops: report.farmLoops,
+      majorBossFirstWins: report.majorBossFirstWins,
     }));
     const aggregateMachineMetrics = (reports: LongCampaignReport[]) => ({
-      xpByHeroLevel: Object.fromEntries(Array.from({ length: TARGET_LEVEL - 1 }, (_, index) => [
+      xpByHeroLevel: Object.fromEntries(Array.from({ length: TRACKED_LEVELS - 1 }, (_, index) => [
         index + 1,
         {
           xp: reports.reduce((sum, report) => sum + report.xpByHeroLevel[index + 1]!.xp, 0),

@@ -8,7 +8,8 @@ règles ne sont pas recalculées dans React ni dupliquées dans le harness.
 
 `FORGE_PROGRESSION_LEVELS` ouvre huit tranches : `1–5`, `6–10`, `11–15`,
 `16–20`, `21–25`, `26–30`, `31–35` et `36–40`. Les étages requis pour acheter
-Forge 1 à 8 sont `3 / 8 / 11 / 18 / 26 / 36 / 49 / 62`. L’étage autorise
+Forge 1 à 8 sont `3 / 8 / 11 / 25 / 43 / 51 / 61 / 76` ; les trois derniers dépassent
+l’étage 50 et attendent le mode difficile (CDI-172). L’étage autorise
 l’amélioration ; seul `building.upgrade` la paie et l’applique.
 
 Forge 1 exige aussi Campement 1 et Mine 1. Un lot multi-niveaux revalide chaque

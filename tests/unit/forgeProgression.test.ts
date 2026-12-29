@@ -25,11 +25,11 @@ describe("shared Forge progression", () => {
       { level: 1, itemLevelRange: { min: 1, max: 5 }, requiredFloor: 3 },
       { level: 2, itemLevelRange: { min: 6, max: 10 }, requiredFloor: 8 },
       { level: 3, itemLevelRange: { min: 11, max: 15 }, requiredFloor: 11 },
-      { level: 4, itemLevelRange: { min: 16, max: 20 }, requiredFloor: 18 },
-      { level: 5, itemLevelRange: { min: 21, max: 25 }, requiredFloor: 26 },
-      { level: 6, itemLevelRange: { min: 26, max: 30 }, requiredFloor: 36 },
-      { level: 7, itemLevelRange: { min: 31, max: 35 }, requiredFloor: 49 },
-      { level: 8, itemLevelRange: { min: 36, max: 40 }, requiredFloor: 62 },
+      { level: 4, itemLevelRange: { min: 16, max: 20 }, requiredFloor: 25 },
+      { level: 5, itemLevelRange: { min: 21, max: 25 }, requiredFloor: 43 },
+      { level: 6, itemLevelRange: { min: 26, max: 30 }, requiredFloor: 51 },
+      { level: 7, itemLevelRange: { min: 31, max: 35 }, requiredFloor: 61 },
+      { level: 8, itemLevelRange: { min: 36, max: 40 }, requiredFloor: 76 },
     ]);
     for (const entry of FORGE_PROGRESSION_LEVELS) {
       expect(getBuildingUpgradeCost("forge", entry.level - 1)).toEqual(entry.upgradeCost);

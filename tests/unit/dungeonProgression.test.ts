@@ -21,17 +21,24 @@ describe("dungeon progression curve", () => {
     expect(getRegularEnemyBudget(3)).toEqual({ attack: 6, xp: 18, gold: 4 });
     expect(getRegularEnemyBudget(5)).toEqual({ attack: 8, xp: 24, gold: 5 });
     expect(getRegularEnemyBudget(10)).toEqual({ attack: 10, xp: 42, gold: 6 });
-    expect(getRegularEnemyBudget(30)).toEqual({ attack: 45, xp: 350, gold: 45 });
-    expect(getRegularEnemyBudget(50)).toEqual({ attack: 120, xp: 1_400, gold: 200 });
+    expect(getRegularEnemyBudget(30)).toEqual({ attack: 24, xp: 58, gold: 45 });
+    expect(getRegularEnemyBudget(50)).toEqual({ attack: 45, xp: 145, gold: 200 });
+  });
+
+  it("never pays less experience on a deeper floor", () => {
+    for (let floor = 2; floor <= 50; floor += 1) {
+      expect(getRegularEnemyBudget(floor).xp).toBeGreaterThan(getRegularEnemyBudget(floor - 1).xp);
+    }
   });
 
   it("extrapolates every regular enemy budget after floor fifty", () => {
-    expect(getRegularEnemyBudget(51)).toMatchObject({ xp: 1_442, gold: 206 });
-    expect(getRegularEnemyBudget(51).attack).toBeCloseTo(123.6);
-    expect(getRegularEnemyBudget(60)).toEqual({ attack: 156, xp: 1_820, gold: 260 });
+    expect(getRegularEnemyBudget(51).gold).toBeCloseTo(206);
+    expect(getRegularEnemyBudget(51).xp).toBeCloseTo(149.35);
+    expect(getRegularEnemyBudget(51).attack).toBeCloseTo(46.35);
+    expect(getRegularEnemyBudget(60).attack).toBeCloseTo(58.5);
     const floorNinetyNine = getRegularEnemyBudget(99);
-    expect(floorNinetyNine.attack).toBeCloseTo(296.4);
-    expect(floorNinetyNine.xp).toBeCloseTo(3_458);
+    expect(floorNinetyNine.attack).toBeCloseTo(111.15);
+    expect(floorNinetyNine.xp).toBeCloseTo(358.15);
     expect(floorNinetyNine.gold).toBeCloseTo(494);
   });
 

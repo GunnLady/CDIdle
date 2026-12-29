@@ -24,7 +24,7 @@ describe("createForgeWorkspaceView", () => {
       for (const recipe of view.recipes) {
         const base = ITEM_LIBRARY.find((item) => item.id === recipe.id)!;
         if (base.powerModelId === 'legacy-fixed-v1') {
-          expect(recipe.availableLevelBands).toEqual([31]);
+          expect(recipe.availableLevelBands).toEqual([21]);
           expect(recipe.facts.length).toBeGreaterThanOrEqual(base.modifiers?.length ?? 0);
           continue;
         }
@@ -129,6 +129,7 @@ describe("createForgeWorkspaceView", () => {
       expect.objectContaining({ id: "rat_king_mark", name: "Marque du Roi", required: 6, missing: 0 }),
     ]));
     expect(view.pending).toMatchObject({
+      itemLevel: 25,
       baseRarityLabel: "Légendaire",
       rarityLabel: "Légendaire",
       upgradeAvailable: false,

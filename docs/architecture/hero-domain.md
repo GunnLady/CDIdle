@@ -51,7 +51,7 @@ ne consomme aucun RNG.
 
 Les récompenses d'XP des combats, élites, boss majeurs, premiers clears et
 rencontres non-combat sont centralisées dans
-`shared/domain/dungeon-xp-rewards.ts`. Le modèle actif `level-aligned-v2`
+`shared/domain/dungeon-xp-rewards.ts`. Le modèle actif `level-aligned-v3`
 aligne leur budget sur l'étage et applique un multiplicateur explicite par
 source. Chaque héros actif et vivant reçoit la part prévue par la table de
 groupe historique (35 % du pool chacun à quatre) ; le bonus Humain de 15 %

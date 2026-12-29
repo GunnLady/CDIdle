@@ -5,15 +5,16 @@ export type ProgressionAnchor = {
   regularGold: number;
 };
 
+/** Normal mode: a party reaches the last floor around level 23 to 25 (CDI-171). */
 export const DUNGEON_PROGRESSION_ANCHORS: readonly ProgressionAnchor[] = [
   { floor: 1, regularAttack: 4, regularXp: 14, regularGold: 4 },
   { floor: 3, regularAttack: 6, regularXp: 18, regularGold: 4 },
   { floor: 5, regularAttack: 8, regularXp: 24, regularGold: 5 },
   { floor: 10, regularAttack: 10, regularXp: 42, regularGold: 6 },
-  { floor: 20, regularAttack: 24, regularXp: 126, regularGold: 18 },
-  { floor: 30, regularAttack: 45, regularXp: 350, regularGold: 45 },
-  { floor: 40, regularAttack: 75, regularXp: 770, regularGold: 105 },
-  { floor: 50, regularAttack: 120, regularXp: 1_400, regularGold: 200 },
+  { floor: 20, regularAttack: 17, regularXp: 46, regularGold: 18 },
+  { floor: 30, regularAttack: 24, regularXp: 58, regularGold: 45 },
+  { floor: 40, regularAttack: 34.5, regularXp: 98, regularGold: 105 },
+  { floor: 50, regularAttack: 45, regularXp: 145, regularGold: 200 },
 ];
 
 export const MAJOR_BOSS_FLOORS = [10, 20, 30, 40, 50] as const;

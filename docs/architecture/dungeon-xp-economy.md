@@ -7,7 +7,7 @@ La progression repose sur deux politiques versionnées et indépendantes :
 | Politique | Identifiant | Responsabilité |
 |---|---|---|
 | seuils de niveaux | `harmonized-level-bands-v2` | calcule `xpNeeded` selon le niveau |
-| gains du donjon | `level-aligned-v2` | calcule le pool d'XP selon l'étage et la source |
+| gains du donjon | `level-aligned-v3` | calcule le pool d'XP selon l'étage et la source |
 
 Changer de vocation ne modifie ni le seuil courant ni le gain reçu. Les deux
 politiques vivent dans le domaine partagé et sont utilisées directement par le

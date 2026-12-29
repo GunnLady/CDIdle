@@ -16,7 +16,7 @@ export type DungeonChallengeDifficultyResolver = (
   context?: { farm: boolean; partyLevel: number },
 ) => number;
 
-export const DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID = "undercity-two-profiles-v3" as const;
+export const DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID = "undercity-normal-mode-v4" as const;
 export const DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET = 1;
 export const DUNGEON_CHALLENGE_FARM_LEVEL_BASELINE = 20;
 export const DUNGEON_CHALLENGE_FARM_DIFFICULTY_PER_LEVEL = 2;
@@ -35,12 +35,12 @@ type DungeonChallengeDifficultyAnchor = { floor: number; difficulty: number };
 export const DUNGEON_CHALLENGE_DIFFICULTY_ANCHORS: Readonly<
   Record<DungeonChallengeKind, readonly DungeonChallengeDifficultyAnchor[]>
 > = {
-  trap: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 29 }, { floor: 20, difficulty: 72 }, { floor: 25, difficulty: 80 }, { floor: 30, difficulty: 93 }, { floor: 40, difficulty: 110 }, { floor: 50, difficulty: 119 }, { floor: 60, difficulty: 133 }, { floor: 65, difficulty: 140 }, { floor: 99, difficulty: 140 }],
-  enigma: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 29 }, { floor: 20, difficulty: 58 }, { floor: 25, difficulty: 70 }, { floor: 30, difficulty: 82 }, { floor: 40, difficulty: 100 }, { floor: 50, difficulty: 113 }, { floor: 60, difficulty: 125 }, { floor: 65, difficulty: 130 }, { floor: 70, difficulty: 133 }, { floor: 99, difficulty: 133 }],
-  ambush: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 30 }, { floor: 20, difficulty: 53 }, { floor: 25, difficulty: 66 }, { floor: 30, difficulty: 77 }, { floor: 40, difficulty: 92 }, { floor: 50, difficulty: 106 }, { floor: 60, difficulty: 113 }, { floor: 99, difficulty: 113 }],
-  ritual: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 28 }, { floor: 20, difficulty: 59 }, { floor: 25, difficulty: 70 }, { floor: 30, difficulty: 80 }, { floor: 40, difficulty: 97 }, { floor: 50, difficulty: 112 }, { floor: 60, difficulty: 126 }, { floor: 70, difficulty: 131 }, { floor: 99, difficulty: 131 }],
-  obstacle: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 30 }, { floor: 20, difficulty: 58 }, { floor: 25, difficulty: 73 }, { floor: 30, difficulty: 81 }, { floor: 40, difficulty: 102 }, { floor: 50, difficulty: 116 }, { floor: 60, difficulty: 128 }, { floor: 70, difficulty: 142 }, { floor: 80, difficulty: 145 }, { floor: 99, difficulty: 145 }],
-  negotiation: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 29 }, { floor: 20, difficulty: 50 }, { floor: 25, difficulty: 53 }, { floor: 30, difficulty: 62 }, { floor: 40, difficulty: 66 }, { floor: 99, difficulty: 66 }],
+  trap: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 55 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 77 }, { floor: 50, difficulty: 87 }],
+  enigma: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 53 }, { floor: 30, difficulty: 64 }, { floor: 40, difficulty: 71 }, { floor: 50, difficulty: 86 }],
+  ambush: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 40 }, { floor: 20, difficulty: 45 }, { floor: 30, difficulty: 57 }, { floor: 40, difficulty: 65 }, { floor: 50, difficulty: 77 }],
+  ritual: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 32 }, { floor: 15, difficulty: 50 }, { floor: 20, difficulty: 62 }, { floor: 30, difficulty: 78 }, { floor: 40, difficulty: 88 }, { floor: 50, difficulty: 108 }],
+  obstacle: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 36 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 58 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 75 }, { floor: 50, difficulty: 92 }],
+  negotiation: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 45 }, { floor: 20, difficulty: 48 }, { floor: 30, difficulty: 55 }, { floor: 40, difficulty: 60 }, { floor: 50, difficulty: 72 }],
 };
 
 export const getCanonicalDungeonChallengeDifficulty: DungeonChallengeDifficultyResolver = (floor, kind, context) => {

@@ -23,9 +23,9 @@ describe("canonical dungeon XP rewards", () => {
 
   it("keeps the existing anchors through floor fifty then compounds at 4.5 percent", () => {
     expect([1, 10, 20, 30, 40, 50].map(getCanonicalDungeonXpBudget))
-      .toEqual([14, 42, 126, 350, 770, 1_400]);
-    expect(getCanonicalDungeonXpBudget(51)).toBeCloseTo(1_463);
-    expect(getCanonicalDungeonXpBudget(60)).toBeCloseTo(1_400 * 1.045 ** 10);
+      .toEqual([14, 42, 46, 58, 98, 145]);
+    expect(getCanonicalDungeonXpBudget(51)).toBeCloseTo(151.525);
+    expect(getCanonicalDungeonXpBudget(60)).toBeCloseTo(145 * 1.045 ** 10);
     expect(getCanonicalDungeonXpBudget(99)).toBeGreaterThan(getCanonicalDungeonXpBudget(60));
   });
 

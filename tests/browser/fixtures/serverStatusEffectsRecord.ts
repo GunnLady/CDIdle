@@ -25,11 +25,11 @@ export interface ServerStatusEffectsOptions {
 }
 
 export const SERVER_STATUS_EFFECTS_OPTIONS: ServerStatusEffectsOptions = {
-  seed: 9,
+  seed: 5,
   floor: 35,
   room: 1,
-  damage: 25,
-  defense: 40,
+  damage: 10,
+  defense: 20,
 };
 
 function reviewHero(

@@ -6,6 +6,8 @@ export type RatKingSignatureId = typeof RAT_KING_SIGNATURE_IDS[number];
 
 const shared: Omit<CanonicalBaseItem, "id" | "name" | "itemType" | "description"> = {
   rarity: "epic", minimumRarity: "epic", requiredLevel: 35,
+  // The king falls around level 24 (CDI-171); the level of existing copies stays valid.
+  equipLevel: 25,
   levelRange: { min: 35, max: 35 }, powerModelId: "legacy-fixed-v1", powerReferenceLevel: 35,
   catalogStatus: "active", provenances: ["forge"], blueprintAvailable: true,
   blueprintDiscovery: { kind: "random-drop", sources: ["boss"], floorMin: 50, floorMax: 50, weight: 1, bossIds: ["undercity:boss:50"] },

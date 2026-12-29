@@ -3,7 +3,9 @@ import { spawn } from "node:child_process";
 const SHARD_COUNT = Number(process.env.FORGE_SHARD_COUNT ?? 10);
 const SEEDS_PER_SHARD = Number(process.env.FORGE_SEEDS_PER_SHARD ?? 10);
 const ENFORCE = process.env.FORGE_ENFORCE !== "0";
-const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25", "26-30", "31-35", "36-40"];
+const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25"];
+/** The other levels wait for the hard mode (CDI-172). */
+const LAST_FORGE_LEVEL = ITEM_LEVEL_BANDS.length;
 const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
 
 function runShard(index) {
@@ -66,13 +68,13 @@ const failures = [];
 const objectiveRows = [];
 const forgeReports = reports.map((report) => report.forgeCandidate);
 const campaignCompletionRate = reports.filter((report) => (
-  !report.blockedReason && report.milestones[40] !== undefined
+  !report.blockedReason && report.majorBossFirstWins[50]
 )).length / reports.length;
-objectiveRows.push({ objectif: "Campagnes niveau 40 terminees", resultat: campaignCompletionRate, cible: 1, statut: campaignCompletionRate === 1 ? "PASS" : "FAIL" });
-if (campaignCompletionRate !== 1) failures.push(`Campagnes niveau 40 terminees: ${(campaignCompletionRate * 100).toFixed(1)} %.`);
-const completionRate = forgeReports.filter((report) => report.finalLevel === 8).length / forgeReports.length;
-objectiveRows.push({ objectif: "Forge niveau 8 atteignable", resultat: completionRate, cible: 1, statut: completionRate === 1 ? "PASS" : "FAIL" });
-if (completionRate !== 1) failures.push(`Forge 8 atteinte dans ${(completionRate * 100).toFixed(1)} % des campagnes.`);
+objectiveRows.push({ objectif: "Campagnes terminees au Roi des Rats", resultat: campaignCompletionRate, cible: 1, statut: campaignCompletionRate === 1 ? "PASS" : "FAIL" });
+if (campaignCompletionRate !== 1) failures.push(`Campagnes terminees au Roi des Rats: ${(campaignCompletionRate * 100).toFixed(1)} %.`);
+const completionRate = forgeReports.filter((report) => report.finalLevel === LAST_FORGE_LEVEL).length / forgeReports.length;
+objectiveRows.push({ objectif: `Forge niveau ${LAST_FORGE_LEVEL} atteignable`, resultat: completionRate, cible: 1, statut: completionRate === 1 ? "PASS" : "FAIL" });
+if (completionRate !== 1) failures.push(`Forge ${LAST_FORGE_LEVEL} atteinte dans ${(completionRate * 100).toFixed(1)} % des campagnes.`);
 
 const anyProgressionPlanRate = forgeReports.filter((report) => report.knownProgressionPlans > 0).length / forgeReports.length;
 objectiveRows.push({ objectif: "Au moins un plan evolutif", resultat: anyProgressionPlanRate, cible: 0.95, statut: anyProgressionPlanRate >= 0.95 ? "PASS" : "FAIL" });
@@ -182,7 +184,7 @@ console.table([{
 console.info("[FORGE] raretes proposees et acceptees");
 console.table(rarityRows);
 console.info("[FORGE] progression XP avec Forge");
-console.table([10, 20, 30, 35, 40].map((level) => {
+console.table([10, 15, 20].map((level) => {
   const values = reports.flatMap((report) => (
     report.milestones[level] === undefined ? [] : [report.milestones[level]]
   ));
@@ -195,8 +197,8 @@ console.table([10, 20, 30, 35, 40].map((level) => {
 }));
 const exceptionalReports = reports.filter((report) => (
   report.blockedReason
-  || report.milestones[40] === undefined
-  || report.forgeCandidate.finalLevel < 8
+  || !report.majorBossFirstWins[50]
+  || report.forgeCandidate.finalLevel < LAST_FORGE_LEVEL
 ));
 if (exceptionalReports.length > 0) {
   console.info("[FORGE] campagnes exceptionnelles");

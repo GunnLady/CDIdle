@@ -279,12 +279,13 @@ export const CHEST_LOOT_BANDS = [
   { floorMin: 1, floorMax: 2, levelMin: 1, levelMax: 1, weights: { common: 78, uncommon: 19, rare: 3, epic: 0, legendary: 0 } },
   { floorMin: 3, floorMax: 7, levelMin: 1, levelMax: 5, weights: { common: 72, uncommon: 23, rare: 5, epic: 0, legendary: 0 } },
   { floorMin: 8, floorMax: 10, levelMin: 6, levelMax: 10, weights: { common: 62, uncommon: 29, rare: 8, epic: 1, legendary: 0 } },
-  { floorMin: 11, floorMax: 17, levelMin: 11, levelMax: 15, weights: { common: 50, uncommon: 34, rare: 13, epic: 3, legendary: 0 } },
-  { floorMin: 18, floorMax: 25, levelMin: 16, levelMax: 20, weights: { common: 38, uncommon: 38, rare: 19, epic: 5, legendary: 0 } },
-  { floorMin: 26, floorMax: 35, levelMin: 21, levelMax: 25, weights: { common: 28, uncommon: 38, rare: 26, epic: 7, legendary: 1 } },
-  { floorMin: 36, floorMax: 48, levelMin: 26, levelMax: 30, weights: { common: 18, uncommon: 34, rare: 35, epic: 11, legendary: 2 } },
-  { floorMin: 49, floorMax: 61, levelMin: 31, levelMax: 35, weights: { common: 10, uncommon: 27, rare: 40, epic: 19, legendary: 4 } },
-  { floorMin: 62, floorMax: Number.POSITIVE_INFINITY, levelMin: 36, levelMax: 40, weights: { common: 5, uncommon: 20, rare: 40, epic: 28, legendary: 7 } },
+  { floorMin: 11, floorMax: 24, levelMin: 11, levelMax: 15, weights: { common: 50, uncommon: 34, rare: 13, epic: 3, legendary: 0 } },
+  { floorMin: 25, floorMax: 42, levelMin: 16, levelMax: 20, weights: { common: 38, uncommon: 38, rare: 19, epic: 5, legendary: 0 } },
+  { floorMin: 43, floorMax: 50, levelMin: 21, levelMax: 25, weights: { common: 28, uncommon: 38, rare: 26, epic: 7, legendary: 1 } },
+  // Beyond the normal mode: kept for the hard mode (CDI-172).
+  { floorMin: 51, floorMax: 60, levelMin: 26, levelMax: 30, weights: { common: 18, uncommon: 34, rare: 35, epic: 11, legendary: 2 } },
+  { floorMin: 61, floorMax: 75, levelMin: 31, levelMax: 35, weights: { common: 10, uncommon: 27, rare: 40, epic: 19, legendary: 4 } },
+  { floorMin: 76, floorMax: Number.POSITIVE_INFINITY, levelMin: 36, levelMax: 40, weights: { common: 5, uncommon: 20, rare: 40, epic: 28, legendary: 7 } },
 ] as const;
 
 export function rarityRank(rarity: CanonicalRarity): number {

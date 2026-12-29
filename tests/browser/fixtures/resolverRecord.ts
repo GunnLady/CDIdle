@@ -24,6 +24,8 @@ export interface ReviewHero {
   /** 0: the hero fell earlier in the expedition, which a rest can heal. */
   hp: number;
   maxHp?: number;
+  /** Experience before the fight: the first level comes at 100. */
+  xp?: number;
   mana?: number;
   maxMana?: number;
   power: number;
@@ -50,7 +52,7 @@ function reviewHero(hero: ReviewHero): Hero {
     id: hero.id, name: hero.name, classType: hero.classType, gender: hero.gender ?? "Male", spriteIndex: hero.portrait ?? 1,
     ...(hero.stats ? { baseStats: { ...makeHero().baseStats, ...hero.stats } } : {}),
     ...(hero.weapon ? { equipment: { ...makeHero().equipment, mainHand: { instanceId: `${hero.id}-weapon`, itemId: hero.weapon, itemLevel: 10, powerModelId: "legacy-fixed-v1", rarity: "common" } } } : {}),
-    activeSkills: hero.skills ?? [], currentHp: hero.hp, currentMana: mana,
+    xp: hero.xp ?? 0, activeSkills: hero.skills ?? [], currentHp: hero.hp, currentMana: mana,
     calculatedStats: {
       ...makeHero().calculatedStats, maxHp, hp: maxHp, maxMana: hero.maxMana ?? mana, mana,
       physicalDamage: hero.power, magicDamage: hero.power, physicalDefense: hero.defense ?? 5, magicDefense: hero.defense ?? 5,

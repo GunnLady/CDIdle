@@ -25,12 +25,12 @@ describe("authoritative item catalog", () => {
       [1, 2, 1, 1],
       [3, 7, 1, 5],
       [8, 10, 6, 10],
-      [11, 17, 11, 15],
-      [18, 25, 16, 20],
-      [26, 35, 21, 25],
-      [36, 48, 26, 30],
-      [49, 61, 31, 35],
-      [62, Number.POSITIVE_INFINITY, 36, 40],
+      [11, 24, 11, 15],
+      [25, 42, 16, 20],
+      [43, 50, 21, 25],
+      [51, 60, 26, 30],
+      [61, 75, 31, 35],
+      [76, Number.POSITIVE_INFINITY, 36, 40],
     ]);
     for (const band of CHEST_LOOT_BANDS.slice(1)) {
       expect(band.levelMax - band.levelMin + 1).toBe(5);

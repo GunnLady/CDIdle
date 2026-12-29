@@ -56,13 +56,13 @@ describe("authoritative dungeon challenges", () => {
     }));
     expect(result.encounter.transcript).toContainEqual(expect.objectContaining({
       type: "challenge.attempted",
-      difficulty: 73,
+      difficulty: 56,
       luckRoll: 1,
     }));
     expect(result.encounter.transcript.filter((event) => event.type === "reward.xp"))
       .toEqual([
-        expect.objectContaining({ heroId: "raw-score", source: "challenge", floor: 20, xp: 91 }),
-        expect.objectContaining({ heroId: "probable", source: "challenge", floor: 20, xp: 91 }),
+        expect.objectContaining({ heroId: "raw-score", source: "challenge", floor: 20, xp: 33 }),
+        expect.objectContaining({ heroId: "probable", source: "challenge", floor: 20, xp: 33 }),
       ]);
     expect(nextDraws).toBe(2);
     expect(nextIntDraws).toBe(1);

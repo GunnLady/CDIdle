@@ -36,7 +36,7 @@ describe("authoritative town parity", () => {
       };
     });
     expect(createHash("sha256").update(JSON.stringify(snapshot)).digest("hex"))
-      .toBe("50c081d3e6fdd5d3abca313eafc26b1e740bd882647efb880a435547452fd4e5");
+      .toBe("30d448b42bcdec41ed4673bed87c9bd2817b9d4eab6ba4eff512d87961abdc40");
   });
 
   it("uses the shared catalog cost and maximum for every building level", () => {

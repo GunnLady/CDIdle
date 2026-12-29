@@ -267,6 +267,7 @@ export interface BaseItemInfo {
   rarity: Rarity;
   minimumRarity: Rarity;
   requiredLevel: number;
+  equipLevel?: number;
   levelRange: { min: number; max: number };
   powerModelId: 'legacy-fixed-v1' | 'level-bands-v1';
   powerReferenceLevel: number;

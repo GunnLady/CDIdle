@@ -570,8 +570,8 @@ describe("deterministic combat simulation campaign", () => {
     ) => {
       const classIndex = CLASS_INFO_LIST.findIndex((entry) => entry.type === classInfo.type);
       const result = simulatedHero(classInfo, classIndex);
-      const physicalDamage = profile === "physical" ? 80 : 45;
-      const magicDamage = profile === "magic" ? 80 : 45;
+      const physicalDamage = profile === "physical" ? 43 : 24;
+      const magicDamage = profile === "magic" ? 43 : 24;
       return {
         ...result,
         id,

@@ -319,10 +319,10 @@ for (const [fight, expected] of [
 
 for (const [review, expected] of [
   // Real fights (CDI-159): the crossbowman of the escort also shoots between the spells.
-  ["sacred", ["heal", "heal-nature", "shot", "smite", "shot", "heal", "heal", "smite"]],
-  ["sacred&pack=states", ["slime", "form", "form"]],
+  ["sacred", ["heal", "heal-nature", "shot", "smite", "shot", "shot", "heal", "shot", "heal", "smite", "heal-nature", "shot", "heal"]],
+  ["sacred&pack=states", ["slime", "slime", "form", "form", "slime"]],
   // Each elemental spell has two layers: the struck body, then the bolt.
-  ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "shot", "shot", "fire", "fire", "ice", "ice", "shot", "lightning", "lightning"]],
+  ["elements", ["fire", "fire", "ice", "ice", "lightning", "lightning", "shot", "shot", "shot", "fire", "fire", "ice", "ice", "shot", "lightning", "lightning", "shot", "fire", "fire"]],
   // One jet for all its targets; the static trap has a single layer.
   ["devices", ["stone", "stone", "wind", "wind", "flame-jet", "flame-jet", "flame-jet", "flame-jet", "arc", "arc", "shot", "shot", "water", "water"]],
   ["devices&pack=states", ["trap", "lightning", "lightning", "arc", "arc"]],

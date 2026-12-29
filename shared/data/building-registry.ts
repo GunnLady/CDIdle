@@ -1,4 +1,5 @@
 import type { Building, Resources } from "../contracts/game.ts";
+import { UNDERCITY_MAX_FLOOR } from "../domain/undercity.ts";
 import { FORGE_PROGRESSION_LEVELS } from "./forge-progression.ts";
 
 export interface UnlockRequirement {
@@ -166,7 +167,9 @@ const BUILDING_DEFINITIONS: readonly BuildingDefinition[] = [
     const progression = FORGE_PROGRESSION_LEVELS[targetLevel - 1]!;
     return targetLevel === 1
       ? vocationRequirement
-      : { requiredFloor: progression.requiredFloor, desc: `Étage atteint ${progression.requiredFloor}` };
+      : { requiredFloor: progression.requiredFloor, desc: progression.requiredFloor > UNDERCITY_MAX_FLOOR
+        ? "Mode difficile (à venir)"
+        : `Étage atteint ${progression.requiredFloor}` };
   }),
 ];
 

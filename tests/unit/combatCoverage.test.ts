@@ -34,7 +34,7 @@ describe("combat coverage (CDI-135)", () => {
     const levels = timeline.steps.filter((step) => step.type === "hero.level_up");
     expect(levels).toHaveLength(4);
     expect(views.flatMap((view) => view.actors).filter((actor) => actor.levelReached).map((actor) => [actor.name, actor.levelReached]))
-      .toEqual([["Borin", 3], ["Céleste", 3], ["Maëlle", 3], ["Abel", 3]]);
+      .toEqual([["Borin", 2], ["Céleste", 2], ["Maëlle", 2], ["Abel", 2]]);
     const intervals = getEncounterPlaybackIntervals(timeline);
     expect(levels.map((step) => intervals[step.index + 1])).toEqual([2000, 2000, 2000, 2000]);
   });

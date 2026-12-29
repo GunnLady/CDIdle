@@ -86,6 +86,8 @@ export type CanonicalBaseItem = {
   rarity: CanonicalRarity;
   minimumRarity: CanonicalRarity;
   requiredLevel: number;
+  /** Hero level that can wear it, when lower than the level of the instance. */
+  equipLevel?: number;
   /** Inclusive levels at which a generated instance may exist. */
   levelRange: CanonicalItemLevelRange;
   powerModelId: CanonicalItemPowerModelId;

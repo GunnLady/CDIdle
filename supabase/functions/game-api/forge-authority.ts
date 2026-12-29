@@ -42,6 +42,7 @@ type Recipe = {
   itemType: "weapon" | "offhand" | "armor" | "accessory";
   minimumRarity: ForgeRarity;
   levelRange: { min: number; max: number };
+  equipLevel?: number;
   powerModelId: 'legacy-fixed-v1' | 'level-bands-v1';
 };
 
@@ -69,6 +70,7 @@ const ALL_RECIPES: Record<string, Recipe> = Object.fromEntries(
       itemType: item.itemType,
       minimumRarity: item.minimumRarity,
       levelRange: { ...item.levelRange },
+      equipLevel: item.equipLevel,
       powerModelId: item.powerModelId,
     }]),
 );
@@ -152,7 +154,7 @@ function resolveForgeItemLevelRange(
   forgeLevel: number,
 ): { minimum: number; maximum: number } {
   if (recipe.powerModelId === 'legacy-fixed-v1') {
-    if (forgeLevel < getForgeLevelForItemLevel(recipe.levelRange.min)) {
+    if (forgeLevel < getForgeLevelForItemLevel(recipe.equipLevel ?? recipe.levelRange.min)) {
       throw new ForgeCommandError('ITEM_LEVEL_LOCKED', 'forge level band is locked');
     }
     return { minimum: recipe.levelRange.min, maximum: recipe.levelRange.min };

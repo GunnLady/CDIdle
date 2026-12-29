@@ -27,9 +27,9 @@ export const MONSTERS_LIBRARY: Omit<Monster, "id" | "hp" | "maxHp">[] = [
 
 export const BOSSES_LIBRARY: Omit<Monster, "id" | "hp" | "maxHp">[] = [
   { name: "Giga Gobelin 'Roi des Déchets'", atk: 12, damageType: "physical", def: 6, magicDef: 4, xpYield: 60, goldYield: 100, image: "👑", isBoss: true, resistances: { earth: 15, poison: 20 } }, // Floor 5 Boss
-  { name: "Chef de Meute Orc Blindé", atk: 30, damageType: "physical", def: 16, magicDef: 8, xpYield: 150, goldYield: 250, image: "👹", isBoss: true, resistances: { nature: 20 } }, // Floor 10 Boss
-  { name: "Gardien du Portail en Obsidienne", atk: 55, damageType: "physical", def: 35, magicDef: 20, xpYield: 450, goldYield: 600, image: "⛓️", isBoss: true, resistances: { fire: 60, earth: 40, water: -15, ice: -10 } }, // Floor 20 Boss
-  { name: "La Liche Éternelle 'Malakor'", atk: 90, damageType: "arcane", def: 40, magicDef: 70, xpYield: 1200, goldYield: 1500, image: "🔮", isBoss: true, resistances: { arcane: 70, dark: 50, holy: -35 } }, // Floor 30 Boss
-  { name: "Sinueux Dragon Rouge Primordial", atk: 170, damageType: "physical", def: 100, magicDef: 90, xpYield: 5000, goldYield: 6000, image: "🌋", isBoss: true, resistances: { fire: 90, earth: 30, ice: -25 } } // Floor 50+ Boss
+  { name: "Chef de Meute Orc Blindé", atk: 21, damageType: "physical", def: 11, magicDef: 6, xpYield: 150, goldYield: 250, image: "👹", isBoss: true, resistances: { nature: 20 } }, // Floor 10 Boss
+  { name: "Gardien du Portail en Obsidienne", atk: 30, damageType: "physical", def: 19, magicDef: 11, xpYield: 450, goldYield: 600, image: "⛓️", isBoss: true, resistances: { fire: 60, earth: 40, water: -15, ice: -10 } }, // Floor 20 Boss
+  { name: "La Liche Éternelle 'Malakor'", atk: 42, damageType: "arcane", def: 19, magicDef: 33, xpYield: 1200, goldYield: 1500, image: "🔮", isBoss: true, resistances: { arcane: 70, dark: 50, holy: -35 } }, // Floor 30 Boss
+  { name: "Sinueux Dragon Rouge Primordial", atk: 64, damageType: "physical", def: 38, magicDef: 34, xpYield: 5000, goldYield: 6000, image: "🌋", isBoss: true, resistances: { fire: 90, earth: 30, ice: -25 } } // Floor 50+ Boss
 ];
 

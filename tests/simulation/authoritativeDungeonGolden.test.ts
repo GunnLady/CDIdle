@@ -1,3 +1,4 @@
+import { CANONICAL_DUNGEON_XP_REWARD_POLICY } from "../../shared/domain/dungeon-xp-rewards";
 import { describe, expect, it } from "vitest";
 import {
   resolveAuthoritativeDungeonEncounter,
@@ -1188,7 +1189,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
         speed: 0,
         criticalChance: 0,
         dodgeChance: 0,
-        resistances: { ...baseStats.resistances, arcane: 40 },
+        resistances: { ...baseStats.resistances, arcane: 20 },
       },
     });
     const result = resolveAuthoritativeDungeonEncounter(state({
@@ -1202,8 +1203,8 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     expect(enemyHit).toMatchObject({
       heroId: defender.id,
       damageType: "arcane",
-      defense: 40,
-      damage: 50,
+      defense: 20,
+      damage: 22,
     });
   });
 
@@ -1846,7 +1847,9 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     const result = resolveAuthoritativeDungeonEncounter(state({
       activeDungeonFloor: 30,
       heroes: [levelingHero],
-    }), "golden-multi-level", tape.rng);
+    }), "golden-multi-level", tape.rng, {
+      xpRewardPolicy: { ...CANONICAL_DUNGEON_XP_REWARD_POLICY, getFloorXpBudget: () => 350 },
+    });
     const levelEvents = result.encounter.transcript.filter((event) => event.type === "hero.level_up");
 
     expect(tape.draws()).toBe(35);

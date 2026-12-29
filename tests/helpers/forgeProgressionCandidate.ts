@@ -10,6 +10,7 @@ import {
   rarityRank,
 } from "../../shared/domain/items/items";
 import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
+import { UNDERCITY_MAX_FLOOR } from "../../shared/domain/undercity";
 import { resolveAuthoritativeNoviceItemModifiers } from "../../supabase/functions/game-api/novice-stats-authority";
 import type { CanonicalRng } from "../../supabase/functions/game-api/authoritative-rng";
 import { applyTownCommand } from "../../supabase/functions/game-api/town-authority";
@@ -19,7 +20,8 @@ export const FORGE_CANDIDATE_ENABLED = process.env.FORGE_CANDIDATE === "1";
 const CRAFT_COOLDOWN_EXPLORATIONS = 8;
 const MAX_CRAFTS_PER_BAND = 8;
 
-export const FORGE_CANDIDATE_LEVELS = FORGE_PROGRESSION_LEVELS.map((entry) => ({
+/** Levels the normal mode opens; the others wait for the hard mode. */
+export const FORGE_CANDIDATE_LEVELS = FORGE_PROGRESSION_LEVELS.filter((entry) => entry.requiredFloor <= UNDERCITY_MAX_FLOOR).map((entry) => ({
   level: entry.level,
   levelMin: entry.itemLevelRange.min,
   levelMax: entry.itemLevelRange.max,
@@ -127,7 +129,7 @@ export function trackForgeCandidateHeroBand(
   partyLevel: number,
   exploration: number,
 ): void {
-  const currentBand = bandForForgeLevel(Math.min(8, Math.floor((Math.max(1, partyLevel) - 1) / 5) + 1));
+  const currentBand = bandForForgeLevel(Math.min(FORGE_CANDIDATE_LEVELS.length, Math.floor((Math.max(1, partyLevel) - 1) / 5) + 1));
   const current = context.report.bands[currentBand];
   current.heroEntryExploration ??= exploration;
   for (const definition of FORGE_CANDIDATE_LEVELS) {
@@ -222,10 +224,10 @@ function attemptManagedCraft(
   optimizeEquipment: OptimizeEquipment,
 ): CanonicalGameState {
   if (exploration - context.lastCraftAttempt < CRAFT_COOLDOWN_EXPLORATIONS) return source;
-  const forgeLevel = Math.max(0, Math.min(8, Number(source.buildings.forge ?? 0)));
+  const forgeLevel = Math.max(0, Math.min(FORGE_CANDIDATE_LEVELS.length, Number(source.buildings.forge ?? 0)));
   if (forgeLevel === 0) return source;
   const minimumHeroLevel = Math.min(...source.heroes.map((hero) => hero.level));
-  const heroBandLevel = Math.max(1, Math.min(8, Math.floor((minimumHeroLevel - 1) / 5) + 1));
+  const heroBandLevel = Math.max(1, Math.min(FORGE_CANDIDATE_LEVELS.length, Math.floor((minimumHeroLevel - 1) / 5) + 1));
   const craftBandLevel = Math.min(forgeLevel, heroBandLevel);
   const band = bandForForgeLevel(craftBandLevel);
   const bandReport = context.report.bands[band];

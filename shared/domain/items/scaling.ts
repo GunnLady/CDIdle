@@ -44,11 +44,16 @@ export function scaleModifierByItemLevel(
   };
 }
 
+/** Hero level needed to wear an instance of this level. */
+export function getItemEquipLevel(item: Pick<CanonicalItem, 'equipLevel'>, itemLevel: number): number {
+  return item.equipLevel ?? itemLevel;
+}
+
 export function applyItemLevelScaling<T extends CanonicalItem>(item: T, itemLevel: number): T {
   if (!Number.isInteger(itemLevel) || itemLevel < item.levelRange.min || itemLevel > item.levelRange.max) {
     throw new Error(`INVALID_ITEM_LEVEL:${item.id}:${itemLevel}`);
   }
-  if (item.powerModelId === 'legacy-fixed-v1') return { ...item, requiredLevel: itemLevel };
+  if (item.powerModelId === 'legacy-fixed-v1') return { ...item, requiredLevel: getItemEquipLevel(item, itemLevel) };
   const multiplier = itemLevelPowerBudget(itemLevel)
     / interpolateBudget(item.powerReferenceLevel, ITEM_SOURCE_POWER_ANCHORS);
   const scaled = {

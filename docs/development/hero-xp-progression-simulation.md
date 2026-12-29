@@ -7,12 +7,13 @@ Les tests distinguent deux courbes canoniques complémentaires :
 - `xpNeeded(level)` : coût du prochain niveau, modèle
   `harmonized-level-bands-v2` ;
 - `xpGained(floor, source)` : budget attribué par le contenu, modèle
-  `level-aligned-v2`.
+  `level-aligned-v3`.
 
 La première dépend uniquement du niveau du héros, jamais de sa classe ni de
 son tier. La seconde dépend de l'étage et de la source de récompense. Leur
 rapport doit produire un léger ralentissement de la progression, dans l'esprit
-des idle games, sans mur brutal avant le niveau 40.
+des idle games. Le mode normal se termine au Roi des Rats, vers le niveau 24
+(CDI-171) ; les niveaux suivants attendent le mode difficile (CDI-172).
 
 ## Commandes
 
@@ -38,7 +39,8 @@ exactement leurs compteurs. Chaque campagne est une partie complète, jouée par
 - équipement et vocation changés en ville seulement ; retour en ville au jalon
   pour un héros à terre, une vocation à choisir, l'étage 50, puis pour un nouvel
   objet (profil optimisé) ou tous les dix étages (profil moyen) ;
-- repos complet avant de repartir, puis farm de la Cour après le Roi des Rats ;
+- repos complet avant de repartir ; la partie s'arrête à la première victoire sur
+  le Roi des Rats ;
 - temps de lecture à l'écran calculé par `getEncounterPlaybackDurationMs` à
   vitesse normale, plus l'attente de l'exploration automatique.
 
@@ -51,16 +53,15 @@ commande échoue si :
 
 - les 100 seeds ne sont pas présentes exactement une fois dans chacun des deux
   profils ;
-- une campagne ne termine pas avec quatre héros niveau 40, ou farme la Cour sans
-  les quarante primes personnelles ;
-- la médiane de temps simulé d'un profil sort de `12 à 13 heures` ;
+- une campagne ne bat pas le Roi des Rats ;
+- la médiane d'un profil au Roi sort du niveau `23 à 25` ou de `8 à 12 heures` ;
 - le taux global des défis sort de `66,7 % ± 2 points` ;
 - une bande de niveaux sort de l'enveloppe `55 à 80 %` ;
 - un type de défi sort de l'enveloppe globale `40 à 95 %` ;
 - la dernière bande n'est pas au moins deux points plus difficile que la
   première ;
 - le coût médian par niveau ne ralentit pas strictement entre les phases
-  1–10, 10–20, 20–30, 30–35 et 35–40.
+  1–10, 10–15 et 15–20.
 
 Le moteur de campagne réutilisable se trouve dans
 `tests/helpers/heroXpTier1Campaign.ts`. Le test Vitest porte les assertions et
@@ -96,8 +97,8 @@ rareté explosifs canoniques. Les modificateurs identiques d'une base sont
 fusionnés avant la mise à l'échelle. Les objets de recrutement et de rank-up
 restent leurs modèles legacy fixes et sont simulés tels quels.
 
-Le rapport mesure les objets dans les huit tranches exactes `1–5`, `6–10`, …,
-`36–40`, séparément des bandes plus larges utilisées pour calibrer les défis :
+Le rapport mesure les objets dans les cinq tranches exactes `1–5`, `6–10`, …,
+`21–25` (qui contient aussi les rares niveaux au-dessus), séparément des bandes plus larges utilisées pour calibrer les défis :
 
 - les drops, leur niveau requis moyen et leur disponibilité immédiate par
   niveau ;
@@ -111,10 +112,10 @@ Le rapport mesure les objets dans les huit tranches exactes `1–5`, `6–10`, �
 
 La commande conserve tous les seuils XP et défis du harness canonique. Elle
 vérifie aussi, pour chaque profil, une disponibilité minimale de
-`50 / 50 / 55 / 60 / 65 / 70 / 75 / 80 %`, au moins une amélioration rentable
+`50 / 50 / 55 / 60 / 65 %`, au moins une amélioration rentable
 par tranche, une contribution d'équipement strictement croissante, au moins
 trois raretés représentées avec 10 % de rare+ après le niveau 10, et au moins
-un jackpot rare+ supérieur à `100 %` entre les niveaux 11 et 40. Le gain
+un jackpot rare+ supérieur à `100 %` après le niveau 10. Le gain
 relatif moyen reste rapporté mais n'est plus utilisé comme seuil rigide : il
 dépend directement de l'équipement déjà accumulé et de la fréquence de revue
 du profil.
@@ -125,7 +126,7 @@ remplace pas le contrôle du ressenti dans l'application.
 
 ### Harness de progression Forge
 
-`test:forge-progression` exerce les mêmes campagnes niveau 1–40. Par défaut,
+`test:forge-progression` exerce les mêmes campagnes jusqu'au Roi des Rats. Par défaut,
 il lance 100 seeds distinctes en dix processus de dix. `FORGE_SHARD_COUNT` et
 `FORGE_SEEDS_PER_SHARD` permettent une passe plus courte ; `FORGE_ENFORCE=0`
 affiche les écarts sans faire échouer la commande.
@@ -137,8 +138,8 @@ réellement chaque bâtiment, forge comprise. Seule la stratégie du groupe rest
 allocation, choix de recette, acceptation, équipement et recyclage. Aucun
 matériau ni plan futur n'est injecté.
 
-Les objectifs bloquants sont : 100 % des campagnes au niveau 40, 100 % avec
-Forge 8, au moins 95 % avec un plan évolutif, puis un craft utile dans le
+Les objectifs bloquants sont : 100 % des campagnes au Roi des Rats, 100 % avec
+Forge 5, au moins 95 % avec un plan évolutif, puis un craft utile dans le
 premier tiers de chaque tranche pour 80 % des campagnes en 1–5 et 90 % dans
 les autres tranches. L'utilité est le gain projeté au niveau requis ; les
 crafts immédiatement équipés sont comptés séparément. Le gestionnaire limite
@@ -154,7 +155,24 @@ Les jalons héros médians 10 / 20 / 30 / 35 / 40 sont
 sur 11 642 jets éligibles, soit 4,72 %, et les boss en donnent 29. La médiane
 finale est de 12 plans évolutifs connus.
 
-## Résultat courant : 50 parties complètes par profil
+## Résultat courant : mode normal, 24 parties complètes par profil
+
+Mesure du 29 décembre 2026, après CDI-171 : 48 parties sur 48 battent le Roi des
+Rats, sans refus du serveur. Niveau et heures médians à la première victoire :
+
+| Boss | Optimisé | Moyen |
+|---:|---:|---:|
+| 10 | 8,5 · 1,7 h | 12 · 2,0 h |
+| 20 | 16,5 · 4,4 h | 17 · 4,9 h |
+| 30 | 18,75 · 6,1 h | 19,25 · 6,9 h |
+| 40 | 21,5 · 8,0 h | 21,75 · 8,7 h |
+| 50 | 23,75 · 10,1 h | 24 · 10,7 h |
+
+Les défis réussissent à 65,4 %. La Forge 5 est toujours achetée, mais
+`test:forge-progression` échoue encore : le premier objet utile fabriqué arrive
+trop tard dans chaque tranche de niveaux.
+
+## Avant CDI-171 : 50 parties jusqu'au niveau 40 par profil
 
 Mesure du 29 décembre 2026, après CDI-170 : 100 parties sur 100 au niveau 40,
 aucun refus du serveur. Heures de jeu, P10 / médiane / P90 :
@@ -168,10 +186,8 @@ aucun refus du serveur. Heures de jeu, P10 / médiane / P90 :
 | 40 | 16,7 / 18,3 / 21,0 | 19,0 / 21,4 / 22,5 |
 
 Un niveau prend 20 à 40 minutes jusqu'au niveau 33, puis 45 minutes au niveau 34
-et 2 heures au niveau 39. L'objectif de 12 à 13 heures n'est donc pas tenu :
-`test:xp-tier1` le signale et échoue, en attendant une décision d'équilibrage.
-La Forge 8 demande l'étage 62 alors que le donjon s'arrête à 50 : elle est
-inaccessible et `test:forge-progression` échoue pour cette raison au moins.
+et 2 heures au niveau 39. Le Roi des Rats tombait vers le niveau 34 et la
+Forge 8 demandait un étage inaccessible : CDI-171 corrige les deux.
 
 ## Résultat du 8 septembre 2026, avant la partie complète
 

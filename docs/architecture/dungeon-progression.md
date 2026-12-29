@@ -27,10 +27,14 @@ tiré conserve une variation d'archétype plafonnée entre 75 % et 130 % du budg
 | 3 | 6 | 18 | 4 |
 | 5 | 8 | 24 | 5 |
 | 10 | 10 | 42 | 6 |
-| 20 | 24 | 126 | 18 |
-| 30 | 45 | 350 | 45 |
-| 40 | 75 | 770 | 105 |
-| 50 | 120 | 1 400 | 200 |
+| 20 | 17 | 46 | 18 |
+| 30 | 24 | 58 | 45 |
+| 40 | 34,5 | 98 | 105 |
+| 50 | 45 | 145 | 200 |
+
+Ces ancres sont celles du mode normal (CDI-171) : un groupe bat le Roi des Rats
+vers le niveau 24. Les anciennes valeurs hautes sont gardées dans CDI-172 pour
+le mode difficile.
 
 La dernière salle de chaque étage est un mini-boss d'élite aux étages
 ordinaires. Aux étages 10, 20, 30, 40 et 50, elle utilise dans l'ordre le

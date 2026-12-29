@@ -7,6 +7,7 @@ import {
   getItemHandedness,
   getItemSlot,
 } from "../../../shared/domain/items/items.ts";
+import { getItemEquipLevel } from "../../../shared/domain/items/scaling.ts";
 import type {
   CanonicalGameState,
   CanonicalHero,
@@ -133,7 +134,8 @@ export function applyInventoryCommand(current: CanonicalGameState, command: Reco
     if (index === -1) throw new InventoryCommandError("ITEM_NOT_FOUND", "item instance is unavailable");
     const instance = storedItems[index];
     const definition = ensureItem(instance.itemId);
-    const requiredLevel = instance.itemLevel ?? getItemById(instance.itemId)?.requiredLevel ?? 1;
+    const item = getItemById(instance.itemId);
+    const requiredLevel = item ? getItemEquipLevel(item, instance.itemLevel ?? item.requiredLevel) : instance.itemLevel ?? 1;
     if ((hero.level ?? 1) < requiredLevel) throw new InventoryCommandError("EQUIP_BLOCKED", "hero level is too low");
     const equipment = { ...(hero.equipment ?? {}) };
     if (definition.slot === "offHand" && equipment.mainHand && ensureItem(equipment.mainHand.itemId).twoHanded) {

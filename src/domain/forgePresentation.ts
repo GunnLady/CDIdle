@@ -12,7 +12,7 @@ import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
 import { RAT_KING_SIGNATURE_IDS, RAT_KING_SIGNATURE_PARAMETERS, type RatKingSignatureId } from "../../shared/domain/items/items_rat_king";
 import { createForgeMaterialReserveView } from "./forgeMaterialPresentation";
 import { getItemTypeLabel } from "./itemTypePresentation";
-import { applyItemLevelScaling, applyItemRarityScaling } from "../../shared/domain/items/scaling";
+import { applyItemLevelScaling, getItemEquipLevel, applyItemRarityScaling } from "../../shared/domain/items/scaling";
 import {
   formatWeaponAttackSpeed,
   getWeaponAttackProfileLabel,
@@ -148,7 +148,7 @@ const rarityLabels = {
 const rarityOrder: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
 function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: number, selectedBand?: number): ForgeRecipeView {
   const availableLevelBands = item.powerModelId === 'legacy-fixed-v1'
-    ? [Math.floor((item.requiredLevel - 1) / 5) * 5 + 1]
+    ? [Math.floor((getItemEquipLevel(item, item.requiredLevel) - 1) / 5) * 5 + 1]
     : [1, 6, 11, 16, 21, 26, 31, 36].filter((start) => (
         start <= forgeLevel * 5 && start <= item.levelRange.max && start + 4 >= item.levelRange.min
       ));
@@ -271,7 +271,9 @@ export function createForgeWorkspaceView(input: {
       previewId: input.pending.previewId,
       itemId: input.pending.itemId,
       itemName: pendingItem?.name ?? input.pending.itemId,
-      itemLevel: input.pending.itemLevel ?? pendingItem?.requiredLevel ?? 1,
+      itemLevel: pendingItem
+        ? getItemEquipLevel(pendingItem, input.pending.itemLevel ?? pendingItem.requiredLevel)
+        : input.pending.itemLevel ?? 1,
       rarityLabel: rarityLabels[offeredRarity],
       baseRarityLabel: rarityLabels[pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common'],
       baseRarity: pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common',
