@@ -45,13 +45,13 @@ export const OFF_HAND_INFO_LIST: OffHandInfo[] = [
   },
   {
     id: "sanctified_censer",
-    name: "Encensoir sanctifié",
+    name: "Encensoir",
     category: "holy_focus",
     description: "Encensoir sacré utilisé pour canaliser les bénédictions."
   },
   {
     id: "bible",
-    name: "Bible",
+    name: "Librame",
     category: "holy_focus",
     description: "Livre sacré utilisé pour renforcer la foi et les prières."
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createForgeWorkspaceView, filterForgeRecipes } from "../../src/domain/forgePresentation";
+import { createForgeProgressionView, createForgeWorkspaceView, filterForgeRecipes } from "../../src/domain/forgePresentation";
 import { ITEM_LIBRARY } from '../../shared/data/game-data';
 import { applyItemLevelScaling, applyItemRarityScaling } from '../../shared/domain/items/scaling';
 
@@ -25,14 +25,14 @@ describe("createForgeWorkspaceView", () => {
         const base = ITEM_LIBRARY.find((item) => item.id === recipe.id)!;
         if (base.powerModelId === 'legacy-fixed-v1') {
           expect(recipe.availableLevelBands).toEqual([31]);
-          expect(recipe.modifierLines).toHaveLength(base.modifiers?.length ?? 0);
+          expect(recipe.facts.length).toBeGreaterThanOrEqual(base.modifiers?.length ?? 0);
           continue;
         }
         for (const level of [band, band + 4]) {
           const item = applyItemRarityScaling(applyItemLevelScaling(base, level), base.minimumRarity, true);
-          if (item.itemType === 'weapon' && item.damageRange) expect(recipe.weaponDetails).toContain(`Dégâts niv. ${level} : ${item.damageRange.min}–${item.damageRange.max}`);
+          if (item.itemType === 'weapon' && item.damageRange) expect(recipe.facts).toContainEqual({ label: `Dégâts niv. ${level}`, value: `${item.damageRange.min}–${item.damageRange.max}` });
         }
-        expect(recipe.modifierLines).toHaveLength(base.modifiers?.length ?? 0);
+        expect(recipe.facts).toHaveLength((base.itemType === 'weapon' ? 5 : 0) + (base.modifiers?.length ?? 0));
       }
     }
   });
@@ -41,7 +41,8 @@ describe("createForgeWorkspaceView", () => {
     const view = createForgeWorkspaceView({ materials, blueprints: [], selectedRecipeId: 'progression_sword', selectedLevelBandMin: 36, forgeLevel: 3 });
     expect(view.selectedLevelBandMin).toBe(11);
     expect(view.baseCosts[0]).toMatchObject({ id: 'metal_scrap', owned: 6, required: 12, missing: 6 });
-    expect(view.selectedRecipe?.weaponDetails[0]).toMatch(/^Dégâts niv. 11/);
+    expect(view.selectedRecipe?.facts[0].label).toBe('Dégâts niv. 11');
+    expect(view.nextLevelRangeLabel).toBe('16 à 20');
   });
 
   it('separates offered and base rarity and scales the upgrade cost', () => {
@@ -61,11 +62,19 @@ describe("createForgeWorkspaceView", () => {
     expect(view.baseAffordable).toBe(true);
     expect(view.recipes).toHaveLength(51);
     expect(view.selectedRecipe).toMatchObject({ id: "progression_sword", unlocked: true, rarityLabel: "Commune" });
-    expect(view.progression).toEqual({ openedRangeLabel: "1–5", nextRangeLabel: "6–10", nextRequiredFloor: 8 });
-    expect(view.selectedRecipe?.weaponDetails).toContain("Caractéristique : Force");
-    expect(view.selectedRecipe?.categoryLabel).toMatch(/^Armes · (Une main|Deux mains|Paire)$/);
-    expect(view.recipes.filter((recipe) => recipe.category !== "weapon").every((recipe) => !recipe.categoryLabel.includes("·"))).toBe(true);
-    expect(view.materials.find((material) => material.id === "metal_scrap")?.count).toBe(6);
+    expect(createForgeProgressionView(1)).toEqual({ maxItemLevel: 5, nextMaxItemLevel: 10 });
+    expect(createForgeProgressionView(8)).toEqual({ maxItemLevel: 40 });
+    expect(view.selectedRecipe?.facts).toContainEqual({ label: "Caractéristique", value: "Force" });
+    expect(view.recipes.filter((recipe) => /^(Main gauche|Armure|Accessoire|Une main|Deux mains|Paire)$/.test(recipe.categoryLabel))).toEqual([]);
+    const typeOf = (id: string) => view.recipes.find((recipe) => recipe.id === id)?.categoryLabel;
+    expect(["sword", "greatsword", "lute", "rifle", "knuckles", "dual_daggers", "buckler", "leather_armor", "cloth_armor", "ring"].map((id) => typeOf(`progression_${id}`))).toEqual([
+      "Épée · Une main", "Épée à deux mains", "Instrument · Deux mains", "Fusil · Deux mains", "Arme de pugilat · Paire", "Dagues jumelles",
+      "Rondache · Main gauche", "Armure légère", "Tenue en tissu · Armure", "Anneau · Accessoire",
+    ]);
+    expect(view.recipes.filter((recipe) => recipe.category !== "weapon").every((recipe) => !/Une main|Deux mains|Paire/.test(recipe.categoryLabel))).toBe(true);
+    expect(view.stock.find((material) => material.id === "metal_scrap")).toMatchObject({ count: 6, rarity: "common", needed: true });
+    expect(view.stock.find((material) => material.id === "enchanted_fragment")).toMatchObject({ rarity: "rare", needed: false });
+    expect(view.stock.some((material) => material.id === "rat_king_mark")).toBe(false);
   });
 
   it("exposes legacy-derived families without publishing fixed legacy recipes", () => {
@@ -115,12 +124,7 @@ describe("createForgeWorkspaceView", () => {
       forgeLevel: 7,
       pending: { previewId: "signature", itemId: "rat_king_fang", itemLevel: 35, offeredRarity: "legendary" },
     });
-    expect(view.bossComponents).toEqual([
-      expect.objectContaining({
-        bossId: "undercity:boss:50",
-        materials: [expect.objectContaining({ id: "rat_king_mark", count: 6 })],
-      }),
-    ]);
+    expect(view.stock).toContainEqual({ id: "rat_king_mark", name: "Marque du Roi", count: 6, rarity: "epic", needed: true });
     expect(view.baseCosts).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "rat_king_mark", name: "Marque du Roi", required: 6, missing: 0 }),
     ]));

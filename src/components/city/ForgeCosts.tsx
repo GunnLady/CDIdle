@@ -1,13 +1,12 @@
-import type { ForgeCostView } from '../../domain/forgePresentation';
+import type { ForgeCostView } from "../../domain/forgePresentation";
+import { rarityEdge, rarityText } from "../storage/storageStyles";
 
+/** Materials asked for, in the colour of their rarity; red is kept for what is missing. */
 export default function ForgeCosts({ costs }: { costs: ForgeCostView[] }) {
-  return <ul className="space-y-2" aria-label="Matériaux nécessaires">
-    {costs.map((cost) => <li key={cost.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-ui-control border border-ui-border-subtle bg-ui-surface px-3 py-2 text-sm">
-      <span className="text-ui-text">{cost.name}</span>
-      <span className={`text-right font-mono ${cost.missing > 0 ? 'text-ui-danger' : 'text-ui-success'}`}>
-        <span aria-label={`${cost.owned} possédés sur ${cost.required} requis`}>{cost.owned} / {cost.required}</span>
-        {cost.missing > 0 && <span className="block font-sans text-xs">Il manque {cost.missing}</span>}
-      </span>
+  return <ul className="grid gap-1 sm:grid-cols-2" aria-label="Matériaux nécessaires">
+    {costs.map((cost) => <li key={cost.id} className={`flex flex-wrap justify-between gap-x-2 rounded-ui-control border border-l-4 border-y-ui-border-subtle border-r-ui-border-subtle bg-black/25 px-2.5 py-1 text-sm ${rarityEdge[cost.rarity]}`}>
+      <span className={`font-semibold ${rarityText[cost.rarity]}`}>{cost.name}</span>
+      <span className={cost.missing > 0 ? "text-red-400" : "text-ui-text"}><strong className="font-mono">{cost.required}</strong> sur {cost.owned}{cost.missing > 0 && ` · il en manque ${cost.missing}`}</span>
     </li>)}
   </ul>;
 }

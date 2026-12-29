@@ -1,7 +1,7 @@
 ---
 id: CDI-167
 title: Ajouter un espace de fabrication propre à la forge sur la page Cité
-status: ToDo
+status: Done
 area: frontend
 priority: P2
 size: M
@@ -48,7 +48,10 @@ Le joueur ouvre la page Cité, voit où fabriquer et fabrique sans devoir cherch
 
 ## Decisions de l'utilisateur (29 décembre 2026)
 
-- Un onglet « Fabrication » sur la page Cité (« I guess » : à confirmer sur la maquette).
+- Un onglet « Fabrication » sur la page Cité, confirmé sur la maquette.
+- Matériaux aux couleurs de leur rareté ; filtres des plans plus compacts ; type précis de chaque objet affiché (arme, main gauche, armure, accessoire).
+- Types d'arme renommés : « Fusil rudimentaire » devient « Fusil », « Poings de combat » devient « Arme de pugilat ».
+- Types de main gauche renommés : « Bible » devient « Librame », « Encensoir sanctifié » devient « Encensoir ».
 
 ## Dependances
 
@@ -56,12 +59,12 @@ Aucune.
 
 ## Criteres d'acceptation
 
-- [ ] Forge construite : l'onglet « Fabrication » est accessible sans choisir le bâtiment Forge.
-- [ ] Forge non construite : cet onglet n'apparaît pas.
-- [ ] La fiche du bâtiment Forge garde son amélioration, sans doublon de la fabrication.
-- [ ] Une fabrication en attente est montrée à l'ouverture et peut être terminée ou annulée.
-- [ ] Aucun libellé coupé, de 360 à 1920 px.
-- [ ] Page validée par l'utilisateur.
+- [x] Forge construite : l'onglet « Fabrication » est accessible sans choisir le bâtiment Forge.
+- [x] Forge non construite : cet onglet n'apparaît pas.
+- [x] La fiche du bâtiment Forge garde son amélioration, sans doublon de la fabrication.
+- [x] Une fabrication en attente est montrée à l'ouverture et peut être terminée ou annulée.
+- [x] Aucun libellé coupé, de 360 à 1920 px.
+- [x] Page validée par l'utilisateur.
 
 ## Tests
 
@@ -82,4 +85,12 @@ Dans le jeu local, avec puis sans forge : ouvrir la page Cité, choisir un plan,
 
 ## Handoff
 
-Indiquer la maquette retenue, les largeurs vérifiées et les limites.
+- Deux onglets, « Bâtiments » et « Fabrication », dès que la Forge est construite ; la fiche de la Forge redevient une fiche de bâtiment, avec un bouton « Fabriquer ».
+- Plans à gauche, enclume à droite, bouton « Forger » toujours visible sur grand écran ; sur mobile, la fiche s'ouvre par-dessus les plans.
+- Un objet à finir ouvre l'onglet, y laisse un repère et bloque le choix d'un autre plan ; on peut quitter l'onglet.
+- L'objet terminé est annoncé sur l'enclume (nom, qualité), car l'historique de la cité est sur l'autre onglet.
+- Essayé dans le jeu local réel : fabriquer, recharger, abandonner, finir, améliorer, sur PC et mobile.
+- Le bouton « Grimoire développeur » ne bloque plus les clics autour de lui (toutes les pages).
+- Plans entiers visibles : 9 au moins en 1920 × 1080, 5 au moins en 1366 × 768.
+- Vérifié en 360, 390, 768, 1280, 1366 et 1920 px, sans texte coupé ni sous 13 px dans la fabrication.
+- Limite : les noms des anciennes armes « Poings de combat simples » et « rapides » ne changent pas.

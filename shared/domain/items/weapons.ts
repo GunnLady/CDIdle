@@ -87,7 +87,7 @@ export const WEAPON_INFO_LIST: WeaponInfo[] = [
   },
   {
     id: "basic_rifle",
-    name: "Fusil rudimentaire",
+    name: "Fusil",
     handedness: "two_handed",
     description: "Arme à distance mécanique simple, lente à utiliser mais capable d’infliger des tirs puissants et précis.",
     damageTypes: ["physical"]
@@ -136,7 +136,7 @@ export const WEAPON_INFO_LIST: WeaponInfo[] = [
   },
   {
     id: "knuckles",
-    name: "Poings de combat",
+    name: "Arme de pugilat",
     handedness: "dual_wield",
     description: "Armes légères de pugilat, spécialisées dans les attaques rapides, les coups successifs et la précision au corps à corps.",
     damageTypes: ["physical"]

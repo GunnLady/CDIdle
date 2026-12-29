@@ -1,100 +1,97 @@
-import { useMemo, useState } from 'react';
-import { Hammer, Lock } from 'lucide-react';
-import type { ItemBlueprint, Rarity, StoredForgeMaterialStack } from '../../../shared/contracts/game';
-import { createForgeWorkspaceView } from '../../domain/forgePresentation';
-import type { CityBuildingView } from '../../domain/cityPresentation';
-import Panel from '../../ui/components/Panel';
-import Badge from '../../ui/components/Badge';
-import Alert from '../../ui/components/Alert';
-import Button from '../../ui/primitives/Button';
-import Select from '../../ui/primitives/Select';
-import { buildingDetailImages } from './buildingCardImages';
-import ForgeCatalog, { ForgeRecipeIcon } from './ForgeCatalog';
-import ForgeCosts from './ForgeCosts';
-import ForgeResult from './ForgeResult';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Hammer, Lock } from "lucide-react";
+import type { ItemBlueprint, Rarity, StoredForgeMaterialStack } from "../../../shared/contracts/game";
+import { createForgeWorkspaceView } from "../../domain/forgePresentation";
+import Button from "../../ui/primitives/Button";
+import { choiceClass, rarityEdge, rarityText } from "../storage/storageStyles";
+import { useFillHeight } from "../storage/useFillHeight";
+import ForgeCatalog, { ForgeRecipeIcon } from "./ForgeCatalog";
+import ForgeCosts from "./ForgeCosts";
+import ForgeResult from "./ForgeResult";
 
 interface ForgeWorkspaceProps {
   canMutate: boolean; materials: StoredForgeMaterialStack[]; blueprints: ItemBlueprint[];
-  forgeLevel: number; building: CityBuildingView;
+  forgeLevel: number;
   pending?: { previewId: string; itemId: string; itemLevel?: number; offeredRarity: Rarity } | null;
-  onUpgrade: (id: string) => void;
+  /** Final name and quality of the item just finished. */
+  justForged?: string | null;
   onStart: (recipeId: string, levelBandMin?: number) => void;
   onFinalize: (previewId: string, acceptUpgrade: boolean, chosenModifierStat?: string) => void;
   onCancel: (previewId: string) => void;
 }
 
+const titleClass = "text-[13px] font-bold uppercase tracking-widest text-[#ae8650]";
+
+function Title({ children, aside }: { children: ReactNode; aside?: string }) {
+  return <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3"><h4 className={titleClass}>{children}</h4>{aside && <span className="text-[13px] text-[#a8937d]">{aside}</span>}</div>;
+}
+
+/** Crafting: the plans on one side, the anvil on the other with its button always in view. */
 export default function ForgeWorkspace(props: ForgeWorkspaceProps) {
-  const [selectedId, setSelectedId] = useState('progression_sword');
-  const [selectedLevelBandMin, setSelectedLevelBandMin] = useState(1);
+  const [selectedId, setSelectedId] = useState("");
+  const [selectedLevelBandMin, setSelectedLevelBandMin] = useState<number>();
+  // Phones show the anvil over the plans, once a plan is picked.
+  const [opened, setOpened] = useState(false);
+  const layout = useRef<HTMLDivElement>(null);
+  const height = useFillHeight(layout, 430);
   const view = useMemo(() => createForgeWorkspaceView({
     materials: props.materials, blueprints: props.blueprints, selectedRecipeId: selectedId,
     selectedLevelBandMin, forgeLevel: props.forgeLevel, pending: props.pending,
   }), [props.materials, props.blueprints, props.pending, props.forgeLevel, selectedId, selectedLevelBandMin]);
-  const recipe = view.selectedRecipe;
+  const { pending, selectedRecipe: recipe } = view;
+  const pendingId = pending?.previewId;
+  const pendingItemId = pending?.itemId;
+  // Finishing or giving up comes back to the same plan, even after a reload.
+  useEffect(() => { if (pendingItemId) { setSelectedId(pendingItemId); setOpened(true); } }, [pendingItemId]);
+  // Phones scroll the page: bring the item just forged into view.
+  useEffect(() => {
+    if (pendingId && globalThis.matchMedia?.("(max-width: 79.99rem)").matches) layout.current?.scrollIntoView?.({ block: "start" });
+  }, [pendingId]);
   const craftAvailable = props.canMutate && view.baseAffordable && recipe?.unlocked && recipe.availableLevelBands.length > 0;
+  const blockReason = !recipe?.unlocked ? recipe?.discoveryLabel
+    : recipe.availableLevelBands.length === 0 ? "Améliorez la Forge pour fabriquer cet objet."
+      : !props.canMutate ? "Lecture seule" : null;
 
-  return <Panel title="La Forge" subtitle="Choisissez un plan. Donnez forme à votre prochain équipement." testId="selected-building-panel" className="order-1" contentClassName="space-y-5">
-    <div className="relative isolate overflow-hidden rounded-ui-panel border border-ui-border bg-ui-surface">
-      <img src={buildingDetailImages.forge} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ui-canvas/95 via-ui-canvas/85 to-ui-canvas/40" />
-      <div className="flex min-h-36 flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <p className="mb-2 text-xs uppercase tracking-widest text-ui-accent">Enclume &amp; fourneaux</p>
-          <h4 className="font-serif text-2xl font-bold text-ui-text">Forge {props.building.level}/{props.building.maxLevel}</h4>
-          <p className="mt-2 text-sm text-ui-text">Tranche ouverte : niveaux {view.progression.openedRangeLabel}</p>
-          {view.progression.nextRangeLabel && <p className="mt-1 text-xs text-ui-text">Prochaine : niveaux {view.progression.nextRangeLabel} · étage {view.progression.nextRequiredFloor}</p>}
-        </div>
-        {props.building.atMaxLevel && <Badge tone="accent">Maîtrise maximale</Badge>}
-      </div>
-    </div>
-    {!props.building.atMaxLevel && <div className="flex flex-wrap items-center justify-between gap-3 rounded-ui-control border border-ui-border-subtle bg-ui-surface p-3">
-      <div className="min-w-0 flex-1 text-xs text-ui-text-muted">
-        <p className="mb-1 font-semibold text-ui-text">Agrandir l’atelier</p>
-        <p>Coût : {props.building.costLabel}</p>
-        {!props.building.upgradeUnlocked && <p className="mt-1 flex items-start gap-1 text-ui-warning"><Lock aria-hidden="true" className="h-3 w-3 shrink-0" />Requis : {props.building.prerequisite}</p>}
-        {props.building.upgradeUnlocked && !props.building.affordable && <p className="mt-1 text-ui-warning">Ressources insuffisantes pour améliorer le bâtiment.</p>}
-      </div>
-      <Button variant="secondary" disabled={!props.canMutate || !props.building.upgradeUnlocked || !props.building.affordable} onClick={() => props.onUpgrade(props.building.id)}>Améliorer</Button>
-    </div>}
-    <dl aria-label="Réserve de forge" className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
-      {view.materials.map((material) => <div key={material.id} className="rounded-ui-control border border-ui-border-subtle bg-ui-surface px-3 py-2">
-        <dt className="text-xs text-ui-text-muted">{material.name}</dt>
-        <dd className="mt-1 font-mono text-lg text-ui-text">{material.count}</dd>
-      </div>)}
-    </dl>
-    {view.bossComponents.length > 0 && <section aria-labelledby="forge-boss-components-title" className="space-y-3 border-t border-ui-border-subtle pt-4">
-      <h4 id="forge-boss-components-title" className="text-xs font-semibold uppercase tracking-wider text-ui-accent">Composants de boss</h4>
-      {view.bossComponents.map((group) => <div key={group.bossId} className="rounded-ui-control border border-ui-accent/30 bg-ui-panel p-3">
-        <p className="mb-2 text-xs text-ui-text-muted">{group.bossName}</p>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">{group.materials.map((material) => <div key={material.id} className="rounded-ui-control border border-ui-border-subtle bg-ui-surface px-3 py-2"><dt className="text-xs text-ui-text-muted">{material.name}</dt><dd className="mt-1 font-mono text-lg text-ui-text">{material.count}</dd></div>)}</dl>
-      </div>)}
-    </section>}
-    {!props.canMutate && <Alert variant="observer">Lecture seule : vous pouvez consulter les plans, mais pas fabriquer ni améliorer.</Alert>}
-    {view.pending ? <div key={view.pending.previewId}><ForgeResult pending={view.pending} canMutate={props.canMutate} onFinalize={props.onFinalize} onCancel={props.onCancel} /></div> : <div className="grid min-w-0 grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <ForgeCatalog recipes={view.recipes} selectedId={recipe?.id} onSelect={setSelectedId} />
-      <section aria-label="Fiche de fabrication" className="min-w-0 space-y-4 rounded-ui-panel border border-ui-border bg-ui-surface p-4">
-        {recipe ? <>
-          <div className="flex items-start gap-3">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-ui-panel border border-ui-accent/40 bg-ui-panel text-ui-accent"><ForgeRecipeIcon category={recipe.category} className="h-7 w-7" /></span>
-            <div className="min-w-0"><p className="mb-1 text-xs uppercase tracking-wider text-ui-text-muted">Sur l’enclume</p><h4 className="break-words font-serif text-lg font-bold text-ui-text">{recipe.name}</h4></div>
-          </div>
-          <div className="flex flex-wrap gap-2"><Badge>{recipe.categoryLabel}</Badge><Badge tone="accent">Qualité de départ : {recipe.rarityLabel}</Badge></div>
-          <p className="text-sm leading-relaxed text-ui-text-muted">{recipe.description}</p>
-          {!recipe.unlocked && <Alert variant="locked">{recipe.discoveryLabel}. Ce plan est consultable, mais pas encore utilisable.</Alert>}
-          {recipe.powerModelId === 'level-bands-v1' && <Select label="Tranche de niveau" value={String(view.selectedLevelBandMin)} disabled={recipe.availableLevelBands.length === 0} onChange={(event) => setSelectedLevelBandMin(Number(event.target.value))}>
-            {recipe.availableLevelBands.map((start) => <option key={start} value={start}>Niveaux {start}–{start + 4}</option>)}
-          </Select>}
-          {recipe.availableLevelBands.length === 0 && <Alert variant="locked">Améliorez la forge pour ouvrir une tranche compatible.</Alert>}
-          <div className="space-y-2 border-y border-ui-border-subtle py-3 text-sm text-ui-text">
-            {recipe.weaponDetails.map((detail) => <p key={detail}>{detail}</p>)}
-            {recipe.modifierLines.map((line) => <p key={line} className="text-ui-accent">{line}</p>)}
-            <p className="text-xs leading-relaxed text-ui-text-muted">Caractéristiques de base selon le niveau, à la qualité de départ. Niveau exact et qualité proposés après fabrication ; les bonus supplémentaires dépendent du résultat final.</p>
-          </div>
-          <div className="space-y-2"><h5 className="text-sm font-semibold text-ui-text">Coût de fabrication</h5><ForgeCosts costs={view.baseCosts} /></div>
-          <Button block variant="primary" disabled={!craftAvailable} onClick={() => craftAvailable && props.onStart(recipe.id, recipe.powerModelId === 'level-bands-v1' ? view.selectedLevelBandMin : undefined)}><Hammer aria-hidden="true" className="h-4 w-4" />Forger</Button>
-          <p className="text-center text-xs text-ui-text-muted">Les matériaux sont consommés dès la fabrication.</p>
-        </> : <Alert variant="locked">Aucune recette disponible.</Alert>}
+  return <div ref={layout} data-testid="forge-workspace" style={{ height }} className="grid gap-3 xl:grid-cols-[26rem_minmax(0,1fr)]">
+    <ForgeCatalog recipes={view.recipes} selectedId={pending?.itemId ?? recipe?.id} locked={pending !== null} onSelect={(id) => { setSelectedId(id); setOpened(true); }} />
+    <div className={`min-h-0 min-w-0 flex-col ${pending ? "flex max-xl:order-first" : `max-xl:fixed max-xl:inset-x-2 max-xl:bottom-2 max-xl:z-40 max-xl:max-h-[85dvh] ${opened ? "flex" : "hidden xl:flex"}`}`}>
+      <section aria-label="Enclume" data-testid="forge-anvil" className="ui-panel-skin flex min-h-0 flex-1 flex-col gap-3 rounded-ui-panel border border-ui-border bg-ui-panel p-3 shadow-ui-panel">
+        {/* The costs already say what is owned: phones and the forged item keep that room. */}
+        {!pending && <div className="max-xl:hidden">
+          <Title aside="Cadre doré : utilisés ici">Réserve</Title>
+          <dl aria-label="Réserve de forge" className="flex flex-wrap gap-1">{view.stock.map((material) => <div key={material.id} className={`flex items-baseline gap-2 rounded-ui-control border border-l-4 px-2.5 py-1 text-[13px] ${rarityEdge[material.rarity]} ${material.needed ? "border-y-ui-accent border-r-ui-accent bg-[#3a2513]" : "border-y-ui-border-subtle border-r-ui-border-subtle bg-black/25"}`}>
+            <dt className={`font-semibold ${rarityText[material.rarity]}`}>{material.name}</dt><dd className="font-mono text-[15px] font-bold">{material.count}</dd>
+          </div>)}</dl>
+        </div>}
+        {/* A new item starts from fresh choices. */}
+        {pending ? <Fragment key={pending.previewId}><ForgeResult pending={pending} canMutate={props.canMutate} onFinalize={props.onFinalize} onCancel={props.onCancel} /></Fragment>
+          : recipe ? <>
+            {props.justForged && <p role="status" className="flex shrink-0 items-center gap-2 rounded-ui-control border border-emerald-400/50 bg-emerald-950/60 px-2.5 py-1 text-sm font-semibold text-emerald-300"><Check aria-hidden="true" className="h-4 w-4 shrink-0" />{props.justForged} Il est dans le coffre.</p>}
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ui-panel border border-ui-accent/50 bg-black/40 text-ui-accent"><ForgeRecipeIcon category={recipe.category} className="h-6 w-6" /></span>
+              <div className="min-w-0"><h3 className="break-words font-serif text-xl font-bold text-[#f3e5ca]">{recipe.name}</h3><p className="text-[13px] text-[#caa050]">{recipe.categoryLabel} · Qualité de départ : {recipe.rarityLabel}</p></div>
+            </div>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+              {recipe.powerModelId === "level-bands-v1" && <div role="group" aria-label="Niveau de l’objet" className="flex flex-wrap items-center gap-1">
+                <h4 className={`mr-2 ${titleClass}`}>Niveau de l’objet</h4>
+                {recipe.availableLevelBands.map((start) => <button key={start} type="button" aria-pressed={start === view.selectedLevelBandMin} onClick={() => setSelectedLevelBandMin(start)} className={`min-h-10 text-sm font-bold ${choiceClass(start === view.selectedLevelBandMin)}`}>{start} à {start + 4}</button>)}
+                {view.nextLevelRangeLabel && <span className="px-2 text-[13px] text-[#a8937d]">{view.nextLevelRangeLabel} : améliorez la Forge</span>}
+              </div>}
+              <div>
+                <Title>Ce que vous obtiendrez</Title>
+                <dl className="grid gap-x-6 sm:grid-cols-2">{recipe.facts.map((fact) => <div key={fact.label} className="flex justify-between gap-2 border-b border-ui-border-subtle py-0.5 text-sm"><dt className="text-[#b9a48d]">{fact.label}</dt><dd className="text-right font-bold">{fact.value}</dd></div>)}</dl>
+                <p className="mt-1 text-[13px] text-[#a8937d]">Le niveau exact et la qualité se découvrent après la fabrication.</p>
+              </div>
+              <p className="text-[13px] text-[#b9a48d]">{recipe.description}</p>
+            </div>
+            <div className="shrink-0 space-y-2 border-t border-ui-border-subtle pt-2">
+              <div><Title aside="Dépensés dès la fabrication">Coût</Title><ForgeCosts costs={view.baseCosts} /></div>
+              {blockReason && <p className="flex items-center gap-1.5 text-[13px] text-amber-300"><Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{blockReason}</p>}
+              <Button type="button" block variant="primary" disabled={!craftAvailable} onClick={() => craftAvailable && props.onStart(recipe.id, recipe.powerModelId === "level-bands-v1" ? view.selectedLevelBandMin : undefined)}><Hammer aria-hidden="true" className="h-4 w-4" />Forger</Button>
+            </div>
+          </> : <p className="text-sm text-ui-text-muted">Aucune recette disponible.</p>}
+        {!pending && <Button type="button" className="shrink-0 xl:hidden" onClick={() => setOpened(false)}>Fermer</Button>}
       </section>
-    </div>}
-  </Panel>;
+    </div>
+  </div>;
 }

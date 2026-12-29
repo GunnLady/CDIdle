@@ -6,7 +6,7 @@ export type CityJobId = keyof Omit<CitizenAllocation, "unassigned">;
 export interface CityBuildingView {
   id: string; name: string; description: string; icon: string; categoryLabel: string;
   level: number; maxLevel: number; unlocked: boolean; prerequisite?: string;
-  cost: Resources; costLabel: string; affordable: boolean; atMaxLevel: boolean; upgradeUnlocked: boolean;
+  cost: Resources; affordable: boolean; atMaxLevel: boolean; upgradeUnlocked: boolean;
 }
 
 export interface CityJobView {
@@ -29,14 +29,6 @@ export interface CityHistoryView {
 }
 
 const categoryLabels = { housing: "Logement", production: "Production", military: "Vocation", social: "Communauté" } as const;
-const resourceLabels: Record<keyof Resources, string> = {
-  gold: "or", food: "nourriture", wood: "bois", stone: "pierre", ore: "minerai",
-};
-
-const formatBuildingCost = (cost: Resources) => (Object.entries(cost) as Array<[keyof Resources, number]>)
-  .filter(([, value]) => value > 0)
-  .map(([resource, value]) => `${value.toLocaleString("fr-FR")} ${resourceLabels[resource]}`)
-  .join(" · ");
 
 const affordable = (resources: Resources, cost: Resources) =>
   resources.gold >= cost.gold && resources.food >= cost.food && resources.wood >= cost.wood
@@ -63,7 +55,7 @@ export function createCityDashboardView(input: {
       ...(!atMaxLevel && !upgradeUnlocked ? {
         prerequisite: upgradeRequirement?.desc,
       } : {}),
-      cost, costLabel: formatBuildingCost(cost), atMaxLevel, upgradeUnlocked,
+      cost, atMaxLevel, upgradeUnlocked,
       affordable: upgradeUnlocked && affordable(input.resources, cost),
     };
   });

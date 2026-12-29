@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import type { ReactNode } from "react";
 import type { CityBuildingView } from "../../domain/cityPresentation";
 import { getResourceLabel } from "../../domain/resourcePresentation";
 import Alert from "../../ui/components/Alert";
@@ -8,7 +9,7 @@ import { formatResourceValue } from "../IconDetails";
 import { buildingCardImages, buildingDetailImages } from "./buildingCardImages";
 import { CityIcon } from "./cityIcons";
 
-export default function SelectedBuildingPanel({ building, canMutate, onUpgrade }: { building: CityBuildingView; canMutate: boolean; onUpgrade: (id: string) => void }) {
+export default function SelectedBuildingPanel({ building, canMutate, onUpgrade, children }: { building: CityBuildingView; canMutate: boolean; onUpgrade: (id: string) => void; /** What this building opens elsewhere. */ children?: ReactNode }) {
   const costs = Object.entries(building.cost).filter(([, value]) => value > 0);
   const cardImage = buildingDetailImages[building.id] ?? buildingCardImages[building.id];
   return <Panel title="Bâtiment sélectionné" testId="selected-building-panel" className="order-1" contentClassName="space-y-4">
@@ -41,6 +42,7 @@ export default function SelectedBuildingPanel({ building, canMutate, onUpgrade }
       {!building.upgradeUnlocked && !building.atMaxLevel ? <Alert variant="locked" className="flex items-start gap-2 font-mono text-xs"><Lock className="h-4 w-4 shrink-0" /><span>Requis : {building.prerequisite}</span></Alert>
         : building.atMaxLevel ? <Alert variant="success" className="text-center font-serif text-xs font-extrabold uppercase tracking-wider">👑 Bâtiment au niveau maximum</Alert>
         : null}
+      {children}
     </div>
   </Panel>;
 }

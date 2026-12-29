@@ -10,12 +10,13 @@ interface DeveloperCheatPanelProps {
 }
 
 export default function DeveloperCheatPanel(props: DeveloperCheatPanelProps) {
-  return <details className="group fixed bottom-4 right-4 z-50 w-[min(32rem,calc(100vw-2rem))] select-none">
-    <summary className="ml-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-xl border border-[#76502e] bg-[#1e130b] px-4 py-2 text-xs font-bold text-[#caa050] shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#caa050]">
+  // Only the button and the open panel catch clicks: the rest of this strip lies over the page.
+  return <details className="group pointer-events-none fixed bottom-4 right-4 z-50 w-[min(32rem,calc(100vw-2rem))] select-none">
+    <summary className="pointer-events-auto ml-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-xl border border-[#76502e] bg-[#1e130b] px-4 py-2 text-xs font-bold text-[#caa050] shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#caa050]">
       <KeyRound className="h-4 w-4" aria-hidden="true" />
       Grimoire développeur
     </summary>
-    <div className="mt-2 space-y-3 rounded-xl border border-[#523520] bg-[#1e130b]/[0.98] p-4 shadow-2xl">
+    <div className="pointer-events-auto mt-2 space-y-3 rounded-xl border border-[#523520] bg-[#1e130b]/[0.98] p-4 shadow-2xl">
       <div>
         <h2 className="text-sm font-serif font-bold text-[#caa050] tracking-wide">Grimoire de Triche</h2>
         <div className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-[#a39080]">

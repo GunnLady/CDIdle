@@ -1,6 +1,8 @@
 import { BUILDINGS_LIST } from "../../shared/data/buildings";
 import { getItemById } from "../../shared/domain/items/items.ts";
 
+const FORGED_PREFIX = "🔨 Forge : ";
+
 export type TownEventLog = {
   message: string;
   type: "info" | "victory" | "loot";
@@ -41,6 +43,12 @@ const RARITY_LABELS: Record<string, string> = {
   legendary: "légendaire",
 };
 
+/** The item just forged, as long as nothing else has happened in the city since. */
+export function getJustForgedMessage(logs: ReadonlyArray<{ message: string }>): string | null {
+  const last = logs.at(-1)?.message;
+  return last?.startsWith(FORGED_PREFIX) ? last.slice(FORGED_PREFIX.length) : null;
+}
+
 export function formatCanonicalTownEvent(event: Record<string, unknown>): TownEventLog | null {
   if (event.type === "building.upgraded") {
     const building = BUILDINGS_LIST.find((entry) => entry.id === event.buildingId);
@@ -69,7 +77,7 @@ export function formatCanonicalTownEvent(event: Record<string, unknown>): TownEv
     const modifier = typeof event.modifier === "string" ? `, bonus ${MODIFIER_LABELS[event.modifier] ?? event.modifier}` : "";
     const rarity = RARITY_LABELS[String(event.rarity)] ?? event.rarity;
     const itemName = typeof event.itemName === 'string' && event.itemName ? event.itemName : item?.name ?? event.itemId;
-    return { message: `🔨 Forge : ${itemName} obtenu en qualité ${rarity}${modifier}.`, type: "victory" };
+    return { message: `${FORGED_PREFIX}${itemName} obtenu en qualité ${rarity}${modifier}.`, type: "victory" };
   }
   if (event.type === "forge.preview_cancelled") {
     return { message: "🔥 Forge annulée : les matériaux de base restent consumés.", type: "info" };

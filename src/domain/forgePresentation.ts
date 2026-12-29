@@ -10,11 +10,11 @@ import {
 } from "../../shared/domain/forge-economy";
 import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
 import { RAT_KING_SIGNATURE_IDS, RAT_KING_SIGNATURE_PARAMETERS, type RatKingSignatureId } from "../../shared/domain/items/items_rat_king";
-import { createForgeMaterialReserveView, type BossComponentGroupView } from "./forgeMaterialPresentation";
+import { createForgeMaterialReserveView } from "./forgeMaterialPresentation";
+import { getItemTypeLabel } from "./itemTypePresentation";
 import { applyItemLevelScaling, applyItemRarityScaling } from "../../shared/domain/items/scaling";
 import {
   formatWeaponAttackSpeed,
-  getHandednessLabel,
   getWeaponAttackProfileLabel,
   getWeaponScalingLabel,
 } from "./weaponPresentation";
@@ -37,8 +37,13 @@ export interface ForgeRecipeView {
   unlocked: boolean;
   powerModelId: 'legacy-fixed-v1' | 'level-bands-v1';
   availableLevelBands: number[];
-  weaponDetails: string[];
-  modifierLines: string[];
+  /** What the item gives at both ends of the chosen level band. */
+  facts: ForgeFactView[];
+}
+
+export interface ForgeFactView {
+  label: string;
+  value: string;
 }
 
 export interface ForgeModifierOptionView {
@@ -53,6 +58,7 @@ export interface ForgePendingView {
   itemLevel: number;
   rarityLabel: string;
   baseRarityLabel: string;
+  baseRarity: Rarity;
   offeredRarity: Rarity;
   upgradeAvailable: boolean;
   upgradeAffordable: boolean;
@@ -63,6 +69,7 @@ export interface ForgePendingView {
 export interface ForgeCostView {
   id: string;
   name: string;
+  rarity: Rarity;
   owned: number;
   required: number;
   missing: number;
@@ -83,14 +90,25 @@ export function filterForgeRecipes(recipes: ForgeRecipeView[], query: string, ca
     && normalize(recipe.name).includes(search));
 }
 
+export interface ForgeProgressionView {
+  maxItemLevel: number;
+  /** Absent once the Forge is at its last level. */
+  nextMaxItemLevel?: number;
+}
+
+/** A material owned, and whether the chosen plan uses it. */
+export interface ForgeStockView {
+  id: string;
+  name: string;
+  count: number;
+  rarity: Rarity;
+  needed: boolean;
+}
+
 export interface ForgeWorkspaceView {
-  progression: {
-    openedRangeLabel: string;
-    nextRangeLabel?: string;
-    nextRequiredFloor?: number;
-  };
-  materials: Array<{ id: string; name: string; count: number }>;
-  bossComponents: BossComponentGroupView[];
+  stock: ForgeStockView[];
+  /** Levels the next Forge would open for the chosen plan. */
+  nextLevelRangeLabel?: string;
   recipes: ForgeRecipeView[];
   selectedRecipe: ForgeRecipeView | null;
   selectedLevelBandMin: number;
@@ -139,19 +157,19 @@ function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: numb
   const highLevel = item.powerModelId === 'legacy-fixed-v1' ? lowLevel : Math.min(item.levelRange.max, lowLevel + 4);
   const low = applyItemRarityScaling(applyItemLevelScaling(item, lowLevel), item.minimumRarity, true);
   const high = applyItemRarityScaling(applyItemLevelScaling(item, highLevel), item.minimumRarity, true);
-  const weaponDetails = item.itemType === "weapon"
+  const weaponFacts: ForgeFactView[] = item.itemType === "weapon"
     ? [
         ...(low.itemType === 'weapon' && low.damageRange && high.itemType === 'weapon' && high.damageRange
-          ? [`Dégâts niv. ${lowLevel} : ${low.damageRange.min}–${low.damageRange.max}`, ...(highLevel !== lowLevel ? [`Dégâts niv. ${highLevel} : ${high.damageRange.min}–${high.damageRange.max}`] : [])] : []),
-        `Caractéristique : ${getWeaponScalingLabel(item)}`,
-        `Profil d’attaque : ${getWeaponAttackProfileLabel(item)}`,
-        `Vitesse d’attaque : ${formatWeaponAttackSpeed(item.attackSpeed ?? 1)}`,
+          ? [{ label: `Dégâts niv. ${lowLevel}`, value: `${low.damageRange.min}–${low.damageRange.max}` }, ...(highLevel !== lowLevel ? [{ label: `Dégâts niv. ${highLevel}`, value: `${high.damageRange.min}–${high.damageRange.max}` }] : [])] : []),
+        { label: "Caractéristique", value: getWeaponScalingLabel(item) },
+        { label: "Profil d’attaque", value: getWeaponAttackProfileLabel(item) },
+        { label: "Vitesse d’attaque", value: formatWeaponAttackSpeed(item.attackSpeed ?? 1) },
       ]
     : [];
   return {
     id: item.id,
     category: item.itemType,
-    categoryLabel: [FORGE_CATEGORIES.find((entry) => entry.id === item.itemType)!.label, getHandednessLabel(item)].filter(Boolean).join(' · '),
+    categoryLabel: getItemTypeLabel(item),
     discoveryLabel: item.blueprintDiscovery.kind === 'random-drop'
       ? `Plan à découvrir · ${item.blueprintDiscovery.sources.map((source) => source === 'boss' ? 'boss' : 'coffres').join(' / ')} · étages ${item.blueprintDiscovery.floorMin}–${item.blueprintDiscovery.floorMax}`
       : 'Plan de départ',
@@ -161,13 +179,22 @@ function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: numb
     unlocked: unlockedIds.has(item.id),
     powerModelId: item.powerModelId,
     availableLevelBands,
-    weaponDetails,
-    modifierLines: (low.modifiers ?? []).map((entry, index) => {
+    facts: [...weaponFacts, ...(low.modifiers ?? []).map((entry, index) => {
       const end = high.modifiers?.[index]?.value ?? entry.value;
       const label = modifierLabels[entry.stat] ?? entry.stat;
       const value = (n: number) => `${n >= 0 ? '+' : ''}${n}${entry.type === 'percent' ? ' %' : ''}`;
-      return `${label} : ${value(entry.value)}${end !== entry.value ? ` → ${value(end)}` : ''}`;
-    }),
+      return { label, value: `${value(entry.value)}${end !== entry.value ? ` → ${value(end)}` : ''}` };
+    })],
+  };
+}
+
+/** Highest item level a Forge level can craft, and what the next one would bring. */
+export function createForgeProgressionView(forgeLevel: number): ForgeProgressionView {
+  const opened = FORGE_PROGRESSION_LEVELS[Math.min(Math.max(1, forgeLevel), FORGE_PROGRESSION_LEVELS.length) - 1]!;
+  const next = FORGE_PROGRESSION_LEVELS[Math.max(1, forgeLevel)];
+  return {
+    maxItemLevel: opened.itemLevelRange.max,
+    ...(next ? { nextMaxItemLevel: next.itemLevelRange.max } : {}),
   };
 }
 
@@ -181,9 +208,11 @@ export function createForgeWorkspaceView(input: {
 }): ForgeWorkspaceView {
   const materialCounts = new Map(input.materials.map((stack) => [stack.materialId, stack.count]));
   const count = (id: string) => materialCounts.get(id) ?? 0;
+  const materialRarity = (id: string): Rarity => FORGE_MATERIALS.find((material) => material.id === id)?.rarity ?? "common";
   const costViews = (cost: readonly { materialId: string; count: number }[]): ForgeCostView[] => cost.map((entry) => ({
     id: entry.materialId,
     name: FORGE_MATERIALS.find((material) => material.id === entry.materialId)?.name ?? entry.materialId,
+    rarity: materialRarity(entry.materialId),
     owned: count(entry.materialId), required: entry.count,
     missing: Math.max(0, entry.count - count(entry.materialId)),
   }));
@@ -195,10 +224,9 @@ export function createForgeWorkspaceView(input: {
     && item.blueprintDiscovery.kind !== "none"
   ));
   const forgeLevel = Math.max(1, input.forgeLevel ?? 1);
-  const openedProgression = FORGE_PROGRESSION_LEVELS[Math.min(forgeLevel, FORGE_PROGRESSION_LEVELS.length) - 1]!;
   const nextProgression = FORGE_PROGRESSION_LEVELS[forgeLevel];
   const recipes = forgeItems.map((item) => toRecipeView(item, unlockedIds, forgeLevel, input.selectedLevelBandMin));
-  const selectedRecipe = recipes.find((recipe) => recipe.id === input.selectedRecipeId) ?? recipes[0] ?? null;
+  const selectedRecipe = recipes.find((recipe) => recipe.id === input.selectedRecipeId) ?? recipes.find((recipe) => recipe.unlocked) ?? recipes[0] ?? null;
   const selectedLevelBandMin = selectedRecipe?.availableLevelBands.includes(input.selectedLevelBandMin ?? -1)
     ? input.selectedLevelBandMin!
     : selectedRecipe?.availableLevelBands.at(-1) ?? 1;
@@ -223,22 +251,22 @@ export function createForgeWorkspaceView(input: {
     && upgradeCost.every((entry) => count(entry.materialId) >= entry.count);
 
   const reserve = createForgeMaterialReserveView(input.materials);
+  const baseCosts = costViews(baseCost);
+  const neededIds = new Set(baseCosts.map((cost) => cost.id));
+  const selectedItem = forgeItems.find((item) => item.id === selectedRecipe?.id);
+  const nextLevelRange = selectedItem?.powerModelId === 'level-bands-v1' && nextProgression && nextProgression.itemLevelRange.min <= selectedItem.levelRange.max
+    ? nextProgression.itemLevelRange : undefined;
 
   return {
-    progression: {
-      openedRangeLabel: `${openedProgression.itemLevelRange.min}–${openedProgression.itemLevelRange.max}`,
-      ...(nextProgression ? {
-        nextRangeLabel: `${nextProgression.itemLevelRange.min}–${nextProgression.itemLevelRange.max}`,
-        nextRequiredFloor: nextProgression.requiredFloor,
-      } : {}),
-    },
-    materials: reserve.materials.map(({ id, name, count: materialCount }) => ({ id, name, count: materialCount })),
-    bossComponents: reserve.bossComponents,
+    // Boss components only take room once owned or needed.
+    stock: [...reserve.materials, ...reserve.bossComponents.filter((material) => material.count > 0 || neededIds.has(material.id))]
+      .map((material) => ({ id: material.id, name: material.name, count: material.count, rarity: materialRarity(material.id), needed: neededIds.has(material.id) })),
+    ...(nextLevelRange ? { nextLevelRangeLabel: `${nextLevelRange.min} à ${nextLevelRange.max}` } : {}),
     recipes,
     selectedRecipe,
     selectedLevelBandMin,
     baseAffordable: baseCost.every((entry) => count(entry.materialId) >= entry.count),
-    baseCosts: costViews(baseCost),
+    baseCosts,
     pending: input.pending ? {
       previewId: input.pending.previewId,
       itemId: input.pending.itemId,
@@ -246,6 +274,7 @@ export function createForgeWorkspaceView(input: {
       itemLevel: input.pending.itemLevel ?? pendingItem?.requiredLevel ?? 1,
       rarityLabel: rarityLabels[offeredRarity],
       baseRarityLabel: rarityLabels[pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common'],
+      baseRarity: pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common',
       offeredRarity,
       upgradeAvailable,
       upgradeAffordable: upgradeAvailable && upgradeAffordable,

@@ -306,7 +306,7 @@ export function createStorageQuickPicks(rows: StorageRowView[], chest: StorageRo
 /** Material names and amounts owned; boss components appear once the player has some. */
 export function createStorageReserveView(forgeMaterials: StoredForgeMaterialStack[]): StorageMaterialAmountView[] {
   const { materials, bossComponents } = createForgeMaterialReserveView(forgeMaterials);
-  return [...materials, ...bossComponents.flatMap((group) => group.materials)].filter((material) => material.count > 0);
+  return [...materials, ...bossComponents].filter((material) => material.count > 0);
 }
 
 /** What the server gives back for these lines: same shared rule. */

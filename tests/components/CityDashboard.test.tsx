@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CityDashboard from "../../src/components/city/CityDashboard";
+import { formatCanonicalTownEvent } from "../../src/domain/townEventLog";
 
 afterEach(cleanup);
 
@@ -25,16 +26,16 @@ const baseProps = () => ({
   onCancelForge: vi.fn(),
 });
 
+const openCrafting = () => fireEvent.click(screen.getByRole("button", { name: "Fabrication" }));
+
 describe('Forge workshop interaction', () => {
   it('filters the catalog without mutating the game, and resets empty searches', () => {
     const props = baseProps();
     render(<CityDashboard {...props} />);
-    fireEvent.click(screen.getByTestId('building-forge'));
-    const catalog = within(screen.getByRole('region', { name: 'Catalogue des plans' }));
-    expect(screen.getByRole('heading', { name: 'Composants de boss' })).toBeInTheDocument();
-    expect(screen.getByText('Roi des Rats')).toBeInTheDocument();
+    openCrafting();
+    const catalog = within(screen.getByTestId('forge-catalog'));
     expect(catalog.getByRole('status')).toHaveTextContent('1 plan affiché');
-    fireEvent.click(catalog.getByRole('checkbox', { name: 'Plans connus uniquement' }));
+    fireEvent.click(catalog.getByRole('button', { name: 'À découvrir' }));
     expect(catalog.getByRole('status')).toHaveTextContent('51 plans affichés');
     fireEvent.click(catalog.getByRole('button', { name: 'Armures' }));
     expect(catalog.getByRole('status')).toHaveTextContent('6 plans affichés');
@@ -49,13 +50,13 @@ describe('Forge workshop interaction', () => {
     const props = baseProps();
     const user = userEvent.setup();
     render(<CityDashboard {...props} />);
-    fireEvent.click(screen.getByTestId('building-forge'));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Plans connus uniquement' }));
-    const locked = screen.getAllByRole('button', { name: /plan verrouillé/ })[0];
+    openCrafting();
+    fireEvent.click(screen.getByRole('button', { name: 'À découvrir' }));
+    const locked = screen.getAllByRole('button', { name: /plan à découvrir/ })[0];
     locked.focus();
     await user.keyboard('{Enter}');
     expect(locked).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(/Ce plan est consultable/)).toBeInTheDocument();
+    expect(screen.getByText(/^Plan (de départ|à découvrir)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Forger' })).toBeDisabled();
     expect(props.onStartForge).not.toHaveBeenCalled();
   });
@@ -63,9 +64,12 @@ describe('Forge workshop interaction', () => {
   it('sends the selected level band and updates material requirements', () => {
     const props = baseProps();
     render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 3 }} forgeMaterials={props.forgeMaterials.map((entry) => ({ ...entry, count: 30 }))} />);
-    fireEvent.click(screen.getByTestId('building-forge'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Tranche de niveau' }), { target: { value: '11' } });
-    expect(screen.getByLabelText('30 possédés sur 12 requis')).toBeInTheDocument();
+    openCrafting();
+    fireEvent.click(screen.getByRole('button', { name: '1 à 5' }));
+    expect(screen.getByRole('list', { name: 'Matériaux nécessaires' })).toHaveTextContent('6 sur 30');
+    fireEvent.click(screen.getByRole('button', { name: '11 à 15' }));
+    expect(screen.getByRole('list', { name: 'Matériaux nécessaires' })).toHaveTextContent('12 sur 30');
+    expect(screen.getByText('16 à 20 : améliorez la Forge')).toBeInTheDocument();
     expect(screen.getByText(/^Dégâts niv. 11/)).toBeInTheDocument();
     expect(screen.getByText(/^Dégâts niv. 15/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Forger' }));
@@ -75,12 +79,11 @@ describe('Forge workshop interaction', () => {
   it('explains missing materials and preserves browsing in read-only mode', () => {
     const props = baseProps();
     render(<CityDashboard {...props} forgeMaterials={[]} canMutate={false} />);
-    fireEvent.click(screen.getByTestId('building-forge'));
-    expect(screen.getByText('Il manque 6')).toBeInTheDocument();
+    openCrafting();
+    expect(screen.getByText(/il en manque 6/)).toBeInTheDocument();
     expect(screen.getByText(/Lecture seule/)).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Forger' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Améliorer' })).toBeDisabled();
   });
 
   it('keeps the base result recoverable when the proposed rarity is unaffordable', () => {
@@ -134,14 +137,50 @@ describe('Forge workshop interaction', () => {
     expect(screen.getByRole('button', { name: 'Abandonner la fabrication' })).toBeDisabled();
   });
 
+  it('opens on the item to finish, keeps the plans still, and lets the player leave the tab', () => {
+    const props = baseProps();
+    const pendingForge = { previewId: 'wait', itemId: 'progression_sword', offeredRarity: 'common' as const, itemLevel: 2 };
+    const { rerender } = render(<CityDashboard {...props} pendingForge={pendingForge} />);
+    expect(screen.getByRole('button', { name: /Fabrication 1 objet à finir/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByTestId('forge-plan-list')).getByRole('button')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Bâtiments' }));
+    rerender(<CityDashboard {...props} pendingForge={{ ...pendingForge }} />);
+    expect(screen.getByTestId('building-list-panel')).toBeInTheDocument();
+  });
+
+  it('announces the finished item and stays on its plan, even after a reload', () => {
+    const props = baseProps();
+    const itemBlueprints = ['progression_sword', 'progression_saber'].map((itemId) => ({ itemId, unlocked: true }));
+    const log = (message: string) => ({ id: message, timestamp: '10:00:00', message, type: 'victory' as const, category: 'colony' as const });
+    const { rerender } = render(<CityDashboard {...props} itemBlueprints={itemBlueprints} pendingForge={{ previewId: 'p', itemId: 'progression_saber', offeredRarity: 'common', itemLevel: 2 }} />);
+    const forged = formatCanonicalTownEvent({ type: 'forge.finalized', itemId: 'progression_saber', itemName: 'Sabre juste', rarity: 'common' })!.message;
+    rerender(<CityDashboard {...props} itemBlueprints={itemBlueprints} pendingForge={null} battleLogs={[log(forged)]} />);
+    expect(screen.getByRole('heading', { name: 'Sabre évolutif' })).toBeInTheDocument();
+    expect(screen.getByText(/^Sabre juste obtenu en qualité commune/)).toBeInTheDocument();
+    rerender(<CityDashboard {...props} itemBlueprints={itemBlueprints} pendingForge={null} battleLogs={[log(forged), log('Autre action')]} />);
+    expect(screen.queryByText(/^Sabre juste/)).not.toBeInTheDocument();
+  });
+
+  it('starts on a known plan and names each weapon type and material rarity', () => {
+    const props = baseProps();
+    render(<CityDashboard {...props} itemBlueprints={[{ itemId: 'progression_knuckles', unlocked: true }]} />);
+    openCrafting();
+    expect(screen.getByRole('heading', { name: 'Poings évolutifs' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Poings évolutifs/ })).toHaveTextContent('Arme de pugilat · Paire');
+    const stock = screen.getByLabelText('Réserve de forge');
+    expect(within(stock).getByText('Métal raffiné')).toHaveClass('text-emerald-400');
+    expect(within(stock).getByText('Essence légendaire')).toHaveClass('text-amber-400');
+  });
+
   it('shows the maximum forge without an upgrade action', () => {
     const props = baseProps();
     render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 8 }} />);
     fireEvent.click(screen.getByTestId('building-forge'));
     const panel = within(screen.getByTestId('selected-building-panel'));
-    expect(panel.getByText('Maîtrise maximale')).toBeInTheDocument();
+    expect(panel.getByText(/niveau maximum/)).toBeInTheDocument();
     expect(panel.queryByRole('button', { name: 'Améliorer' })).not.toBeInTheDocument();
-    expect(panel.getAllByRole('option')).toHaveLength(8);
+    fireEvent.click(panel.getByRole('button', { name: 'Fabriquer' }));
+    expect(within(screen.getByRole('group', { name: 'Niveau de l’objet' })).getAllByRole('button')).toHaveLength(8);
   });
 });
 
@@ -184,10 +223,11 @@ describe("CityDashboard city controls", () => {
 
     fireEvent.click(screen.getByTestId("building-forge"));
     expect(screen.getByTestId("selected-building-panel")).toHaveAttribute("aria-labelledby");
-    expect(screen.getByText("Tranche ouverte : niveaux 1–5")).toBeInTheDocument();
-    expect(screen.getByText("Prochaine : niveaux 6–10 · étage 8")).toBeInTheDocument();
-    expect(screen.getByText(/Coût : 600 or · 150 nourriture/)).toBeInTheDocument();
-    expect(within(screen.getByTestId("selected-building-panel")).getByRole("button", { name: /forger/i })).toHaveAttribute("data-state", "ready");
+    expect(screen.getByText(/objets jusqu’au niveau 5/)).toBeInTheDocument();
+    expect(screen.getByText("Prochain niveau de Forge : jusqu’au niveau 10")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Forger" })).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("selected-building-panel")).getByRole("button", { name: "Fabriquer" }));
+    expect(screen.getByRole("button", { name: "Forger" })).toHaveAttribute("data-state", "ready");
   });
 
   it("keeps the selected building, assignments and building list visible without nested tabs", () => {
@@ -273,6 +313,7 @@ describe("CityDashboard city controls", () => {
 
     fireEvent.click(screen.getByTestId("building-forge"));
 
+    expect(screen.queryByRole("button", { name: "Fabrication" })).not.toBeInTheDocument();
     expect(within(screen.getByTestId("selected-building-panel")).getByText(/Campement Niv\. 1, Mine Niv\. 1 et Étage atteint 3/i)).toBeInTheDocument();
     expect(screen.getByTestId("assignment-panel")).toBeInTheDocument();
     expect(screen.getByTestId("building-list-panel")).toBeInTheDocument();
@@ -351,7 +392,6 @@ describe("CityDashboard city controls", () => {
   it("finalizes a standard forge preview without treating it as cancellation", async () => {
     const props = baseProps();
     render(<CityDashboard {...props} pendingForge={{ previewId: "preview-standard", itemId: "starter_sword", offeredRarity: "common" }} />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
     fireEvent.click(await screen.findByRole("button", { name: /finaliser/i }));
     expect(props.onFinalizeForge).toHaveBeenCalledWith("preview-standard", false, undefined);
     expect(props.onCancelForge).not.toHaveBeenCalled();
@@ -359,16 +399,16 @@ describe("CityDashboard city controls", () => {
 
   it("displays the selected weapon scaling in the forge catalog", async () => {
     render(<CityDashboard {...baseProps()} />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
-    expect(await screen.findByText(/Caractéristique : Force/)).toBeInTheDocument();
-    expect(screen.getByText(/Profil d’attaque : 1 × 100 %/)).toBeInTheDocument();
-    expect(screen.getByText(/Vitesse d’attaque : 1/)).toBeInTheDocument();
+    openCrafting();
+    expect(screen.getByText("Caractéristique").parentElement).toHaveTextContent("Force");
+    expect(screen.getByText("Profil d’attaque").parentElement).toHaveTextContent("1 × 100 %");
+    expect(screen.getByText("Vitesse d’attaque").parentElement).toHaveTextContent("1");
   });
 
   it("does not start a forge command for a locked blueprint", () => {
     const props = baseProps();
     render(<CityDashboard {...props} itemBlueprints={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
+    openCrafting();
 
     expect(screen.getByRole("button", { name: /forger/i })).toBeDisabled();
     expect(props.onStartForge).not.toHaveBeenCalled();
@@ -377,7 +417,6 @@ describe("CityDashboard city controls", () => {
   it("sends an explicit modifier for an accepted forge upgrade", async () => {
     const props = baseProps();
     render(<CityDashboard {...props} pendingForge={{ previewId: "preview-upgrade", itemId: "starter_sword", offeredRarity: "uncommon" }} />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
     fireEvent.click(await screen.findByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /finaliser/i }));
     expect(props.onFinalizeForge).toHaveBeenCalledWith("preview-upgrade", true, "physicalDamage");
@@ -390,7 +429,6 @@ describe("CityDashboard city controls", () => {
       itemBlueprints={[{ itemId: "traveler_clothes", unlocked: true }]}
       pendingForge={{ previewId: "preview-armor-upgrade", itemId: "traveler_clothes", offeredRarity: "uncommon" }}
     />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
     fireEvent.click(await screen.findByRole("checkbox"));
 
     expect(screen.getByRole("option", { name: /Résistance Feu/ })).toBeInTheDocument();
@@ -399,7 +437,6 @@ describe("CityDashboard city controls", () => {
   it("cancels a forge preview without finalizing it", async () => {
     const props = baseProps();
     render(<CityDashboard {...props} pendingForge={{ previewId: "preview-cancel", itemId: "starter_sword", offeredRarity: "common" }} />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
     fireEvent.click(await screen.findByRole("button", { name: /abandonner/i }));
     expect(props.onCancelForge).not.toHaveBeenCalled();
     expect(screen.getByText(/ne seront pas remboursés/)).toBeInTheDocument();
@@ -415,7 +452,6 @@ describe("CityDashboard city controls", () => {
       itemBlueprints={[{ itemId: "embercleaver_greataxe", unlocked: true }]}
       pendingForge={{ previewId: "preview-epic", itemId: "embercleaver_greataxe", offeredRarity: "epic" }}
     />);
-    fireEvent.click(screen.getByRole("button", { name: /forge/i }));
     expect(await screen.findByText('Qualité finale : Épique')).toBeInTheDocument();
     expect(screen.queryByText("Commune")).not.toBeInTheDocument();
   });
