@@ -28,7 +28,7 @@ combien de tirages il lui reste.
 
 - Aujourd'hui, la fenêtre permet seulement de renommer, décliner ou sceller.
 - Décliner est gratuit et une nouvelle offre l'est aussi : on peut donc déjà changer de candidat sans limite en
-  fermant et en rouvrant. Sans décision sur ce point, la limite de tirages se contourne.
+  fermant et en rouvrant. La décision ci-dessous ferme ce contournement.
 
 ## Perimetre autorise
 
@@ -49,11 +49,11 @@ combien de tirages il lui reste.
 - Une relance remplace l'offre en cours en une seule commande ; renvoyer la même commande ne consomme pas deux tirages.
 - Règle dans le domaine partagé, présentation préparée hors de React.
 
-## A decider avec l'utilisateur
+## Decisions de l'utilisateur (29 décembre 2026)
 
-- Décliner puis rouvrir : cette nouvelle offre consomme-t-elle aussi 1 tirage, ou garde-t-on le même candidat ?
-- Rythme : 1 tirage toutes les 12 minutes, ou 5 d'un coup chaque heure ?
-- Tirages au départ, pour une nouvelle partie et pour les parties existantes.
+- Décliner puis rouvrir la fenêtre montre le même candidat, gratuitement. Seule une relance le change.
+- 1 tirage revient toutes les 12 minutes, jusqu'à 10.
+- Stock de départ : 5 tirages, pour une nouvelle partie comme pour une partie existante.
 
 ## Dependances
 
@@ -63,9 +63,9 @@ Aucune.
 
 - [ ] Une relance change le candidat, laisse la fenêtre ouverte et retire exactement 1 tirage.
 - [ ] À 0 tirage, la relance est refusée par le serveur et le bouton est désactivé.
-- [ ] Le stock augmente de 5 par heure et ne dépasse jamais 10, même après une longue absence.
-- [ ] La limite ne se contourne pas en fermant et en rouvrant la fenêtre, selon la décision prise.
-- [ ] Une partie existante se charge sans perte et reçoit son stock de départ.
+- [ ] Le stock augmente de 1 toutes les 12 minutes et ne dépasse jamais 10, même après une longue absence.
+- [ ] La limite ne se contourne pas en fermant et en rouvrant la fenêtre : le même candidat revient.
+- [ ] Une partie existante se charge sans perte et reçoit 5 tirages de départ.
 
 ## Tests
 
@@ -79,7 +79,7 @@ sur la fenêtre.
 
 ## Preservation
 
-- Renommer, décliner et sceller fonctionnent comme avant ; coût et capacité inchangés.
+- Renommer et sceller fonctionnent comme avant ; décliner reste gratuit mais garde le candidat ; coût et capacité inchangés.
 
 ## Risques
 

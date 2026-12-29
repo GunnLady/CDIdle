@@ -1,7 +1,7 @@
 ---
 id: CDI-164
 title: Rendre la page Coffre facile à lire et à utiliser
-status: Doing
+status: Done
 area: frontend
 priority: P1
 size: L
@@ -120,7 +120,7 @@ Aucune.
 - [x] Pour un héros choisi, chaque objet montre s'il est meilleur, mitigé ou moins bon, sans l'ouvrir.
 - [x] « Équiper » équipe vraiment et reste visible sans défiler.
 - [x] Recycler dix objets demande une seule confirmation ; un objet protégé n'est jamais recyclé.
-- [ ] Page validée par l'utilisateur dans le vrai jeu.
+- [x] Page validée par l’utilisateur (« 164 is ok », 29 décembre 2026).
 
 ## Tests
 
