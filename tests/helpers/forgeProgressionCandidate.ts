@@ -10,7 +10,6 @@ import {
   rarityRank,
 } from "../../shared/domain/items/items";
 import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
-import { getBuildingUpgradeCost } from "../../shared/data/buildings";
 import { resolveAuthoritativeNoviceItemModifiers } from "../../supabase/functions/game-api/novice-stats-authority";
 import type { CanonicalRng } from "../../supabase/functions/game-api/authoritative-rng";
 import { applyTownCommand } from "../../supabase/functions/game-api/town-authority";
@@ -20,7 +19,6 @@ export const FORGE_CANDIDATE_ENABLED = process.env.FORGE_CANDIDATE === "1";
 const CRAFT_COOLDOWN_EXPLORATIONS = 8;
 const MAX_CRAFTS_PER_BAND = 8;
 
-type ResourceKey = "gold" | "food" | "wood" | "stone" | "ore";
 export const FORGE_CANDIDATE_LEVELS = FORGE_PROGRESSION_LEVELS.map((entry) => ({
   level: entry.level,
   levelMin: entry.itemLevelRange.min,
@@ -119,54 +117,9 @@ export function createForgeCandidateContext(rng: CanonicalRng): ForgeCandidateCo
   };
 }
 
-export function forgeCandidateBuildingCost(targetLevel: number): Record<ResourceKey, number> {
-  return getBuildingUpgradeCost("forge", targetLevel - 1);
-}
-
 function bandForForgeLevel(level: number): ItemLevelBand {
   const definition = FORGE_CANDIDATE_LEVELS[level - 1]!;
   return `${definition.levelMin}-${definition.levelMax}` as ItemLevelBand;
-}
-
-export function prepareForgeCandidateTown(state: CanonicalGameState): CanonicalGameState {
-  return {
-    ...state,
-    buildings: {
-      ...state.buildings,
-      ferme: Math.max(1, state.buildings.ferme ?? 0),
-      scierie: Math.max(1, state.buildings.scierie ?? 0),
-      carriere: Math.max(1, state.buildings.carriere ?? 0),
-      mine: Math.max(1, state.buildings.mine ?? 0),
-      guilde: Math.max(1, state.buildings.guilde ?? 0),
-      forge: 0,
-    },
-    itemBlueprints: state.itemBlueprints.map((entry) => ({ ...entry })),
-  };
-}
-
-export function allocateForgeCandidateWorkers(
-  state: CanonicalGameState,
-  context: ForgeCandidateContext,
-): CanonicalGameState {
-  const forgeLevel = Math.max(0, Number(state.buildings.forge ?? 0));
-  if (forgeLevel >= 8) return state;
-  const cost = forgeCandidateBuildingCost(forgeLevel + 1);
-  const roles = [
-    { role: "farmers" as const, resource: "food" as const },
-    { role: "woodcutters" as const, resource: "wood" as const },
-    { role: "quarrymen" as const, resource: "stone" as const },
-    { role: "miners" as const, resource: "ore" as const },
-  ].sort((left, right) => {
-    const leftNeed = Math.max(0, cost[left.resource] - state.resources[left.resource]) / cost[left.resource];
-    const rightNeed = Math.max(0, cost[right.resource] - state.resources[right.resource]) / cost[right.resource];
-    return rightNeed - leftNeed;
-  });
-  const allocations = { farmers: 0, woodcutters: 0, quarrymen: 0, miners: 0, unassigned: 0 };
-  for (let index = 0; index < state.totalCitizensCount; index += 1) {
-    allocations[roles[index % Math.min(3, roles.length)]!.role] += 1;
-  }
-  context.report.finalLevel = forgeLevel;
-  return { ...state, citizens: allocations };
 }
 
 export function trackForgeCandidateHeroBand(
@@ -185,32 +138,16 @@ export function trackForgeCandidateHeroBand(
   }
 }
 
-function affordableResources(state: CanonicalGameState, cost: Record<ResourceKey, number>): boolean {
-  return (Object.keys(cost) as ResourceKey[])
-    .every((resource) => state.resources[resource] >= cost[resource]);
-}
-
-function applyAvailableBuildingUpgrades(
-  source: CanonicalGameState,
-  context: ForgeCandidateContext,
-  exploration: number,
-): CanonicalGameState {
-  let state = source;
-  while (Number(state.buildings.forge ?? 0) < 8) {
-    const targetLevel = Number(state.buildings.forge ?? 0) + 1;
-    const definition = FORGE_CANDIDATE_LEVELS[targetLevel - 1]!;
-    if (state.highestFloorReached < definition.requiredFloor) break;
-    const cost = getBuildingUpgradeCost("forge", targetLevel - 1);
-    if (!affordableResources(state, cost)) break;
-    state = applyTownCommand(state, { type: "building.upgrade", buildingId: "forge" }).state;
-    const band = bandForForgeLevel(targetLevel);
-    const known = new Set(state.itemBlueprints.filter((entry) => entry.unlocked).map((entry) => entry.itemId));
-    context.report.bands[band].buildingUpgradeExploration = exploration;
-    context.report.bands[band].plansKnownAtUpgrade = known.size;
+/** The city plan buys the forge: this only notes when each level came and what was known then. */
+function recordForgeLevels(state: CanonicalGameState, context: ForgeCandidateContext, exploration: number): void {
+  const level = Number(state.buildings.forge ?? 0);
+  while (context.report.finalLevel < level) {
+    context.report.finalLevel += 1;
     context.report.buildingUpgrades += 1;
-    context.report.finalLevel = targetLevel;
+    const band = context.report.bands[bandForForgeLevel(context.report.finalLevel)];
+    band.buildingUpgradeExploration = exploration;
+    band.plansKnownAtUpgrade = state.itemBlueprints.filter((entry) => entry.unlocked).length;
   }
-  return state;
 }
 
 function maxRarity(left: CanonicalRarity, right: CanonicalRarity): CanonicalRarity {
@@ -392,13 +329,10 @@ function attemptManagedCraft(
   return state;
 }
 
-export function advanceForgeCandidate(
-  source: CanonicalGameState,
+export function recordForgeLoot(
   encounter: CanonicalDungeonEncounterRecord,
   context: ForgeCandidateContext,
-  exploration: number,
-  optimizeEquipment: OptimizeEquipment,
-): CanonicalGameState {
+): void {
   const plans = encounter.rewards.loot.filter((loot) => loot.type === "blueprint").length;
   if (encounter.kind === "treasure" && encounter.outcome === "victory") {
     const eligibleFloor = ITEM_LIBRARY.some((item) => (
@@ -412,15 +346,22 @@ export function advanceForgeCandidate(
   } else {
     context.report.bossPlans += plans;
   }
-  let state = source;
-  state = applyAvailableBuildingUpgrades(state, context, exploration);
-  state = attemptManagedCraft(state, context, exploration, optimizeEquipment);
+}
+
+/** In town only: a hero on an expedition can not try or wear what comes out of the forge. */
+export function visitForge(
+  source: CanonicalGameState,
+  context: ForgeCandidateContext,
+  exploration: number,
+  optimizeEquipment: OptimizeEquipment,
+): CanonicalGameState {
+  recordForgeLevels(source, context, exploration);
+  const state = attemptManagedCraft(source, context, exploration, optimizeEquipment);
   const unlocked = state.itemBlueprints.filter((entry) => entry.unlocked);
   context.report.knownPlans = unlocked.length;
   context.report.knownProgressionPlans = unlocked.filter((entry) => (
     getItemById(entry.itemId)?.powerModelId === "level-bands-v1"
   )).length;
-  context.report.finalLevel = Number(state.buildings.forge ?? 0);
   return state;
 }
 

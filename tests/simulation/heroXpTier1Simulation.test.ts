@@ -76,12 +76,16 @@ describe("complete Tier 1 XP campaign", () => {
       expect(report.elites).toBeGreaterThan(0);
       expect(report.majorBosses).toBeGreaterThan(0);
       expect(report.firstClears).toBeGreaterThan(0);
-      expect(report.personalFirstRewards).toBe(40);
       expect(report.personalFirstRewardsByFloor).toMatchObject({
         5: 4, 10: 4, 15: 4, 20: 4, 25: 4,
-        30: 4, 35: 4, 40: 4, 45: 4, 50: 4,
+        30: 4, 35: 4, 40: 4, 45: 4,
       });
-      expect(report.farmLoops).toBeGreaterThan(0);
+      // A hero down when the king falls has to beat him again: level 40 may come first. The farm needs all four.
+      expect(report.personalFirstRewardsByFloor[50]).toBeGreaterThan(0);
+      if (report.farmLoops > 0) expect(report.personalFirstRewards).toBe(40);
+      expect(report.roster).toBe(4);
+      expect(report.partyOfFourSeconds).toBeGreaterThan(0);
+      expect(report.townStops).toBeGreaterThan(0);
       expect(report.itemLoots).toBeGreaterThan(0);
       expect(report.equipmentChanges).toBeGreaterThan(0);
       expect(ITEM_LEVEL_BANDS.reduce(
@@ -246,6 +250,9 @@ describe("complete Tier 1 XP campaign", () => {
       itemLoots: report.itemLoots,
       equipmentChanges: report.equipmentChanges,
       combatLimitRetreats: report.combatLimitRetreats,
+      floorsWithFallenHero: report.floorsWithFallenHero,
+      townStops: report.townStops,
+      partyOfFourSeconds: report.partyOfFourSeconds,
       forgeCandidate: report.forgeCandidate,
       milestones: report.milestoneExplorations,
       milestoneSeconds: report.milestoneSeconds,

@@ -1,39 +1,41 @@
 import type { AuthoritativeDungeonState } from "../../shared/domain/authoritative-dungeon";
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
-import { applyClassTransition } from "../../shared/domain/class-transition";
-import { CLASS_INFO_LIST } from "../../shared/data/game-data";
 import { isMajorBossFloor } from "../../shared/domain/dungeon-progression";
 import {
   type DungeonXpRewardSource,
 } from "../../shared/domain/dungeon-xp-rewards";
-import { refreshHeroProgressionThreshold } from "../../shared/domain/hero-xp";
 import { refreshHeroCombatStats } from "../../shared/domain/game-calculations";
+import { DUNGEON_PARTY_LOCK_CODE } from "../../shared/domain/dungeon-segment";
+import { ACTIVE_HERO_LIMIT } from "../../shared/domain/hero";
 import { getItemById } from "../../shared/domain/items/items";
-import type { ClassType, DungeonEncounterType, Hero } from "../../shared/contracts/game";
+import type { DungeonEncounterType, Hero } from "../../shared/contracts/game";
 import {
-  forkCanonicalRng,
   initialCanonicalRngState,
   restoreCanonicalRng,
-  type CanonicalRng,
 } from "../../supabase/functions/game-api/authoritative-rng";
 import { applyInventoryCommand } from "../../supabase/functions/game-api/inventory-authority";
-import { applyIdleAuthority } from "../../supabase/functions/game-api/idle-authority";
-import { applyDungeonCommand } from "../../supabase/functions/game-api/dungeon-authority";
-import { generateAuthoritativeNovice } from "../../supabase/functions/game-api/novice-authority";
-import { initialTownState } from "../../supabase/functions/game-api/town-authority";
+import {
+  chooseCheckpoint,
+  chooseVocations,
+  createPlayerClock,
+  decideCheckpoint,
+  departForDungeon,
+  isInTown,
+  manageCity,
+  passTime,
+  play,
+  recycleLeftovers,
+  roomDurationMs,
+  secondsUntilRested,
+  startNewGame,
+} from "./simulatedPlayer";
 import { UNDERCITY_DUNGEON_ID } from "../../shared/domain/undercity";
 import {
-  DUNGEON_AUTO_EXPLORE_DELAY_MS,
-  ENCOUNTER_PLAYBACK_STEP_MS,
-} from "../../src/domain/encounterPlayback";
-import { HARMONIZED_HERO_XP_CURVE } from "../fixtures/xpProgression";
-import {
   FORGE_CANDIDATE_ENABLED,
-  advanceForgeCandidate,
-  allocateForgeCandidateWorkers,
   createForgeCandidateContext,
   finalizeForgeCandidateReport,
-  prepareForgeCandidateTown,
+  visitForge,
+  recordForgeLoot,
   trackForgeCandidateHeroBand,
   type ForgeCandidateReport,
 } from "./forgeProgressionCandidate";
@@ -83,21 +85,6 @@ export const CHALLENGE_KINDS = ["trap", "enigma", "ambush", "ritual", "obstacle"
 export type ChallengeKind = (typeof CHALLENGE_KINDS)[number];
 
 export type EquipmentStrategy = "optimized" | "average";
-export type EquipmentReviewTrigger = {
-  bossCompleted: boolean;
-  itemLooted: boolean;
-  progressionChanged: boolean;
-  resumed: boolean;
-};
-
-export function shouldReviewEquipment(
-  strategy: EquipmentStrategy,
-  trigger: EquipmentReviewTrigger,
-): boolean {
-  if (trigger.progressionChanged || trigger.resumed) return true;
-  if (strategy === "optimized") return trigger.itemLooted;
-  return trigger.bossCompleted;
-}
 export type RewardProfile = {
   id: EquipmentStrategy;
   label: string;
@@ -140,10 +127,15 @@ export type LongCampaignReport = {
   itemLoots: number;
   equipmentChanges: number;
   combatLimitRetreats: number;
+  /** Floors won while a hero lay fallen: the party still goes on. */
+  floorsWithFallenHero: number;
+  townStops: number;
+  roster: number;
+  partyOfFourSeconds?: number;
   vocationChoices: number;
   automaticClassTransitions: number;
   finalLevels: number[];
-  finalClasses: ClassType[];
+  finalClasses: Hero["classType"][];
   milestoneExplorations: Partial<Record<(typeof MILESTONES)[number], number>>;
   milestoneSeconds: Partial<Record<(typeof MILESTONES)[number], number>>;
   personalFirstRewards: number;
@@ -182,123 +174,9 @@ function itemLevelBand(level: number): ItemLevelBand {
   return `${firstLevel}-${firstLevel + 4}` as ItemLevelBand;
 }
 
-function initialState(seed: number): AuthoritativeDungeonState {
-  const defaults = initialTownState(seed);
-  const tierOneBuildings = Object.fromEntries(CLASS_INFO_LIST.flatMap((classInfo) => (
-    classInfo.tier === 1 && classInfo.jobChangeBuildingId
-      ? [[classInfo.jobChangeBuildingId, 1]]
-      : []
-  )));
-  const heroes = Array.from({ length: 4 }, (_, index) => ({
-    ...generateAuthoritativeNovice(`xp-level-40-${seed}-${index}`, `xp-level-40-hero-${index}`),
-    isActive: true,
-    status: "idle" as const,
-  })) as unknown as Hero[];
-  return {
-    ...defaults,
-    activeDungeonFloor: 1,
-    activeDungeonRoom: 1,
-    highestFloorReached: 1,
-    buildings: { ...defaults.buildings, ...tierOneBuildings },
-    heroes,
-    storedItems: [],
-    forgeMaterials: [],
-    encounterHistory: [],
-    pendingClassTransitions: [],
-    autoExplore: true,
-  };
-}
-
 function allHeroesReached(state: AuthoritativeDungeonState, level: number): boolean {
   return (state.heroes?.length ?? 0) === 4
     && state.heroes!.every((hero) => hero.level >= level);
-}
-
-function reactivateRecoveredHeroes(state: AuthoritativeDungeonState): AuthoritativeDungeonState {
-  let activeCount = (state.heroes ?? []).filter((hero) => hero.isActive).length;
-  const heroes = (state.heroes ?? []).map((hero) => {
-    if (hero.isActive || hero.status !== "idle" || hero.currentHp <= 0 || activeCount >= 4) return hero;
-    activeCount += 1;
-    return { ...hero, isActive: true, status: "idle" as const };
-  });
-  return {
-    ...state,
-    heroes,
-    autoExplore: heroes.some((hero) => hero.isActive && hero.currentHp > 0),
-  };
-}
-
-function secondsUntilPartyRecovered(state: AuthoritativeDungeonState): number {
-  return Math.max(0, ...(state.heroes ?? []).map((hero) => {
-    if (hero.status !== "resting") return 0;
-    const hpSeconds = hero.currentHp >= hero.calculatedStats.maxHp
-      ? 0
-      : (hero.calculatedStats.maxHp - hero.currentHp) / (hero.calculatedStats.maxHp * 0.02);
-    const manaSeconds = hero.currentMana >= hero.calculatedStats.maxMana
-      ? 0
-      : (hero.calculatedStats.maxMana - hero.currentMana) / (hero.calculatedStats.maxMana * 0.02);
-    return Math.ceil(Math.max(hpSeconds, manaSeconds));
-  }));
-}
-
-function applySimulatedIdle(
-  state: AuthoritativeDungeonState,
-  clock: { nowMs: number; lastProcessedAt: string },
-  elapsedMs: number,
-): AuthoritativeDungeonState {
-  clock.nowMs += elapsedMs;
-  const idle = applyIdleAuthority(state, clock.lastProcessedAt, new Date(clock.nowMs));
-  clock.lastProcessedAt = idle.lastProcessedAt;
-  return idle.state as AuthoritativeDungeonState;
-}
-
-function choosePendingVocations(
-  source: AuthoritativeDungeonState,
-  masterRng: CanonicalRng,
-): { state: AuthoritativeDungeonState; choices: number } {
-  let state = source;
-  let choices = 0;
-  const rolePriority: ClassType[] = ["Acolyte", "Guerrier", "Mage", "Voleur", "Aède", "Druide", "Archer", "Pugiliste", "Artificier"];
-
-  for (const pending of [...(state.pendingClassTransitions ?? [])]) {
-    const heroIndex = (state.heroes ?? []).findIndex((hero) => hero.id === pending.heroId);
-    if (heroIndex < 0) continue;
-    const existingClasses = new Set((state.heroes ?? [])
-      .filter((hero) => hero.id !== pending.heroId && hero.classType !== "Novice")
-      .map((hero) => hero.classType));
-    const candidate = [...pending.candidates].sort((left, right) => {
-      const leftMissing = existingClasses.has(left.classType) ? 1 : 0;
-      const rightMissing = existingClasses.has(right.classType) ? 1 : 0;
-      return leftMissing - rightMissing
-        || rolePriority.indexOf(left.classType as ClassType) - rolePriority.indexOf(right.classType as ClassType)
-        || right.affinity - left.affinity;
-    })[0];
-    if (!candidate) continue;
-    const hero = state.heroes![heroIndex] as Hero;
-    const applied = applyClassTransition(
-      hero,
-      {
-        fromClass: pending.fromClass,
-        toClass: candidate.classType as ClassType,
-        fromTier: pending.fromTier,
-        toTier: pending.toTier,
-        reason: pending.reason,
-      },
-      forkCanonicalRng(masterRng),
-      state.storedItems ?? [],
-    );
-    const heroes = [...state.heroes!];
-    heroes[heroIndex] = refreshHeroProgressionThreshold(applied.hero, HARMONIZED_HERO_XP_CURVE);
-    state = {
-      ...state,
-      heroes,
-      storedItems: applied.storedItems,
-      pendingClassTransitions: (state.pendingClassTransitions ?? [])
-        .filter((entry) => entry.heroId !== pending.heroId),
-    };
-    choices += 1;
-  }
-  return { state, choices };
 }
 
 function combatScore(hero: Hero): number {
@@ -356,8 +234,9 @@ export function optimizeEquipment(
         if (gain > 0.01 && (!best || gain > best.gain)) {
           best = { state: nextState, gain, previousScore, rarity: candidate.rarity };
         }
-      } catch {
-        // The authoritative command rejects level, slot and handedness conflicts.
+      } catch (error) {
+        // Level, slot and handedness conflicts are expected; trying gear on during an expedition is a mistake.
+        if ((error as { code?: string }).code === DUNGEON_PARTY_LOCK_CODE) throw error;
       }
     }
 
@@ -413,13 +292,12 @@ function rewardSource(
 
 export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCampaignReport {
   const collectChallengeDiagnostics = process.env.XP_DIAGNOSTICS === "1";
-  let state = initialState(seed);
-  const masterRng = restoreCanonicalRng(state.rngState);
-  const forgeContext = FORGE_CANDIDATE_ENABLED
-    ? createForgeCandidateContext(restoreCanonicalRng(initialCanonicalRngState((seed ^ 0x464f5247) >>> 0)))
-    : null;
-  if (forgeContext) state = prepareForgeCandidateTown(state) as AuthoritativeDungeonState;
-  const clock = { nowMs: Date.UTC(2026, 0, 1), lastProcessedAt: new Date(Date.UTC(2026, 0, 1)).toISOString() };
+  let state = startNewGame(seed);
+  const forgeContext = createForgeCandidateContext(
+    restoreCanonicalRng(initialCanonicalRngState((seed ^ 0x464f5247) >>> 0)),
+  );
+  const clock = createPlayerClock();
+  let itemsSinceTown = 0;
   const report: LongCampaignReport = {
     profile: profile.id,
     seed,
@@ -440,6 +318,9 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     itemLoots: 0,
     equipmentChanges: 0,
     combatLimitRetreats: 0,
+    floorsWithFallenHero: 0,
+    townStops: 0,
+    roster: 0,
     vocationChoices: 0,
     automaticClassTransitions: 0,
     finalLevels: [],
@@ -511,69 +392,34 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
   };
 
   while (!allHeroesReached(state, TARGET_LEVEL) && report.explorations < MAX_EXPLORATIONS) {
-    let resumedThisIteration = false;
-    if (forgeContext) {
-      const partyLevel = Math.min(...(state.heroes ?? []).map((hero) => hero.level));
-      trackForgeCandidateHeroBand(forgeContext, partyLevel, report.explorations);
-      state = allocateForgeCandidateWorkers(state, forgeContext) as AuthoritativeDungeonState;
+    trackForgeCandidateHeroBand(
+      forgeContext,
+      Math.min(...state.heroes.map((hero) => hero.level)),
+      report.explorations,
+    );
+    // The careful player keeps the city open beside the dungeon, the casual one sees it between two expeditions.
+    if (isInTown(state) || profile.equipmentStrategy === "optimized") {
+      state = manageCity(state);
     }
-    if (state.heroes.some((hero) => hero.status === "resting")) {
-      const recoverySeconds = secondsUntilPartyRecovered(state);
-      state = applySimulatedIdle(state, clock, recoverySeconds * 1_000);
-      report.recoveryWaitSeconds += recoverySeconds;
-      report.simulatedSeconds += recoverySeconds;
-      state = reactivateRecoveredHeroes(state);
-    }
-
-    if (state.dungeonProgress.expedition.halted) {
-      state = applyDungeonCommand(state, {
-        type: "dungeon.resume",
-        dungeonId: UNDERCITY_DUNGEON_ID,
-      }).state;
-      state = applyDungeonCommand(state, {
-        type: "dungeon.auto_explore",
-        dungeonId: UNDERCITY_DUNGEON_ID,
-        enabled: true,
-      }).state;
-      resumedThisIteration = true;
-    }
-
-    if (state.dungeonProgress.expedition.mode === "progression") {
-      const personalCeiling = Math.min(...state.heroes.map((hero) => (
-        (state.dungeonProgress.heroes[hero.id]?.completedFloor ?? 0) + 1
-      )));
-      if (state.activeDungeonFloor > personalCeiling) {
-        state = applyDungeonCommand(state, {
-          type: "dungeon.select_floor",
-          dungeonId: UNDERCITY_DUNGEON_ID,
-          floor: personalCeiling,
-        }).state;
-        report.grindRuns += 1;
-      }
-    }
-
-    if (
-      state.dungeonProgress.expedition.mode === "progression"
-      && (state.heroes ?? []).every((hero) => (
-        (state.dungeonProgress.heroes[hero.id]?.completedFloor ?? 0) >= 50
-      ))
-    ) {
-      state = applyDungeonCommand(state, {
-        type: "dungeon.select_farm_zone",
-        dungeonId: UNDERCITY_DUNGEON_ID,
-        zoneId: "court",
-      }).state;
-    }
-
-    if (resumedThisIteration && profile.equipmentStrategy === "average") {
+    if (isInTown(state)) {
+      const vocation = chooseVocations(state);
+      state = vocation.state;
+      report.vocationChoices += vocation.choices;
       const band = itemLevelBand(Math.min(...state.heroes.map((hero) => hero.level)));
-      const optimized = optimizeEquipment(
-        state,
-        state.storedItems.map((item) => item.instanceId),
-        forgeContext !== null,
-      );
+      const optimized = optimizeEquipment(state, state.storedItems.map((item) => item.instanceId));
       state = optimized.state;
       recordEquipmentGains(report, band, optimized.gains);
+      state = visitForge(state, forgeContext, report.explorations, (candidate, ids) => (
+        optimizeEquipment(candidate as AuthoritativeDungeonState, ids, true)
+      )) as AuthoritativeDungeonState;
+      state = recycleLeftovers(state);
+      const restSeconds = secondsUntilRested(state);
+      state = passTime(state, clock, restSeconds * 1_000);
+      report.recoveryWaitSeconds += restSeconds;
+      report.simulatedSeconds += restSeconds;
+      state = departForDungeon(state);
+      itemsSinceTown = 0;
+      report.townStops += 1;
     }
 
     const floor = state.activeDungeonFloor;
@@ -582,75 +428,34 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
     for (const hero of state.heroes ?? []) {
       if (hero.level < TARGET_LEVEL) report.xpByHeroLevel[hero.level]!.exposures += 1;
     }
-    let resolution: { state: AuthoritativeDungeonState; encounter: CanonicalDungeonEncounterRecord };
-    let startedState = state;
     try {
-      let started;
-      try {
-        started = applyDungeonCommand(state, {
-          type: "dungeon.explore",
-          dungeonId: UNDERCITY_DUNGEON_ID,
-          floor,
-          commandId: `xp-level-40-${profile.id}-${seed}-${report.explorations}`,
-        });
-      } catch (error) {
-        const code = error && typeof error === "object" && "code" in error
-          ? String(error.code)
-          : "";
-        if (code !== "FLOOR_NOT_REACHED") throw error;
-        const personalFloors = state.heroes.map((hero) => (
-          state.dungeonProgress.heroes[hero.id]?.completedFloor ?? 0
-        ));
-        throw new Error(
-          `FLOOR_NOT_REACHED:${floor}:highest=${state.highestFloorReached}`
-          + `:personal=${personalFloors.join(",")}`
-          + `:expedition=${state.dungeonProgress.expedition.floor}`,
-          { cause: error },
-        );
-      }
-      startedState = started.state;
-      const resolved = applyDungeonCommand(startedState, {
-        type: "dungeon.resolve",
+      state = play(state, {
+        type: "dungeon.auto_advance",
         dungeonId: UNDERCITY_DUNGEON_ID,
-      }, forkCanonicalRng(masterRng));
-      const encounter = resolved.state.encounterHistory.at(-1);
-      if (!encounter) throw new Error("MISSING_RESOLVED_ENCOUNTER");
-      resolution = { state: resolved.state, encounter };
+        floor,
+        commandId: `xp-level-40-${profile.id}-${seed}-${report.explorations}-${report.townStops}`,
+      });
     } catch (error) {
-      const code = error && typeof error === "object" && "code" in error
-        ? String(error.code)
-        : error instanceof Error ? error.message : "";
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
       if (code !== "COMBAT_LIMIT_REACHED") throw error;
-      state = applyDungeonCommand(startedState, {
-        type: "dungeon.retreat",
-        dungeonId: UNDERCITY_DUNGEON_ID,
-      }).state;
+      state = play(state, { type: "dungeon.retreat", dungeonId: UNDERCITY_DUNGEON_ID });
       report.combatLimitRetreats += 1;
       continue;
     }
-    const encounter = resolution.encounter;
+    const encounter = state.encounterHistory.at(-1);
+    if (!encounter) throw new Error("MISSING_RESOLVED_ENCOUNTER");
     const partyWiped = encounter.kind === "fight" && encounter.outcome === "defeat";
     if (partyWiped) report.wipes += 1;
-    state = {
-      ...resolution.state,
-      rngState: masterRng.snapshot(),
-    };
     if (
       state.dungeonProgress.expedition.mode === "farm"
       && floor === 50
       && state.activeDungeonFloor === 41
       && state.activeDungeonRoom === 1
     ) report.farmLoops += 1;
-    const encounterElapsedMs = (encounter.transcript.length + 1) * ENCOUNTER_PLAYBACK_STEP_MS
-      + DUNGEON_AUTO_EXPLORE_DELAY_MS;
-    state = applySimulatedIdle(state, clock, encounterElapsedMs);
+    const encounterElapsedMs = roomDurationMs(encounter);
+    state = passTime(state, clock, encounterElapsedMs);
     report.encounterSeconds += encounterElapsedMs / 1_000;
     report.simulatedSeconds += encounterElapsedMs / 1_000;
-    state = reactivateRecoveredHeroes(state);
-    const vocation = choosePendingVocations(state, masterRng);
-    state = vocation.state;
-    state.rngState = masterRng.snapshot();
-    report.vocationChoices += vocation.choices;
     report.automaticClassTransitions += encounter.transcript.filter(
       (event) => event.type === "hero.class_changed",
     ).length;
@@ -658,6 +463,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
       loot.type === "item" && loot.instanceId ? [loot.instanceId] : []
     ));
     report.itemLoots += itemLootIds.length;
+    itemsSinceTown += itemLootIds.length;
     const equipmentProgressionBand = itemLevelBand(partyLevelBefore);
     const itemBand = report.itemByLevelBand[equipmentProgressionBand];
     const highestHeroLevel = Math.max(...(state.heroes ?? []).map((hero) => hero.level));
@@ -672,40 +478,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
       if (itemLevel <= highestHeroLevel) itemBand.immediatelyLevelUsable += 1;
       else itemBand.futureLevelLocked += 1;
     }
-    const progressionChanged = encounter.transcript.some((event) => (
-      event.type === "hero.level_up" || event.type === "hero.class_changed"
-    ));
-    const bossCompleted = encounter.kind === "fight" && encounter.enemy?.isBoss === true;
-    const reviewEquipment = shouldReviewEquipment(profile.equipmentStrategy, {
-      bossCompleted,
-      itemLooted: itemLootIds.length > 0,
-      progressionChanged,
-      resumed: false,
-    });
-    const refreshAllEquipment = reviewEquipment && (
-      progressionChanged || profile.equipmentStrategy === "average"
-    );
-    const equipmentCandidates = refreshAllEquipment
-      ? (state.storedItems ?? []).map((item) => item.instanceId)
-      : reviewEquipment ? itemLootIds : [];
-    if (equipmentCandidates.length > 0) {
-      const optimized = optimizeEquipment(state, equipmentCandidates, forgeContext !== null);
-      state = optimized.state;
-      recordEquipmentGains(report, equipmentProgressionBand, optimized.gains);
-    }
-    if (forgeContext) {
-      state = advanceForgeCandidate(
-        state,
-        encounter,
-        forgeContext,
-        report.explorations,
-        (candidateState, candidateIds) => optimizeEquipment(
-          candidateState as AuthoritativeDungeonState,
-          candidateIds,
-          true,
-        ),
-      ) as AuthoritativeDungeonState;
-    }
+    recordForgeLoot(encounter, forgeContext);
     const equipmentBand = report.equipmentByLevelBand[equipmentProgressionBand];
     equipmentBand.partyEquipmentScoreSum += (state.heroes ?? [])
       .reduce((sum, hero) => sum + equipmentContributionScore(hero as Hero), 0);
@@ -803,6 +576,9 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
       report.firstClears += 1;
     }
     if (encounter.outcome === "defeat") report.defeats += 1;
+    if (state.activeDungeonFloor === floor + 1 && state.dungeonProgress.expedition.knockedOutHeroIds.length > 0) {
+      report.floorsWithFallenHero += 1;
+    }
 
     for (const milestone of MILESTONES) {
       if (report.milestoneExplorations[milestone] === undefined && allHeroesReached(state, milestone)) {
@@ -815,6 +591,21 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
         }
       }
     }
+    report.roster = state.heroes.length;
+    if (state.heroes.length === ACTIVE_HERO_LIMIT) report.partyOfFourSeconds ??= report.simulatedSeconds;
+
+    const { expedition } = state.dungeonProgress;
+    if (expedition.phase === "checkpoint_decision") {
+      state = decideCheckpoint(state, chooseCheckpoint(profile.equipmentStrategy, {
+        floor,
+        heroesDown: expedition.knockedOutHeroIds.length,
+        vocationsPending: state.pendingClassTransitions.length,
+        newItems: itemsSinceTown,
+      }));
+    } else if (expedition.mode === "farm" && expedition.phase === "running" && floor === 50 && state.activeDungeonFloor === 41) {
+      // The farm never asks: the player goes home between two loops to change gear.
+      state = play(state, { type: "dungeon.retreat", dungeonId: UNDERCITY_DUNGEON_ID });
+    }
     if (report.explorations % 25_000 === 0) {
       console.info(
         `[XPT1] ${report.explorations} explorations, niveaux ${state.heroes?.map((hero) => hero.level).join("/")}, étage max ${report.highestFloor}.`,
@@ -824,7 +615,7 @@ export function runLevel40Campaign(profile: RewardProfile, seed: number): LongCa
 
   report.finalLevels = (state.heroes ?? []).map((hero) => hero.level);
   report.finalClasses = (state.heroes ?? []).map((hero) => hero.classType);
-  if (forgeContext) {
+  if (FORGE_CANDIDATE_ENABLED) {
     report.forgeCandidate = finalizeForgeCandidateReport(forgeContext, report.explorations);
   }
   return report;

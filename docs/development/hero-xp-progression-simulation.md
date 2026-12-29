@@ -16,6 +16,9 @@ des idle games, sans mur brutal avant le niveau 40.
 
 ## Commandes
 
+`run-loot-economy-harness.mjs` ne fonctionne plus depuis les jalons du
+9 septembre 2026 : il modifie le texte de l'ancienne campagne.
+
 ```powershell
 npm.cmd run test:xp-simulation
 npm.cmd run test:xp-tier1
@@ -27,14 +30,20 @@ npm.cmd run test:xp-tier-projection
 `test:xp-tier1` est la preuve principale du contenu réel T0/T1. La commande
 lance 100 seeds déterministes sous deux profils d'équipement, soit 200
 campagnes, réparties par défaut en dix processus de dix seeds, puis fusionne
-exactement leurs compteurs. Chaque campagne utilise quatre novices générés par
-l'autorité serveur, les vraies vocations T1 et l'autorité UnderCity réelle :
-progression personnelle jusqu'au Roi des Rats à l'étage 50, puis farm de la
-Cour jusqu'au niveau 40. L'attrition, la récupération idle, les primes
-personnelles, le loot et les commandes d'équipement restent autoritaires.
-Le temps de rencontre additionne chaque pas de transcript de `400 ms` et la
-temporisation d'auto-exploration runtime de `4 750 ms`; la récupération idle
-est comptée séparément puis incluse dans le temps total.
+exactement leurs compteurs. Chaque campagne est une partie complète, jouée par
+`tests/helpers/simulatedPlayer.ts` avec les seules commandes que le jeu envoie :
+
+- cité vide et deux héros choisis parmi cinq ; bâtiments, recrues, forge et
+  fabrication payés avec les gains réels ;
+- équipement et vocation changés en ville seulement ; retour en ville au jalon
+  pour un héros à terre, une vocation à choisir, l'étage 50, puis pour un nouvel
+  objet (profil optimisé) ou tous les dix étages (profil moyen) ;
+- repos complet avant de repartir, puis farm de la Cour après le Roi des Rats ;
+- temps de lecture à l'écran calculé par `getEncounterPlaybackDurationMs` à
+  vitesse normale, plus l'attente de l'exploration automatique.
+
+Un refus imprévu du serveur fait échouer la partie : c'est ainsi que
+l'expédition bloquée de CDI-170 a été trouvée.
 
 Le rapport agrégé trace les deux courbes, les jalons P10/médiane/P90, la part
 d'XP de chaque source et les réussites de défis par bande et par type. La
@@ -42,8 +51,8 @@ commande échoue si :
 
 - les 100 seeds ne sont pas présentes exactement une fois dans chacun des deux
   profils ;
-- une campagne ne termine pas avec quatre héros niveau 40, les quarante primes
-  personnelles et au moins une boucle de farm de la Cour ;
+- une campagne ne termine pas avec quatre héros niveau 40, ou farme la Cour sans
+  les quarante primes personnelles ;
 - la médiane de temps simulé d'un profil sort de `12 à 13 heures` ;
 - le taux global des défis sort de `66,7 % ± 2 points` ;
 - une bande de niveaux sort de l'enveloppe `55 à 80 %` ;
@@ -123,8 +132,8 @@ affiche les écarts sans faire échouer la commande.
 
 Le scénario utilise les commandes et règles runtime partagées pour le donjon,
 le loot, la production idle, les vocations, les bâtiments, la Forge, les plans,
-l'inventaire et les calculs d'objets. Il part d'une ville T1 établie mais paie
-réellement Forge 1–8. Seule la stratégie du groupe reste propre au harness :
+l'inventaire et les calculs d'objets. Il part d’une cité vide et paie
+réellement chaque bâtiment, forge comprise. Seule la stratégie du groupe reste propre au harness :
 allocation, choix de recette, acceptation, équipement et recyclage. Aucun
 matériau ni plan futur n'est injecté.
 
@@ -145,7 +154,26 @@ Les jalons héros médians 10 / 20 / 30 / 35 / 40 sont
 sur 11 642 jets éligibles, soit 4,72 %, et les boss en donnent 29. La médiane
 finale est de 12 plans évolutifs connus.
 
-## Résultat UnderCity courant sur 100 seeds par profil
+## Résultat courant : 50 parties complètes par profil
+
+Mesure du 29 décembre 2026, après CDI-170 : 100 parties sur 100 au niveau 40,
+aucun refus du serveur. Heures de jeu, P10 / médiane / P90 :
+
+| Niveau | Optimisé | Moyen |
+|---:|---:|---:|
+| 10 | 2,2 / 2,4 / 2,8 | 2,7 / 3,3 / 4,5 |
+| 20 | 4,4 / 4,8 / 5,2 | 5,2 / 5,8 / 6,8 |
+| 30 | 8,0 / 8,7 / 9,5 | 9,1 / 10,3 / 11,5 |
+| 35 | 10,5 / 11,9 / 13,6 | 12,5 / 13,9 / 15,1 |
+| 40 | 16,7 / 18,3 / 21,0 | 19,0 / 21,4 / 22,5 |
+
+Un niveau prend 20 à 40 minutes jusqu'au niveau 33, puis 45 minutes au niveau 34
+et 2 heures au niveau 39. L'objectif de 12 à 13 heures n'est donc pas tenu :
+`test:xp-tier1` le signale et échoue, en attendant une décision d'équilibrage.
+La Forge 8 demande l'étage 62 alors que le donjon s'arrête à 50 : elle est
+inaccessible et `test:forge-progression` échoue pour cette raison au moins.
+
+## Résultat du 8 septembre 2026, avant la partie complète
 
 La validation complète du 8 septembre 2026 termine les 200 campagnes. Le
 profil optimisé atteint le niveau 40 en médiane à `12,60 h`, avec un intervalle
@@ -215,10 +243,10 @@ L20/L30 et `8,704 s` visibles par exploration, le profil progressif donne
 
 ## Limites
 
-- Le harness modélise un groupe de quatre bien géré, avec tous les bâtiments
-  T1 disponibles. Les profils optimisé et moyen encadrent la fréquence de
-  gestion d'équipement, mais ne couvrent pas tous les comportements humains.
-  Les coûts de construction ou de recrutement ne sont pas simulés.
+- Les deux profils encadrent la gestion d'un joueur, mais leur plan de cité, leurs
+  vocations et leurs choix de jalon restent des hypothèses.
+- Le joueur regarde sans pause et à vitesse normale ; ×2 et absences ne sont pas
+  simulés.
 - Le temps simulé couvre les événements de transcript et la récupération,
   mais pas la latence réseau, les décisions humaines ni les retours en ville.
 - Les chances nulles restent mesurées et visibles. Elles ne signifient pas que

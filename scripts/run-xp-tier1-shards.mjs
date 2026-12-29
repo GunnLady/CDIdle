@@ -305,8 +305,7 @@ const profileSummaries = PROFILE_IDS.map((profile) => {
     !report.blockedReason
     && report.finalLevels.every((level) => level >= 40)
     && report.highestFloor <= 50
-    && report.personalFirstRewards === 40
-    && report.farmLoops > 0
+    && (report.farmLoops === 0 || report.personalFirstRewards === 40)
   ));
   if (completed.length !== profileReports.length) {
     violations.push(`${profile}: ${completed.length}/${profileReports.length} campagnes produit terminees.`);

@@ -1,36 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { shouldReviewEquipment } from "../helpers/heroXpTier1Campaign";
+import { chooseCheckpoint } from "../helpers/simulatedPlayer";
 
-describe("Tier 1 equipment simulation profiles", () => {
-  it("reviews every profitable drop for the optimized profile", () => {
-    expect(shouldReviewEquipment("optimized", {
-      bossCompleted: false,
-      itemLooted: true,
-      progressionChanged: false,
-      resumed: false,
-    })).toBe(true);
+const calm = { floor: 15, heroesDown: 0, vocationsPending: 0, newItems: 0 };
+
+describe("simulated player at a checkpoint", () => {
+  it.each(["optimized", "average"] as const)("%s goes on while nothing calls the party home", (strategy) => {
+    expect(chooseCheckpoint(strategy, calm)).toBe("continue");
+    expect(chooseCheckpoint(strategy, { ...calm, heroesDown: 1 })).toBe("return_to_town");
+    expect(chooseCheckpoint(strategy, { ...calm, vocationsPending: 1 })).toBe("return_to_town");
+    expect(chooseCheckpoint(strategy, { ...calm, floor: 50 })).toBe("return_to_town");
   });
 
-  it.each([
-    ["level-up", { progressionChanged: true }],
-    ["boss", { bossCompleted: true }],
-    ["resume", { resumed: true }],
-  ])("reviews on %s for the average profile", (_label, override) => {
-    expect(shouldReviewEquipment("average", {
-      bossCompleted: false,
-      itemLooted: false,
-      progressionChanged: false,
-      resumed: false,
-      ...override,
-    })).toBe(true);
-  });
-
-  it("does not micromanage an ordinary drop for the average profile", () => {
-    expect(shouldReviewEquipment("average", {
-      bossCompleted: false,
-      itemLooted: true,
-      progressionChanged: false,
-      resumed: false,
-    })).toBe(false);
+  it("goes home for new gear when careful, after a boss when casual", () => {
+    expect(chooseCheckpoint("optimized", { ...calm, newItems: 1 })).toBe("return_to_town");
+    expect(chooseCheckpoint("average", { ...calm, newItems: 1 })).toBe("continue");
+    expect(chooseCheckpoint("average", { ...calm, floor: 20 })).toBe("return_to_town");
   });
 });
