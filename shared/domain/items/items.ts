@@ -1,3 +1,5 @@
+import { isCategoryName } from "./category-names.ts";
+import { NAMING_FAMILIES } from "../../data/item-naming-v1.ts";
 import type { CanonicalItem as ItemInfo } from "./types.ts";
 import { TIER1_ITEM_WPN_LIST } from "./items_weapons_tier1.ts";
 import { TIER1_ITEM_ARMOR_LIST } from "./items_armors_tier1.ts";
@@ -138,7 +140,7 @@ const PROGRESSION_BASE_SPECS = [
   ['progression_staff', 'Bâton évolutif', 'basic_staff'],
   ['progression_wand', 'Baguette évolutive', 'basic_wand'],
   ['progression_spellbook', 'Grimoire évolutif', 'basic_spellbook'],
-  ['progression_lute', 'Instrument évolutif', 'basic_lute'],
+  ['progression_lute', 'Luth évolutif', 'basic_lute'],
   ['progression_bo', 'Bô évolutif', 'basic_bo'],
   ['progression_gauntlets', 'Gantelets évolutifs', 'basic_gauntlets'],
   ['progression_knuckles', 'Poings évolutifs', 'basic_knuckles'],
@@ -361,6 +363,7 @@ export function validateItemCatalog(items: ItemInfo[] = ITEM_LIBRARY): string[] 
   const accessories = new Set(ACCESSORY_INFO_LIST.map((entry) => entry.id));
 
   for (const item of items) {
+    if (isCategoryName(item.name) || isCategoryName(NAMING_FAMILIES[item.id]?.name ?? "")) errors.push(`${item.id}:CATEGORY_USED_AS_NAME`);
     if (!Number.isInteger(item.requiredLevel) || item.requiredLevel < 1) errors.push(`${item.id}:INVALID_LEVEL`);
     if (!Number.isInteger(item.levelRange.min) || !Number.isInteger(item.levelRange.max)
       || item.levelRange.min < 1 || item.levelRange.max < item.levelRange.min || item.levelRange.max > 40) {

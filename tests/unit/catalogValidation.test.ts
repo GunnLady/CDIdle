@@ -34,6 +34,15 @@ import { resolve } from "node:path";
 const unique = (values: string[]) => new Set(values).size === values.length;
 
 describe("catalogue invariants", () => {
+  it("refuses a category as the name of an item", () => {
+    const lute = ITEM_LIBRARY.find((item) => item.id === "progression_lute")!;
+    expect(lute.name).toBe("Luth évolutif");
+    for (const name of ["Instrument", "Instrument évolutif", "Instruments évolutifs", "Armes", "Équipement"]) {
+      expect(validateItemCatalog([{ ...lute, name }])).toEqual(["progression_lute:CATEGORY_USED_AS_NAME"]);
+    }
+    for (const name of ["Luth", "Harpe résonante", "Armure de cuir évolutive"]) expect(validateItemCatalog([{ ...lute, name }])).toEqual([]);
+  });
+
   it("keeps every item in the frozen SQL v3 backfill snapshot resolvable", () => {
     const migration = readFileSync(
       resolve("supabase/migrations/20260904010000_item_level_progression_v3.sql"),

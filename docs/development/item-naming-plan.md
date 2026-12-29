@@ -82,6 +82,11 @@ Exemples d’intention, pas lexique final : « Épée », « Épée de vivacité
   évolution susceptible de renommer les objets nécessitera un nouveau plan
   de versionnement/persistance. Ne pas promettre la stabilité entre versions
   si l’on modifie silencieusement les mots ou les critères.
+- Exception validée par l’utilisateur le 29 décembre 2026 : la famille
+  `progression_lute` passe d’« Instrument » à « Luth », car un instrument est une
+  catégorie. Genre, nombre, thèmes et hash inchangés : seul ce mot change, y
+  compris sur les objets possédés, sans migration. Le validateur du catalogue
+  refuse désormais une catégorie comme nom d’objet (`CATEGORY_USED_AS_NAME`).
 - Instances `legacy-fixed-v1` : nom historique conservé. Instances évolutives
   déjà possédées : nouveau nom d’affichage proposé, sans changer leurs données.
   Le raccordement demandé applique ce choix aux affichages, sans réécrire les

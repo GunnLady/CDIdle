@@ -20,7 +20,7 @@ export const NAMING_FAMILIES: Readonly<Record<string, NamingFamily>> = {
   progression_staff: { name: 'Bâton', form: 'ms' },
   progression_wand: { name: 'Baguette', form: 'fs' },
   progression_spellbook: { name: 'Grimoire', form: 'ms' },
-  progression_lute: { name: 'Instrument', form: 'ms' },
+  progression_lute: { name: 'Luth', form: 'ms' },
   progression_bo: { name: 'Bô', form: 'ms' },
   progression_gauntlets: { name: 'Gantelets', form: 'mp' },
   progression_knuckles: { name: 'Poings', form: 'mp' },
