@@ -316,6 +316,28 @@ describe("hero domain", () => {
     expect(progression.pendingTransition).toBeUndefined();
   });
 
+  it("leaves the vocation to the player once the question was asked", () => {
+    const hero = makeHero({
+      id: "hero-asked",
+      level: 10,
+      xp: 0,
+      xpNeeded: calculateXpNeeded(11, "Novice"),
+      baseStats: { str: 80, agi: 1, end: 80, int: 1, wiz: 1, dex: 1, luk: 1 },
+    });
+    const progression = applyHeroProgression({
+      hero,
+      xpEarned: hero.xpNeeded,
+      rng: seededRng(7),
+      buildings: { caserne: 1 },
+      storedItems: [],
+      awaitingVocation: true,
+    });
+
+    expect(progression.hero).toMatchObject({ level: 11, classType: "Novice" });
+    expect(progression.classChange).toBeUndefined();
+    expect(progression.pendingTransition).toBeUndefined();
+  });
+
   it("describes class transitions independently from their tier policy", () => {
     const hero = makeHero({
       level: 10,

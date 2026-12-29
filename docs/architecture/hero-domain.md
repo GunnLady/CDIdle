@@ -104,7 +104,9 @@ si elle produit une prière.
 
 Une prière est un résultat explicite de `resolveClassTransition`, persisté
 dans `pendingClassTransitions`. Elle ne suspend ni le héros concerné ni
-l'auto-donjon et ne consomme pas les tirages réservés à la transition. La
+l'auto-donjon et ne consomme pas les tirages réservés à la transition. Tant
+qu'elle attend, les niveaux gagnés ne changent plus la classe : le choix reste
+au joueur, avec les candidats proposés. La
 politique de tier est appliquée après `hero.choose_vocation`, à partir des candidats persistés. Le
 registre de résolveurs et de politiques permet d'ajouter les transitions
 `1->2`, `2->3` et `3->4` sans déplacer la progression dans le donjon ni imposer

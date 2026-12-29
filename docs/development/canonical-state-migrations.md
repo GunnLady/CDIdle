@@ -148,6 +148,10 @@ valide les nouveaux tuples lorsqu'ils sont présents.
 Le test d'intégration Supabase local persiste une trace enrichie, la relit au
 bootstrap et la retrouve identique lors du replay idempotent d'une commande.
 
+CDI-176 retire à chaque lecture une question de vocation dont le héros a déjà
+changé de classe : aucune réponse n'était plus possible. Les autres questions
+restent intactes et `stateVersion` ne change pas.
+
 ## Retirer une migration
 
 Une étape ne peut être retirée qu'après preuve qu'aucun snapshot persistant ne

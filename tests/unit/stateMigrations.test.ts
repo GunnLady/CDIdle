@@ -34,6 +34,24 @@ import {
 const migrationContext = (seed = 42) => ({ defaults: initialTownState(seed), legacySeed: seed });
 
 describe("canonical state migrations", () => {
+  it("drops a vocation question whose hero already changed class, and keeps the others (CDI-176)", () => {
+    const question = (heroId: string) => ({
+      heroId, fromClass: "Novice", fromTier: 0, toTier: 1, originLevel: 10, wasActive: true, previousStatus: "idle",
+      reason: "Plusieurs vocations répondent à la prière du héros",
+      candidates: [{ classType: "Voleur", affinity: 0.93 }, { classType: "Pugiliste", affinity: 0.92 }],
+    });
+    const state = migrateCanonicalState({
+      ...initialTownState(42),
+      heroes: [
+        makeHero({ id: "changed", level: 12, classType: "Pugiliste" }),
+        makeHero({ id: "waiting", level: 11, classType: "Novice" }),
+      ],
+      pendingClassTransitions: [question("changed"), question("waiting")],
+    }, migrationContext());
+
+    expect(state.pendingClassTransitions).toEqual([question("waiting")]);
+  });
+
   it("registers contiguous v0 -> v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v8 migrations", () => {
     expect(CURRENT_CANONICAL_STATE_VERSION).toBe(8);
     expect(CANONICAL_STATE_MIGRATIONS.map(({ from, to }) => ({ from, to }))).toEqual([

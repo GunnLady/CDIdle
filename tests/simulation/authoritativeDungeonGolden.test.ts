@@ -1971,6 +1971,22 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       candidates: prayerResult?.state.pendingClassTransitions?.[0].candidates,
     }));
     expect(prayerResult?.state.storedItems).toEqual([]);
+
+    // The next level leaves only one profession, yet the player keeps the choice they were offered (CDI-176).
+    const asked = prayerResult!.state.pendingClassTransitions;
+    const waiting = prayerResult!.state.heroes![0]!;
+    const next = resolveAuthoritativeDungeonEncounter(
+      state({
+        ...prayerResult!.state,
+        heroes: [{ ...waiting, xp: waiting.xpNeeded - 1 }],
+        buildings: { caserne: 1 },
+      }),
+      "golden-prayer-next",
+      seededRng(0xc1d1072),
+    );
+    expect(next.state.heroes?.[0]).toMatchObject({ level: 11, classType: "Novice" });
+    expect(next.state.pendingClassTransitions).toEqual(asked);
+    expect(next.encounter.transcript.some((event) => event.type === "hero.class_changed")).toBe(false);
   });
 
   it("preserves a failed stat-check mutation and consumes no reward rolls", () => {

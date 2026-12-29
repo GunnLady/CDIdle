@@ -305,9 +305,11 @@ function awardExperience(
   rng: Rng,
   buildings: Record<string, number>,
   storedItems: StoredItemInstance[],
+  pending: readonly PendingClassTransition[],
   xpCurve?: XpProgressionCurve,
 ): HeroProgressionResult {
-  return applyHeroProgression({ hero, xpEarned: xp, rng, buildings, storedItems, xpCurve });
+  const awaitingVocation = pending.some((entry) => entry.heroId === hero.id);
+  return applyHeroProgression({ hero, xpEarned: xp, rng, buildings, storedItems, awaitingVocation, xpCurve });
 }
 
 function logExperienceAward(
@@ -1121,7 +1123,7 @@ function resolveFight(
         hero,
         monster.xpYield,
       );
-      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, xpCurve);
+      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
       storedItems = award.storedItems;
       appendPendingTransition(pendingClassTransitions, award);
       logExperienceAward(log, hero, xp, award, {
@@ -1149,7 +1151,7 @@ function resolveFight(
             ? UNDERCITY_PERSONAL_REWARD_PARAMETERS.bossXpFactor
             : UNDERCITY_PERSONAL_REWARD_PARAMETERS.eliteXpFactor
         )));
-        const award = awardExperience(original, personalXp, rng, source.buildings ?? {}, storedItems, xpCurve);
+        const award = awardExperience(original, personalXp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
         storedItems = award.storedItems;
         appendPendingTransition(pendingClassTransitions, award);
         heroes[heroIndex] = award.hero;
@@ -1241,7 +1243,7 @@ function resolveFight(
           hero,
           xpPool,
         );
-        const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, xpCurve);
+        const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
         storedItems = award.storedItems;
         appendPendingTransition(pendingClassTransitions, award);
         logExperienceAward(log, hero, xp, award, { source: "floor_first_clear", floor });
@@ -1441,7 +1443,7 @@ function resolveNonFight(
         hero,
         totalXp,
       );
-      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, xpCurve);
+      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
       storedItems = award.storedItems;
       appendPendingTransition(pendingClassTransitions, award);
       logExperienceAward(log, hero, xp, award, { source: "treasure", floor });
@@ -1494,7 +1496,7 @@ function resolveNonFight(
         hero,
         totalXp,
       );
-      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, xpCurve);
+      const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
       storedItems = award.storedItems;
       appendPendingTransition(pendingClassTransitions, award);
       logExperienceAward(log, hero, xp, award, { source: "rest", floor });
@@ -1641,7 +1643,7 @@ function resolveNonFight(
       heroes = heroes.map((hero) => {
         if (!hero.isActive || hero.currentHp <= 0) return hero;
         const xp = calculatePolicyPartyXp(eligible, hero, totalXp);
-        const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, xpCurve);
+        const award = awardExperience(hero, xp, rng, source.buildings ?? {}, storedItems, pendingClassTransitions, xpCurve);
         storedItems = award.storedItems;
         appendPendingTransition(pendingClassTransitions, award);
         logExperienceAward(log, hero, xp, award, { source: "challenge", floor });

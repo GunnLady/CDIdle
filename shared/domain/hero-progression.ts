@@ -29,12 +29,14 @@ export function applyHeroProgression(input: {
   rng: Rng;
   buildings: Record<string, number>;
   storedItems: StoredItemInstance[];
+  /** The player was already asked to choose: the game never answers for them (CDI-176). */
+  awaitingVocation?: boolean;
   xpCurve?: XpProgressionCurve;
 }): HeroProgressionResult {
   const xpCurve = input.xpCurve ?? CURRENT_XP_PROGRESSION_CURVE;
   const experience = applyHeroExperienceLevels(input.hero, input.xpEarned, input.rng, xpCurve);
   const storedItems = input.storedItems;
-  if (experience.levels.length === 0) {
+  if (experience.levels.length === 0 || input.awaitingVocation) {
     return { ...experience, storedItems };
   }
 

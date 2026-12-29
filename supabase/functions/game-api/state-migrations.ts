@@ -507,6 +507,16 @@ export const CANONICAL_STATE_MIGRATIONS: readonly CanonicalStateMigration[] = [
   { from: 7, to: 8, migrate: migrateV7ToV8 },
 ];
 
+/** A question left behind by a vocation the game gave by itself (CDI-176) can never be answered. */
+function dropAnsweredVocations(state: Record<string, unknown>): Record<string, unknown> {
+  const { heroes, pendingClassTransitions: pending } = state;
+  if (!Array.isArray(heroes) || !Array.isArray(pending)) return state;
+  const kept = pending.filter((entry) => !isRecord(entry) || !heroes.some((hero) => (
+    isRecord(hero) && hero.id === entry.heroId && hero.classType !== entry.fromClass
+  )));
+  return kept.length === pending.length ? state : { ...state, pendingClassTransitions: kept };
+}
+
 export function migrateCanonicalState(
   input: Record<string, unknown>,
   context: CanonicalStateMigrationContext,
@@ -543,5 +553,5 @@ export function migrateCanonicalState(
   if (context.legacySeed !== undefined && "rngState" in state) {
     migrateCanonicalRngState(state.rngState, context.legacySeed);
   }
-  return state as CanonicalGameState;
+  return dropAnsweredVocations(state) as CanonicalGameState;
 }
