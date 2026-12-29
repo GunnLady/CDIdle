@@ -4,7 +4,7 @@ import { choiceClass, rarityText } from "./storageStyles";
 
 /** What the chosen hero wears: each slot opens the details of its item. */
 export default function StorageHeroGear({ hero, viewedSlot, targetSlot, className = "", onView }: {
-  hero: StorageHeroView;
+  hero: Pick<StorageHeroView, "heroName" | "gear">;
   viewedSlot: EquipmentSlot | null;
   /** Slot the item being compared would take. */
   targetSlot: EquipmentSlot | null;
@@ -21,7 +21,8 @@ export default function StorageHeroGear({ hero, viewedSlot, targetSlot, classNam
       className={`min-h-11 min-w-0 py-0.5 text-left leading-tight disabled:cursor-default ${choiceClass(viewedSlot === slot)} ${targetSlot === slot && viewedSlot === null ? "border-dashed border-ui-accent!" : ""}`}
     >
       <span className="block text-[13px] text-[#a8937d]">{label}</span>
-      <strong className={`block break-words text-[13px] ${item?.rarity ? rarityText[item.rarity] : heldWeapon ? "text-[#8f7a67]" : "text-[#a8937d]"}`}>{item?.name ?? heldWeapon?.name ?? "Vide"}{heldWeapon && <span className="font-normal"> · {heldWeapon.handednessLabel}</span>}</strong>
+      <strong className={`block break-words text-[13px] ${item?.rarity ? rarityText[item.rarity] : heldWeapon ? "text-[#8f7a67]" : "text-[#a8937d]"}`}>{item?.name ?? heldWeapon?.name ?? "Vide"}</strong>
+      {heldWeapon && <span className="block text-[13px] text-[#8f7a67]">{heldWeapon.handednessLabel}</span>}
     </button>)}
   </div>;
 }

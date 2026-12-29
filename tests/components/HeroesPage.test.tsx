@@ -28,14 +28,15 @@ describe("HeroesPage", () => {
     expect(screen.getByTestId("selected-hero-panel")).toHaveTextContent("Ariane");
     expect(screen.getByTestId("hero-equipment-panel")).toBeInTheDocument();
     expect(screen.getByTestId("hero-skills-panel")).toBeInTheDocument();
-    const experienceProgress = within(screen.getByTestId("selected-hero-panel")).getByRole("progressbar", { name: "Expérience" });
-    expect(experienceProgress.parentElement).toHaveClass("ui-immigration-progress-shell");
+    expect(within(screen.getByTestId("selected-hero-panel")).getAllByRole("progressbar", { name: "Expérience" })[0]).toHaveAttribute("aria-valuemax", "100");
     const resistanceHeading = within(screen.getByTestId("selected-hero-panel")).getByRole("heading", { name: "Résistances" });
-    expect(resistanceHeading.nextElementSibling?.querySelectorAll(".ui-hero-detail-frame")).toHaveLength(14);
+    expect(resistanceHeading.nextElementSibling?.querySelectorAll("dt")).toHaveLength(14);
+    expect(resistanceHeading.nextElementSibling).toHaveTextContent("Feu");
+    expect(resistanceHeading.nextElementSibling).not.toHaveTextContent("fire");
+    expect(screen.getByRole("heading", { name: "Équipe · 1 sur 4" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Réserve · 1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Recruter/ })).toHaveAttribute("data-state", "disabled");
-    expect(screen.getByTestId("hero-skills-panel")).toHaveClass("xl:min-h-64");
-    expect(screen.getByTestId("selected-hero-panel").lastElementChild).not.toHaveClass("xl:overflow-y-auto");
-    expect(screen.getByTestId("hero-roster-active").closest("article")).toHaveAttribute("data-selected", "true");
+    expect(screen.getByTestId("hero-roster-active").closest("li")).toHaveAttribute("data-selected", "true");
     fireEvent.click(screen.getByTestId("hero-roster-reserve"));
     expect(screen.getByTestId("selected-hero-panel")).toHaveTextContent("Borin");
   });
@@ -56,7 +57,7 @@ describe("HeroesPage", () => {
     fireEvent.click(screen.getByTestId("hero-roster-reserve"));
     expect(screen.getByTestId("selected-hero-panel")).toHaveTextContent("Borin");
     expect(screen.getByRole("button", { name: "Déployer Borin" })).toBeDisabled();
-    expect(screen.getByLabelText("Pourquoi Borin ne peut pas être déployé")).toHaveAccessibleDescription("Lecture seule");
+    expect(screen.getByRole("button", { name: "Déployer Borin" })).toHaveAccessibleDescription("Lecture seule");
     expect(onToggle).not.toHaveBeenCalled();
   });
 
@@ -76,7 +77,15 @@ describe("HeroesPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Recruter/ }));
     fireEvent.click(screen.getByRole("button", { name: "Déployer Borin" }));
-    fireEvent.click(screen.getByRole("button", { name: "Congédier définitivement" }));
+    fireEvent.click(screen.getByRole("button", { name: "Congédier…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Non" }));
+    fireEvent.click(screen.getByRole("button", { name: "Congédier…" }));
+    fireEvent.click(screen.getByTestId("hero-roster-reserve"));
+    expect(screen.queryByRole("button", { name: "Oui, congédier" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hero-roster-active"));
+    expect(onDismissHero).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Congédier…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oui, congédier" }));
     expect(onRecruitHero).toHaveBeenCalledOnce();
     expect(onToggleHeroActive).toHaveBeenCalledWith("reserve");
     expect(onDismissHero).toHaveBeenCalledWith("active");
@@ -100,12 +109,12 @@ describe("HeroesPage", () => {
     expect(screen.getByRole("button", { name: /Recruter/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Retirer Ariane" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Déployer Borin" })).toBeDisabled();
-    expect(screen.getByLabelText("Pourquoi Borin ne peut pas être déployé")).toHaveAccessibleDescription("Équipe verrouillée pendant l’expédition");
-    expect(screen.getByRole("button", { name: "Congédier définitivement" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Déployer Borin" })).toHaveAccessibleDescription("Équipe verrouillée pendant l’expédition");
+    expect(screen.getByRole("button", { name: "Congédier…" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("Équipe verrouillée pendant l’expédition");
 
     fireEvent.click(screen.getByTestId("hero-roster-reserve"));
-    expect(screen.getByRole("button", { name: "Congédier définitivement" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Congédier…" })).toBeEnabled();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -138,12 +147,13 @@ describe("HeroesPage", () => {
 
     expect(screen.getByText("DPS estimé")).toBeInTheDocument();
     expect(screen.getByText("LUK")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("hero-equipment-panel")).getByRole("button", { name: /Main principale/ }));
     expect(screen.getByText("Caractéristique")).toBeInTheDocument();
     expect(screen.getByText("Force")).toBeInTheDocument();
     expect(screen.getByText("Profil d’attaque")).toBeInTheDocument();
     expect(screen.getByText("1 × 100 %")).toBeInTheDocument();
     expect(screen.queryByText(/item-equipped-12345678/)).not.toBeInTheDocument();
-    fireEvent.click(within(screen.getByTestId("hero-equipment-panel")).getByRole("button", { name: /^retirer$/i }));
+    fireEvent.click(within(screen.getByTestId("hero-sheet-details")).getByRole("button", { name: "Retirer" }));
     expect(onUnequipItem).toHaveBeenCalledWith(hero.id, "mainHand");
   });
 
@@ -164,7 +174,7 @@ describe("HeroesPage", () => {
 
     expect(screen.queryByRole("button", { name: "Équiper" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Changer" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Gérer dans le Coffre" }));
+    fireEvent.click(screen.getByRole("button", { name: "Changer l’équipement au Coffre" }));
     expect(onGoToTab).toHaveBeenCalledOnce();
     expect(onGoToTab).toHaveBeenCalledWith("storage");
   });

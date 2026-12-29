@@ -16,6 +16,8 @@ export interface HeroSkillsView {
   passive: HeroSkillView[];
 }
 
+const roundsLabel = (rounds: number): string => `${rounds} tour${rounds > 1 ? "s" : ""}`;
+
 const statLabel = (name: string) => ({
   physicalDamage: "dégâts physiques",
   magicDamage: "dégâts magiques",
@@ -50,7 +52,7 @@ export function formatSkillEffect(effect: SkillEffect): string {
   }
   if (effect.type === "heal") return `Soigne à hauteur de ${Math.round(effect.power * 100)}% de ${statLabel(effect.scalingStat)}`;
   const summary = modifiersSummary(effect.modifiers);
-  if (effect.type === "buff" || effect.type === "debuff") return `${summary} pendant ${effect.durationRounds} tours`;
+  if (effect.type === "buff" || effect.type === "debuff") return `${summary} pendant ${roundsLabel(effect.durationRounds)}`;
   return summary;
 }
 
@@ -66,7 +68,7 @@ export function createHeroSkillsView(hero: Hero | null): HeroSkillsView | null {
       description: skill.description,
       resourceLabel: skill.type === "passive"
         ? effectSummary
-        : `Coût en mana : ${skill.manaCost ?? 0} · Temps de recharge : ${skill.cooldownRounds ?? 0} tours`,
+        : `Coût en mana : ${skill.manaCost ?? 0} · Temps de recharge : ${roundsLabel(skill.cooldownRounds ?? 0)}`,
       targetLabel: skill.target ? targetLabel(skill.target) : undefined,
       effectSummary: skill.type === "passive" ? undefined : effectSummary,
     };

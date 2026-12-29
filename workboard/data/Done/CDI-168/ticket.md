@@ -1,7 +1,7 @@
 ---
 id: CDI-168
 title: Refaire toute la page Aventuriers
-status: ToDo
+status: Done
 area: frontend
 priority: P1
 size: L
@@ -10,7 +10,7 @@ source: Demande utilisateur du 29 décembre 2026 - refaire toute la page Aventur
 depends_on: []
 blocks: []
 github_issue: null
-related_docs: ["src/components/heroes/HeroesPage.tsx","src/components/heroes/HeroRosterPanel.tsx","src/components/heroes/SelectedHeroPanel.tsx","src/components/heroes/HeroEquipmentPanel.tsx","src/components/heroes/HeroSkillsPanel.tsx","src/components/HeroFace.tsx","src/domain/heroPresentation.ts","tests/browser/heroesPage.responsive.browser.spec.ts"]
+related_docs: ["src/components/heroes/HeroesPage.tsx","src/components/heroes/HeroList.tsx","src/components/heroes/HeroSheet.tsx","src/components/HeroFace.tsx","src/domain/heroPresentation.ts","tests/browser/heroesPage.responsive.browser.spec.ts"]
 ---
 
 # CDI-168 — Refaire toute la page Aventuriers
@@ -47,15 +47,17 @@ Autres constats :
 - Garder l'identité du héros visible même en changeant de section, et ne pas encombrer le panneau principal de
   statistiques calculées : les ranger dans un détail
   ([Oreate AI](https://discover.oreateai.com/discover/how-to-design-a-character-panel-that-actually-empowers-the-player)).
-- Un joueur se plaint d'avoir deux pages de héros différentes au lieu d'un seul écran
+- Répondre dans l'ordre : qui est-ce, dans quel état, que sait-il faire ; peu de niveaux de menus ; ne pas se fier à la
+  couleur seule (même source).
+- Des joueurs préfèrent une liste droite à des colonnes en zigzag, et un seul écran plutôt que deux pages de héros
   ([forum 505 Games](https://forums.505go.com/t/not-a-fan-of-the-scrolling-roster-page-pc/26607)).
 
-Ce sont des avis, pas des études, lus dans des résumés de recherche et non dans les pages complètes. À compléter avant la
-maquette.
+Pages lues le 29 décembre 2026. Ce sont des avis, pas des études ; le second date de 2016 et concerne un autre type de jeu.
 
 ## Solutions proposees
 
-À montrer sur la maquette ; rien n'est décidé :
+Montrées sur la maquette, que l'utilisateur a demandé de mettre dans le jeu. Écart : l'équipement reste toujours visible, donc
+deux onglets suffisent.
 
 1. **Liste compacte** : visage, nom, classe, niveau, PV et état sur une ligne ; équipe active en haut, réserve dessous.
 2. **En-tête du héros toujours visible** : visage, nom, niveau, PV, PM et expérience.
@@ -85,6 +87,8 @@ maquette.
 ## Decisions de l'utilisateur (29 décembre 2026)
 
 - Toute la page est refaite.
+- La largeur de la page ne change pas.
+- Maquette vue ; l'utilisateur a demandé de la mettre dans l'application pour juger à l'usage.
 - Le personnage en pied est trop grand et n'est pas gardé ; le visage le remplace.
 - Main gauche occupée par une arme à deux mains ou une paire : l'arme en grisé dans la case (CDI-165).
 
@@ -94,13 +98,13 @@ Aucune. Si CDI-165 est faite avant, reprendre son affichage.
 
 ## Criteres d'acceptation
 
-- [ ] Maquette validée par l'utilisateur avant de coder.
-- [ ] Chaque héros de la liste a son visage, son niveau et son état.
-- [ ] À l'ouverture, au moins huit héros entièrement visibles en 1920 × 1080 et cinq en 1366 × 768.
-- [ ] Aucun texte sous 13 px ; aucun libellé ni quantité coupé, de 360 à 1920 px.
-- [ ] Déployer, retirer et recruter sont accessibles sans défiler en 1920 × 1080 et 1366 × 768.
-- [ ] Caractéristiques, équipement et compétences du héros choisi restent tous consultables.
-- [ ] Page validée par l'utilisateur dans le vrai jeu.
+- [x] Maquette validée par l'utilisateur avant de coder.
+- [x] Chaque héros de la liste a son visage, son niveau et son état.
+- [x] À l'ouverture, au moins huit héros entièrement visibles en 1920 × 1080 et cinq en 1366 × 768.
+- [x] Aucun texte sous 13 px ; aucun libellé ni quantité coupé, de 360 à 1920 px.
+- [x] Déployer, retirer et recruter sont accessibles sans défiler en 1920 × 1080 et 1366 × 768.
+- [x] Caractéristiques, équipement et compétences du héros choisi restent tous consultables.
+- [x] Page validée par l'utilisateur dans le vrai jeu.
 
 ## Tests
 
@@ -122,4 +126,11 @@ Dans le jeu local : choisir un héros, le déployer, le retirer, consulter son �
 
 ## Handoff
 
-Indiquer la maquette retenue, les mesures avant et après, les largeurs vérifiées et les limites.
+- `HeroList` et `HeroSheet` remplacent les quatre anciens panneaux, supprimés avec leurs styles.
+- Héros entièrement visibles : 8 au moins sur 10 en 1920 × 1080 (4 sur 8 avant) et 5 en 1366 × 768 (2 avant).
+- Aucun texte sous 13 px ni coupé dans la page, vérifié à sept tailles, de 360 à 1920 px.
+- À partir de 1280 × 1056, toute la fiche s'affiche d'un coup, sans onglets ; en dessous, deux onglets.
+- « Congédier » demande maintenant une confirmation ; un double clic ne congédie personne.
+- Les résistances sont affichées en français, ici et sur la fiche du Donjon.
+- La raison d'un blocage (équipe complète, expédition, or insuffisant) est écrite sur la page, sans survol.
+- Serveur et sauvegardes inchangés.

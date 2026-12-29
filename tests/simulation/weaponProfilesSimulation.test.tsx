@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HeroesPage from "../../src/components/heroes/HeroesPage";
 import {
@@ -208,6 +208,7 @@ describe("weapon profile integration simulation", () => {
     expect(dpsRow()).toHaveTextContent(equippedHero.calculatedStats.estimatedDps.toFixed(2));
     expect(equippedHero.calculatedStats.estimatedDps).not.toBe(hero.calculatedStats.estimatedDps);
 
+    fireEvent.click(screen.getByRole("button", { name: /Main principale/ }));
     expect(screen.getByText("2 × 65 %")).toBeInTheDocument();
     expect(screen.getByText("Force")).toBeInTheDocument();
   });

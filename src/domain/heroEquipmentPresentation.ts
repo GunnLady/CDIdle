@@ -95,7 +95,7 @@ const rarityLabels: Record<Rarity, string> = {
   legendary: "Légendaire",
 };
 
-const damageTypeLabels: Record<string, string> = {
+export const damageTypeLabels: Record<string, string> = {
   physical: "Physiques",
   arcane: "Arcaniques",
   fire: "Feu",

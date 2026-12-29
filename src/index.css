@@ -2,6 +2,9 @@
 @import "tailwindcss";
 @import "./ui/foundations/tokens.css";
 
+/* Large enough to show a whole hero sheet at once, without tabs. */
+@custom-variant roomy (@media (min-width: 80rem) and (min-height: 66rem));
+
 html,
 body,
 #root {
@@ -24,7 +27,6 @@ html {
 }
 
 .ui-panel-skin,
-.ui-hero-presentation-panel,
 .ui-catalog-panel-surface,
 .ui-hero-equipment-dialog {
   box-sizing: border-box;
@@ -69,12 +71,6 @@ html {
   pointer-events: none;
 }
 
-.ui-hero-presentation-panel {
-  background-color: #080e17;
-  background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
-  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.48);
-}
-
 .ui-hero-equipment-dialog {
   background-color: #080e17;
   background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
@@ -92,14 +88,6 @@ html {
 .ui-catalog-panel-surface[data-panel-material="slate"] {
   background-color: #080e17;
   background-image: url("./assets/images/ui/panels/panel-background-slate-tile-v1.webp");
-}
-
-.ui-hero-presentation-workspace .ui-panel-skin {
-  border: 0;
-  border-image-source: none;
-  background-color: transparent;
-  background-image: none;
-  box-shadow: none;
 }
 
 .ui-button-skin {
@@ -158,19 +146,6 @@ html {
   border-image-source: url("./assets/images/ui/buildings/building-card-frame-v1.webp");
   border-image-slice: 42 52 fill;
   border-image-width: 14px 18px;
-  border-image-repeat: stretch;
-}
-
-.ui-hero-detail-frame {
-  border-width: 9px 12px;
-  border-image-width: 9px 12px;
-}
-
-.ui-hero-detail-frame[data-frame-size="compact"] {
-  border-width: 5px;
-  border-image-source: url("./assets/images/ui/panels/panel-frame-9slice-v1.webp");
-  border-image-slice: 128;
-  border-image-width: 5px;
   border-image-repeat: stretch;
 }
 

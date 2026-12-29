@@ -2,6 +2,7 @@ import { ACTIVE_HERO_LIMIT, canActivateHero, recruitmentEligibility } from "../.
 import { CANONICAL_HERO_STAT_PRESENTATION, type CanonicalHeroStat } from "../../shared/domain/hero-stats";
 import { CLASS_INFO_LIST, RACE_INFO_LIST } from "../../shared/data/game-data";
 import type { Hero, Resources } from "../../shared/contracts/game";
+import { damageTypeLabels } from "./heroEquipmentPresentation";
 import type { HeroPortraitView } from "./heroPortrait";
 import { HERO_MAX_LEVEL } from "../../shared/data/hero-progression-models";
 import type { CanonicalDungeonProgress } from "../../shared/contracts/authoritative";
@@ -17,8 +18,11 @@ export interface HeroRosterEntryView {
   level: number;
   race: string;
   className: string;
+  portrait: HeroPortraitView;
   isActive: boolean;
   statusLabel: string;
+  /** Set when the hero cannot fight, whatever the bars say. */
+  conditionLabel?: string;
   currentHp: number;
   maxHp: number;
   currentMana: number;
@@ -54,7 +58,7 @@ export interface SelectedHeroView {
   attributes: Array<{ key: CanonicalHeroStat; short: string; name: string; value: number; isPrimary: boolean }>;
   combatStats: Array<{ label: string; value: string | number }>;
   descriptions: Array<{ label: string; description: string }>;
-  resistances: Array<{ name: string; value: number }>;
+  resistances: Array<{ name: string; label: string; value: number }>;
 }
 
 export interface DungeonPartyLockView {
@@ -92,6 +96,8 @@ export function createDungeonPartyLockView(
     lockedHeroReason,
   };
 }
+
+const portraitView = ({ id, name, classType, gender, spriteIndex }: Hero): HeroPortraitView => ({ id, name, classType, gender, spriteIndex });
 
 const statusLabel = (hero: Hero, knockedOutInExpedition = false) => {
   if (knockedOutInExpedition) return "KO en expédition";
@@ -136,8 +142,10 @@ export function createHeroRosterView(heroes: Hero[], knockedOutHeroIds: readonly
       race: hero.race,
       className: hero.classType,
       level: hero.level,
+      portrait: portraitView(hero),
       isActive: hero.isActive,
       statusLabel: statusLabel(hero, knockedOut.has(hero.id)),
+      conditionLabel: knockedOut.has(hero.id) ? "KO" : currentHp === 0 ? "Blessé" : undefined,
       currentHp,
       maxHp,
       currentMana: Math.max(0, Math.floor(hero.currentMana)),
@@ -171,13 +179,7 @@ export function createSelectedHeroView(hero: Hero | null, knockedOutInExpedition
     id: hero.id,
     name: hero.name,
     level: hero.level,
-    portrait: {
-      id: hero.id,
-      name: hero.name,
-      classType: hero.classType,
-      gender: hero.gender,
-      spriteIndex: hero.spriteIndex,
-    },
+    portrait: portraitView(hero),
     identityLabel: [hero.race, genderLabel, hero.classType, `Niveau ${hero.level}`].filter(Boolean).join(" · "),
     statusLabel: statusLabel(hero, knockedOutInExpedition),
     currentHp: Math.max(0, Math.floor(hero.currentHp)),
@@ -211,7 +213,7 @@ export function createSelectedHeroView(hero: Hero | null, knockedOutInExpedition
     ],
     resistances: Object.entries(stats.resistances ?? {})
       .filter(([, value]) => value !== stats.magicDefense)
-      .map(([name, value]) => ({ name, value })),
+      .map(([name, value]) => ({ name, label: damageTypeLabels[name] ?? name, value })),
   };
 }
 

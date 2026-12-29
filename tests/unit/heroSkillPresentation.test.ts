@@ -9,4 +9,9 @@ describe("heroSkillPresentation", () => {
     expect(view?.passive[0]).toMatchObject({ resourceLabel: "+3% PV max", effectSummary: undefined });
     expect(view?.active[0].effectSummary).toContain("Inflige");
   });
+
+  it("writes a single round without a plural", () => {
+    const view = createHeroSkillsView(makeHero({ activeSkills: ["wind_blade"] }));
+    expect(view?.active[0].resourceLabel).toMatch(/Temps de recharge : 1 tour$/);
+  });
 });
