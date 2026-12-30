@@ -23,6 +23,7 @@ import {
   PROGRESSION_ITEM_BASES,
 } from "../../shared/domain/items/items";
 import {
+  HARMONIZED_LEVEL_BANDS_HERO_PROGRESSION_MODEL,
   LEGACY_HERO_PROGRESSION_MODEL,
   PUBLISHED_TIER_DEPENDENT_HERO_PROGRESSION_MODEL,
 } from "../../shared/data/hero-progression-models";
@@ -285,14 +286,14 @@ describe("canonical state migrations", () => {
     const expectedThreshold = calculateXpNeeded(21, "Guerrier");
     const expectedXp = Math.floor((legacyHero.xp / legacyThreshold) * expectedThreshold);
 
-    expect(migrated.heroProgressionModelId).toBe("harmonized-level-bands-v2");
+    expect(migrated.heroProgressionModelId).toBe("quick-start-v3");
     expect(migrated.heroes[0]).toMatchObject({ xp: expectedXp, xpNeeded: expectedThreshold });
     expect(migrated.onboardingCandidates[0]).toMatchObject({ xp: expectedXp, xpNeeded: expectedThreshold });
     expect(migrated.pendingRecruit).toMatchObject({ xp: expectedXp, xpNeeded: expectedThreshold });
     expect(migrated.rngState).toEqual(rngBefore);
   });
 
-  it("does not reconvert XP from an already harmonized v2 snapshot", () => {
+  it("does not reconvert XP from a snapshot already on the current model", () => {
     const hero = makeHero({
       level: 20,
       classType: "Guerrier",
@@ -303,8 +304,20 @@ describe("canonical state migrations", () => {
 
     const migrated = migrateTownState(current);
 
-    expect(migrated.heroProgressionModelId).toBe("harmonized-level-bands-v2");
+    expect(migrated.heroProgressionModelId).toBe("quick-start-v3");
     expect(migrated.heroes[0]).toMatchObject({ xp: hero.xp, xpNeeded: hero.xpNeeded });
+  });
+
+  it("moves a v2 save to the quicker first levels: same level, same share of progress (CDI-175)", () => {
+    const { id, xpCurve } = HARMONIZED_LEVEL_BANDS_HERO_PROGRESSION_MODEL;
+    const threshold = calculateXpNeeded(6, "Novice", xpCurve);
+    const hero = makeHero({ level: 5, xp: Math.floor(threshold / 2), xpNeeded: threshold });
+    const migrated = migrateTownState({ ...initialTownState(42), heroProgressionModelId: id, heroes: [hero] });
+    const expected = calculateXpNeeded(6, "Novice");
+
+    expect(expected).toBeLessThan(threshold);
+    expect(migrated.heroProgressionModelId).toBe("quick-start-v3");
+    expect(migrated.heroes[0]).toMatchObject({ level: 5, xp: Math.floor((hero.xp / threshold) * expected), xpNeeded: expected });
   });
 
   it("migrates the published tier-dependent model without losing current-level progress", () => {
@@ -329,7 +342,7 @@ describe("canonical state migrations", () => {
     const expectedThreshold = calculateXpNeeded(21, "Novice");
     const expectedXp = Math.floor((hero.xp / publishedThreshold) * expectedThreshold);
 
-    expect(migrated.heroProgressionModelId).toBe("harmonized-level-bands-v2");
+    expect(migrated.heroProgressionModelId).toBe("quick-start-v3");
     expect(migrated.heroes[0]).toMatchObject({ xp: expectedXp, xpNeeded: expectedThreshold });
     expect(migrated.rngState).toEqual(published.rngState);
   });

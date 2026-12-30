@@ -528,9 +528,9 @@ describe("authoritative shared contracts", () => {
 
   it("rejects progression thresholds inconsistent with level and class", () => {
     expect(validateAuthoritativeHero(makeHero({ xpNeeded: 120 }))).toContain(
-      "hero.xpNeeded must equal 100 for level 1 Novice",
+      "hero.xpNeeded must equal 60 for level 1 Novice",
     );
-    expect(validateAuthoritativeHero(makeHero({ xp: 100, xpNeeded: 100 }))).toContain(
+    expect(validateAuthoritativeHero(makeHero({ xp: 60, xpNeeded: 60 }))).toContain(
       "hero.xp must be lower than xpNeeded after canonical progression",
     );
   });

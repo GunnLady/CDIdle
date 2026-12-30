@@ -159,6 +159,13 @@ describe("catalogue invariants", () => {
     }
   });
 
+  it("makes each named boss hit harder and last longer than the one before (CDI-175)", () => {
+    for (let index = 1; index < BOSSES_LIBRARY.length; index += 1) {
+      expect(BOSSES_LIBRARY[index].atk).toBeGreaterThan(BOSSES_LIBRARY[index - 1].atk);
+      expect(BOSSES_LIBRARY[index].maxHp).toBeGreaterThan(BOSSES_LIBRARY[index - 1].maxHp);
+    }
+  });
+
   it("keeps every skill effect connected to an authoritative consumer", () => {
     const calculatedStats = new Set([
       "maxHp", "maxMana", "physicalDamage", "magicDamage", "criticalChance",

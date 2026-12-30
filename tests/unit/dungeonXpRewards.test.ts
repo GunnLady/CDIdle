@@ -21,22 +21,22 @@ describe("canonical dungeon XP rewards", () => {
     });
   });
 
-  it("keeps the existing anchors through floor fifty then compounds at 4.5 percent", () => {
+  it("keeps its anchors through floor fifty then compounds at 4.5 percent", () => {
     expect([1, 10, 20, 30, 40, 50].map(getCanonicalDungeonXpBudget))
-      .toEqual([14, 42, 46, 58, 98, 145]);
+      .toEqual([14, 36, 50, 62, 98, 145]);
     expect(getCanonicalDungeonXpBudget(51)).toBeCloseTo(151.525);
     expect(getCanonicalDungeonXpBudget(60)).toBeCloseTo(145 * 1.045 ** 10);
     expect(getCanonicalDungeonXpBudget(99)).toBeGreaterThan(getCanonicalDungeonXpBudget(60));
   });
 
   it("derives every source from the same floor budget with deterministic rounding", () => {
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "regular_combat", 10)).toBe(42);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "rest", 10)).toBe(21);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "treasure", 10)).toBe(32);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "challenge", 10)).toBe(53);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "elite", 10)).toBe(105);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "major_boss", 10)).toBe(168);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "floor_first_clear", 10)).toBe(168);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "regular_combat", 10)).toBe(36);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "rest", 10)).toBe(18);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "treasure", 10)).toBe(27);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "challenge", 10)).toBe(45);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "elite", 10)).toBe(90);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "major_boss", 10)).toBe(144);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "floor_first_clear", 10)).toBe(144);
   });
 
   it("keeps party shares and the human bonus explicit", () => {

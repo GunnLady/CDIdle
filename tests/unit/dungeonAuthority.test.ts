@@ -24,6 +24,48 @@ describe("authoritative dungeon commands", () => {
     return { next: () => value++ / 10, nextInt: (maxExclusive) => value++ % maxExclusive };
   };
 
+  describe("closed boss rooms (CDI-175)", () => {
+    const before = (floor: number, room: number, party: number, highestFloorReached = floor): DungeonState => {
+      const ids = Array.from({ length: party }, (_, index) => `hero-${index + 1}`);
+      const progress = createUndercityProgress(ids, floor - 1);
+      Object.assign(progress.expedition, { floor, room, phase: "running", segmentHeroIds: ids });
+      return {
+        ...state(),
+        heroes: ids.map((id) => makeHero({ id, isActive: true, currentHp: 20 })),
+        activeDungeonFloor: floor, activeDungeonRoom: room, highestFloorReached, dungeonProgress: progress,
+      };
+    };
+    const enter = (source: DungeonState) => () => applyDungeonCommand(source, {
+      type: "dungeon.explore", floor: source.activeDungeonFloor, commandId: "door",
+    });
+
+    it.each([[5, 3], [10, 4]])("opens floor %i to %i heroes and no fewer", (floor, required) => {
+      const room = getDungeonRoomCount(floor);
+      expect(enter(before(floor, room, required - 1))).toThrow("the boss room needs a larger party");
+      expect(enter(before(floor, room - 1, required - 1))).not.toThrow();
+      expect(enter(before(floor, room, required))).not.toThrow();
+      expect(enter(before(floor, room, 1, floor + 1))).not.toThrow();
+    });
+
+    it("still counts a fallen hero", () => {
+      const source = before(5, getDungeonRoomCount(5), 3);
+      source.heroes[2]!.currentHp = 0;
+      source.dungeonProgress.expedition.knockedOutHeroIds = ["hero-3"];
+      expect(enter(source)).not.toThrow();
+    });
+
+    it("stops the automatic exploration at the door and lets the party go home with its gains", () => {
+      const source = before(5, getDungeonRoomCount(5) - 1, 2);
+      source.heroes = source.heroes.map((hero) => ({ ...hero, currentHp: 10_000, calculatedStats: { ...hero.calculatedStats, maxHp: 10_000, physicalDamage: 10_000 } }));
+      const arrived = applyDungeonCommand(enter(source)().state, { type: "dungeon.resolve" }, fixedRng()).state;
+      expect(arrived).toMatchObject({ autoExplore: false, activeDungeonFloor: 5, activeDungeonRoom: getDungeonRoomCount(5) });
+      expect(() => applyDungeonCommand(arrived, { type: "dungeon.auto_explore", enabled: true })).toThrow("the boss room needs a larger party");
+      const home = applyDungeonCommand(arrived, { type: "dungeon.retreat" }).state;
+      expect(home.dungeonProgress.expedition.phase).toBe("preparing");
+      expect(home.resources).toEqual(arrived.resources);
+    });
+  });
+
   it("creates an active encounter without client-controlled resolution", () => {
     const result = applyDungeonCommand(state(), { type: "dungeon.explore", floor: 1, commandId: "cmd-explore" });
     expect(result.state.currentEncounter).toMatchObject({ status: "active", floor: 1, room: 1, encounterId: "encounter-cmd-explore" });

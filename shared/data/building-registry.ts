@@ -135,8 +135,8 @@ const BUILDING_DEFINITIONS: readonly BuildingDefinition[] = [
     description: "Débloque le recrutement et ajoute 1 emplacement de héros par niveau, en plus des 2 emplacements initiaux.",
     category: "social", icon: "ShieldAlert", bonusPerLevel: 1,
   }, [
-    { gold: 200, food: 100, wood: 250, stone: 150, ore: 50 },
-    { gold: 540, food: 290, wood: 650, stone: 400, ore: 150 },
+    { gold: 200, food: 100, wood: 250, stone: 60, ore: 0 },
+    { gold: 300, food: 115, wood: 260, stone: 120, ore: 0 },
     { gold: 1460, food: 840, wood: 1690, stone: 1055, ore: 450 },
     { gold: 3935, food: 2440, wood: 4395, stone: 2790, ore: 1350 },
     { gold: 10630, food: 7075, wood: 11425, stone: 7400, ore: 4050 },

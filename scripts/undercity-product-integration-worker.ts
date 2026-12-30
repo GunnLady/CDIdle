@@ -103,6 +103,8 @@ function runWorker(index: number) {
       if (encounterIndex < 0) {
         sampleState.activeDungeonRoom = getDungeonRoomCount(floor);
         sampleState.dungeonProgress.expedition.room = sampleState.activeDungeonRoom;
+        // A lone hero only enters a boss room that was already beaten (CDI-175).
+        sampleState.highestFloorReached = Math.min(50, floor + 1);
       }
       const resolution = resolveCurrent(sampleState, seed + zoneIndex * 17 + size, entropy, `sample-${index}-${zone.id}-${size}`);
       assert.equal(resolution.encounter.outcome, "victory");

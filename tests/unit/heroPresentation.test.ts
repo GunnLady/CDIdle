@@ -23,7 +23,7 @@ describe("heroPresentation", () => {
 
   it("projects authoritative recruitment cost and capacity eligibility", () => {
     const view = createHeroesPageView([makeHero()], { ...makeResources(), gold: 10 }, { guilde: 1 });
-    expect(view).toMatchObject({ capacity: 3, recruitCost: 250, canRecruit: false, recruitmentBlockReason: "Or insuffisant" });
+    expect(view).toMatchObject({ capacity: 3, recruitCost: 125, canRecruit: false, recruitmentBlockReason: "Or insuffisant" });
   });
 
   it("prepares roster health percentages outside React", () => {

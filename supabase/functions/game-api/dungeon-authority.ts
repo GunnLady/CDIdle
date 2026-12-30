@@ -10,7 +10,7 @@ import type {
   CanonicalGameState,
   CanonicalStateTransition,
 } from "../../../shared/contracts/authoritative.ts";
-import { getDungeonRoomCount, isDungeonFinalRoom } from "../../../shared/domain/dungeon-progression.ts";
+import { getDungeonRoomCount, isBossRoomClosed, isDungeonFinalRoom } from "../../../shared/domain/dungeon-progression.ts";
 import {
   ensureUndercityHeroes,
   haltUndercityExpedition,
@@ -48,6 +48,17 @@ const operationalExpeditionHeroIds = (state: DungeonState) => {
   return expedition.segmentHeroIds.filter((heroId) => {
     const hero = heroes.get(heroId);
     return hero && hero.currentHp > 0 && !knockedOut.has(heroId);
+  });
+};
+
+/** The expedition stands before a boss room it is too small to open. */
+const atClosedBossRoom = (state: DungeonState) => {
+  const expedition = state.dungeonProgress.expedition;
+  return isBossRoomClosed({
+    floor: expedition.floor,
+    room: expedition.room,
+    highestFloorReached: Number(state.highestFloorReached ?? expedition.floor),
+    heroCount: expeditionHeroIds(state).length,
   });
 };
 
@@ -183,6 +194,7 @@ function resolveEncounter(state: DungeonState, rng: DungeonRng) {
       { ...next, dungeonProgress: { ...next.dungeonProgress, expedition } },
       checkpointReached ? false : next.autoExplore,
     );
+    if (!checkpointReached && atClosedBossRoom(next)) next = { ...next, autoExplore: false };
   }
   return {
     state: next,
@@ -281,6 +293,7 @@ export function applyDungeonCommand(current: CanonicalGameState, command: Record
     if (typed.enabled && progressionComplete) throw new DungeonCommandError("DUNGEON_COMPLETED", "select a farm zone to continue");
     if (typed.enabled && prepared.ids.length === 0) throw new DungeonCommandError("NO_ACTIVE_HERO", "at least one active hero is required");
     if (typed.enabled && state.dungeonProgress.expedition.halted) throw new DungeonCommandError("EXPEDITION_HALTED", "resume the expedition first");
+    if (typed.enabled && atClosedBossRoom(state)) throw new DungeonCommandError("BOSS_ROOM_CLOSED", "the boss room needs a larger party");
     return { state: { ...state, autoExplore: typed.enabled }, events: [{ type: "dungeon.auto_explore_changed", dungeonId: UNDERCITY_DUNGEON_ID, enabled: typed.enabled }] };
   }
 
@@ -333,6 +346,7 @@ export function applyDungeonCommand(current: CanonicalGameState, command: Record
   if (state.dungeonProgress.expedition.halted) throw new DungeonCommandError("EXPEDITION_HALTED", "resume the expedition first");
   if (state.currentEncounter) throw new DungeonCommandError("ENCOUNTER_ACTIVE", "an encounter is already active");
   if (prepared.ids.length === 0) throw new DungeonCommandError("NO_ACTIVE_HERO", "at least one active hero is required");
+  if (atClosedBossRoom(state)) throw new DungeonCommandError("BOSS_ROOM_CLOSED", "the boss room needs a larger party");
 
   const commandId = typed.commandId ?? "dungeon-command";
   const encounterId = "encounter-" + commandId;

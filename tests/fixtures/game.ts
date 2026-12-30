@@ -1,3 +1,4 @@
+import { calculateXpNeeded } from "../../shared/domain/hero-xp";
 import type { CitizenAllocation, DungeonEncounterType, Hero, Resources, StoredItemInstance } from "../../shared/contracts/game";
 import { getItemById } from "../../shared/domain/items/items";
 
@@ -61,7 +62,7 @@ export const makeHero = (overrides: Partial<Hero> = {}): Hero => {
   classType: "Novice",
   level: 1,
   xp: 0,
-  xpNeeded: 100,
+  xpNeeded: calculateXpNeeded(2, "Novice"),
   currentHp: 20,
   currentMana: 10,
   baseStats: { str: 5, agi: 5, end: 5, int: 5, wiz: 5, dex: 5, luk: 5 },

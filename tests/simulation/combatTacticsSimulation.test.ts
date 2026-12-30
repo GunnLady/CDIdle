@@ -653,13 +653,13 @@ describe("deterministic combat simulation campaign", () => {
       report.get(skillId),
     ]))).toEqual({
       holy_mark: {
-        equippedEncounters: 4, latestRound: 4, selectedEncounters: 2, uses: 4,
+        equippedEncounters: 4, latestRound: 22, selectedEncounters: 2, uses: 15,
       },
       static_trap: {
-        equippedEncounters: 4, latestRound: 1, selectedEncounters: 2, uses: 2,
+        equippedEncounters: 4, latestRound: 21, selectedEncounters: 2, uses: 12,
       },
       wind_blade: {
-        equippedEncounters: 20, latestRound: 4, selectedEncounters: 10, uses: 20,
+        equippedEncounters: 20, latestRound: 14, selectedEncounters: 10, uses: 74,
       },
     });
   });

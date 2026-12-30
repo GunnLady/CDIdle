@@ -190,12 +190,12 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       heroes: [makeHero({
         name: "Ariane",
         xpNeeded: 1_000_000_000,
-        baseStats: { str: 500, agi: 1, end: 500, int: 1, wiz: 1, dex: 1, luk: 1 },
+        baseStats: { str: 5_000, agi: 1, end: 500, int: 1, wiz: 1, dex: 1, luk: 1 },
         calculatedStats: {
           ...makeHero().calculatedStats,
           maxHp: 2_000,
           hp: 2_000,
-          physicalDamage: 2_000,
+          physicalDamage: 20_000,
           speed: 5,
           criticalChance: 0,
         },
@@ -216,7 +216,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       enemy: {
         id: "0.5",
         name: "Giga Gobelin 'Roi des Déchets'",
-        maxHp: 288,
+        maxHp: 1940,
         isBoss: true,
       },
     });
@@ -226,10 +226,22 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       highestFloorReached: 11,
     });
     expect(result.encounter.transcript).toContainEqual(expect.objectContaining({
-      type: "reward.xp", source: "major_boss", floor: 10, xp: 193,
+      type: "reward.xp", source: "major_boss", floor: 10, xp: 166,
     }));
     expect(result.encounter.rewards.loot.filter((entry) => entry.type === "item")).toHaveLength(1);
     expect(result.state.storedItems).toHaveLength(1);
+  });
+
+  it("makes the floor 5 elite a real fight and leaves the other elites as they were (CDI-175)", () => {
+    const eliteHealth = (floor: number, room: number) => {
+      const { encounter } = resolveAuthoritativeDungeonEncounter(state({
+        activeDungeonFloor: floor, activeDungeonRoom: room, highestFloorReached: floor,
+      }), "golden-elite", seededRng(7));
+      expect(encounter.enemy).toMatchObject({ isBoss: true, name: expect.stringContaining("élite") });
+      return encounter.enemy!.maxHp;
+    };
+    expect(eliteHealth(5, 25)).toBeGreaterThan(800);
+    expect(eliteHealth(6, 30)).toBeLessThan(500);
   });
 
   it("awards the floor-clear bonus only on the first completion", () => {
@@ -1204,7 +1216,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       heroId: defender.id,
       damageType: "arcane",
       defense: 20,
-      damage: 22,
+      damage: 141,
     });
   });
 
@@ -1762,8 +1774,8 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     const levelingHero = makeHero({
       name: "Ariane",
       level: 9,
-      xp: 815,
-      xpNeeded: 816,
+      xp: 559,
+      xpNeeded: 560,
       baseStats: { str: 50, agi: 1, end: 50, int: 1, wiz: 1, dex: 1, luk: 1 },
       calculatedStats: {
         ...makeHero().calculatedStats,
@@ -1830,7 +1842,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     ]);
     const levelingHero = makeHero({
       name: "Ygritte",
-      xp: 99,
+      xp: 59,
       currentHp: 100,
       currentMana: 0,
       calculatedStats: {
@@ -1848,7 +1860,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       activeDungeonFloor: 30,
       heroes: [levelingHero],
     }), "golden-multi-level", tape.rng, {
-      xpRewardPolicy: { ...CANONICAL_DUNGEON_XP_REWARD_POLICY, getFloorXpBudget: () => 350 },
+      xpRewardPolicy: { ...CANONICAL_DUNGEON_XP_REWARD_POLICY, getFloorXpBudget: () => 240 },
     });
     const levelEvents = result.encounter.transcript.filter((event) => event.type === "hero.level_up");
 
@@ -1886,8 +1898,8 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     const levelingHero = makeHero({
       id: `hero-${classType}`,
       level: 9,
-      xp: 815,
-      xpNeeded: 816,
+      xp: 559,
+      xpNeeded: 560,
       baseStats,
       activeSkills: ["heavy_blow"],
       passiveSkills: ["survival_instinct"],

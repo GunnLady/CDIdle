@@ -26,9 +26,9 @@ tiré conserve une variation d'archétype plafonnée entre 75 % et 130 % du budg
 | 1 | 4 | 14 | 4 |
 | 3 | 6 | 18 | 4 |
 | 5 | 8 | 24 | 5 |
-| 10 | 10 | 42 | 6 |
-| 20 | 17 | 46 | 18 |
-| 30 | 24 | 58 | 45 |
+| 10 | 10 | 36 | 6 |
+| 20 | 17 | 50 | 18 |
+| 30 | 24 | 62 | 45 |
 | 40 | 34,5 | 98 | 105 |
 | 50 | 45 | 145 | 200 |
 
@@ -40,6 +40,39 @@ La dernière salle de chaque étage est un mini-boss d'élite aux étages
 ordinaires. Aux étages 10, 20, 30, 40 et 50, elle utilise dans l'ordre le
 registre des cinq boss nommés et
 leur table de butin autoritaire. Tous les tirages restent canoniques.
+
+## Salles de boss (CDI-175)
+
+Un boss est un combat difficile qu'une équipe complète et bien préparée gagne le
+plus souvent. Sa force est écrite dans `BOSSES_LIBRARY`, pas déduite du budget de
+l'étage. Dans un combat de groupe, les PV sont partagés entre les ennemis.
+
+| Étage | PV | Attaque | Joueur soigneux | Joueur occasionnel |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 (élite) | environ 1 100 | environ 23 | 67 % | 76 % |
+| 10 | 1 940 | 50 | 71 % | 57 % |
+| 20 | 3 080 | 104 | 81 % | 76 % |
+| 30 | 3 240 | 110 | 86 % | 76 % |
+| 40 | 5 720 | 161 | 95 % | 71 % |
+| 50 | 6 530 | 188 | 86 % | 86 % |
+
+Les pourcentages sont les victoires au premier essai de joueurs simulés qui
+utilisent la Forge, avec 21 équipes par profil (CDI-177) : une différence de dix
+points peut venir du hasard.
+
+Le renfort de l'élite de l'étage 5 est dans `ELITE_STRENGTH`. Les autres élites
+n'en ont pas.
+
+La salle du boss reste fermée tant que l'équipe est trop petite : trois héros à
+l'étage 5, quatre à l'étage 10 (`BOSS_ROOM_REQUIRED_HEROES`). Un héros tombé
+compte. Une salle déjà franchie reste ouverte. Devant la porte, l'exploration
+automatique s'arrête, le serveur refuse d'avancer (`BOSS_ROOM_CLOSED`) et le
+retour en ville garde les gains. L'écran du donjon annonce la prochaine porte dès
+le premier étage.
+
+Pour qu'un joueur puisse recruter en arrivant à la porte, les deux premiers
+niveaux du Campement ne demandent pas de minerai et peu de pierre, et un héros
+coûte `50 + 75 × nombre de héros`.
 
 ## XP de groupe et première sécurisation
 

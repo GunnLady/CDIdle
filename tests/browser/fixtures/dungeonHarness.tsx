@@ -1223,6 +1223,7 @@ function Harness() {
       dungeonProgress={checkpoint ? { ...progress, expedition: { ...progress.expedition, phase: "checkpoint_decision", checkpointFloor: 5, segmentHeroIds: team, knockedOutHeroIds: team.slice(1, 2) } } : progress}
       battleLogs={[{ id: "colony", timestamp: "10:00", message: "Récolte terminée", type: "info", category: "colony" }]}
       highestFloorReached={4}
+      campLevel={2}
       canMutate={!readOnly}
       onToggleAutoExplore={recordMutation}
       activeEncounter={null}

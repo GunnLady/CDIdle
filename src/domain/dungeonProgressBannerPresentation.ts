@@ -3,7 +3,7 @@ import type {
   CanonicalDungeonProgress,
   CanonicalPendingClassTransition,
 } from "../../shared/contracts/authoritative";
-import { getDungeonRoomCount } from "../../shared/domain/dungeon-progression";
+import { getDungeonRoomCount, isBossRoomClosed } from "../../shared/domain/dungeon-progression";
 import { ACTIVE_HERO_LIMIT } from "../../shared/domain/hero";
 import { UNDERCITY_MAX_FLOOR } from "../../shared/domain/undercity";
 import type { Hero } from "../../shared/contracts/game";
@@ -30,7 +30,7 @@ export interface DungeonProgressBannerHeroView {
 
 export interface DungeonProgressBannerView {
   progress: DungeonRoomProgressView;
-  status: "Aucun groupe" | "Combat en cours" | "Rencontre en attente" | "Exploration" | "En pause" | "Prêt";
+  status: "Aucun groupe" | "Combat en cours" | "Rencontre en attente" | "Exploration" | "En pause" | "Prêt" | "Boss : équipe trop petite";
   autoExplore: boolean;
   party: Array<DungeonProgressBannerHeroView | null>;
   canToggleAutoExplore: boolean;
@@ -49,6 +49,7 @@ export function createDungeonProgressBannerView(input: {
   floor: number;
   room: number;
   autoExplore: boolean;
+  highestFloorReached?: number;
   encounter: CanonicalActiveDungeonEncounter | null;
   isExploring: boolean;
   canMutate: boolean;
@@ -87,6 +88,12 @@ export function createDungeonProgressBannerView(input: {
   });
   const operationalHeroCount = partyHeroes.filter((hero) => !knockedOutHeroIds.has(hero.id) && hero.currentHp > 0).length;
   const checkpointPending = expedition?.phase === "checkpoint_decision";
+  const bossRoomClosed = Boolean(segmentActive && !checkpointPending && !input.encounter && isBossRoomClosed({
+    floor: input.floor,
+    room: input.room,
+    highestFloorReached: input.highestFloorReached ?? input.floor,
+    heroCount: expedition.segmentHeroIds.length,
+  }));
   const pendingHeroIds = new Set((input.pendingClassTransitions ?? []).map((pending) => pending.heroId));
   const segmentHasPendingVocation = Boolean(expedition?.segmentHeroIds.some((heroId) => pendingHeroIds.has(heroId)));
   const canContinueCheckpointDirectly = Boolean(
@@ -99,10 +106,13 @@ export function createDungeonProgressBannerView(input: {
   );
   const action: DungeonProgressBannerView["action"] = checkpointPending
     ? canContinueCheckpointDirectly ? "continue_checkpoint" : "open_dungeon"
+    : bossRoomClosed ? "open_dungeon"
     : input.autoExplore ? "pause" : "resume";
-  const canToggleAutoExplore = input.canMutate && operationalHeroCount > 0 && !input.encounter && !checkpointPending;
+  const canToggleAutoExplore = input.canMutate && operationalHeroCount > 0 && !input.encounter && !checkpointPending && !bossRoomClosed;
   const status = partyHeroes.length === 0
     ? "Aucun groupe"
+    : bossRoomClosed
+      ? "Boss : équipe trop petite"
     : input.encounter && input.isExploring
       ? "Combat en cours"
       : input.encounter
@@ -119,7 +129,7 @@ export function createDungeonProgressBannerView(input: {
     party,
     canToggleAutoExplore,
     action,
-    canUseAction: checkpointPending
+    canUseAction: checkpointPending || bossRoomClosed
       ? action === "open_dungeon" || canContinueCheckpointDirectly
       : canToggleAutoExplore,
   };

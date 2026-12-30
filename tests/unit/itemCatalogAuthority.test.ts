@@ -183,7 +183,7 @@ describe("authoritative item catalog", () => {
       ...initialTownState(),
       heroes: [makeHero({
         level: 10,
-        xpNeeded: 1_061,
+        xpNeeded: 726,
         equipment: {
           mainHand: { instanceId: 'two-handed', itemId: 'basic_staff', itemLevel: 10, powerModelId: 'legacy-fixed-v1', rarity: 'common' },
           offHand: { instanceId: 'shield', itemId: 'wooden_shield', itemLevel: 1, powerModelId: 'legacy-fixed-v1', rarity: 'common' },

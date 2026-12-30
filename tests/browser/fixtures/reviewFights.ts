@@ -204,7 +204,7 @@ export const COMBAT_REVIEWS = {
     creatures("colossal-rat", "Rat colossal", 3, 1, 5, 8, 12),
     creatures("hound-handler", "Molosse", 13, 1, 117, 20, 12),
     creatures("cistern-leeches", "Sangsues", 23, 1, 12, 35, 12),
-    creatures("vermin-mother", "Mère des nuisibles", 10, "last", 78, 60, 12),
+    creatures("vermin-mother", "Mère des nuisibles", 10, "last", 78, 150, 12),
     creatures("court-vermin", "Vermine de la Cour", 43, 1, 232, 132, 12),
     creatures("pipe-slime", "Slime vert", 3, 1, 22, 8, 12),
     creatures("reservoir-slime", "Slime bleu", 23, 1, 234, 57, 12),
@@ -213,9 +213,9 @@ export const COMBAT_REVIEWS = {
   king: { title: "Le Roi des Rats, ses gardes et ses deux formes", fights: [
     { id: "king", label: "Combat complet", formation: "rat-king", shows: ["enemy.intent", "enemy.hit"],
       floor: 50, room: "last", seed: 302, heroes: [
-        { id: "a", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow"], hp: 339, mana: 400, power: 120, defense: 45, critical: 10, dodge: 10 },
-        { id: "b", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot"], hp: 339, mana: 400, power: 120, defense: 45, critical: 10, dodge: 10 },
-        { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 339, mana: 400, power: 120, defense: 45, critical: 10, dodge: 10 },
+        { id: "a", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow"], hp: 319, mana: 400, power: 460, defense: 45, critical: 10, dodge: 10 },
+        { id: "b", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot"], hp: 319, mana: 400, power: 460, defense: 45, critical: 10, dodge: 10 },
+        { id: "c", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt"], hp: 319, mana: 400, power: 460, defense: 45, critical: 10, dodge: 10 },
       ] },
   ] },
   /** CDI-129. */
@@ -259,10 +259,10 @@ export const COMBAT_REVIEWS = {
   full: { title: "Combat complet", fights: [
     { id: "full", label: "Quatre héros contre la garde de la Cour", formation: "court-guard", shows: ["heavy_blow", "cleaving_strike", "precise_shot", "crippling_shot", "fire_bolt", "lightning_bolt", "minor_heal", "benediction", "holy_smite", "enemy.support", "enemy.dodged", "hero.hit.critical"],
       floor: 43, room: 1, seed: 1519, heroes: [
-        { id: "full-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow", "cleaving_strike"], xp: 99, hp: 274, maxHp: 293, mana: 400, power: 62, defense: 0, critical: 10, dodge: 20 },
-        { id: "full-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot", "crippling_shot"], xp: 99, hp: 121, maxHp: 293, mana: 400, power: 26, defense: 3, critical: 20, dodge: 20 },
-        { id: "full-mage", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt", "lightning_bolt"], xp: 99, hp: 252, maxHp: 293, mana: 400, power: 37, defense: 7, critical: 10, dodge: 20 },
-        { id: "full-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["minor_heal", "benediction", "holy_smite"], xp: 99, hp: 114, maxHp: 293, mana: 400, power: 22, defense: 7, critical: 10, dodge: 20 },
+        { id: "full-warrior", name: "Borin", classType: "Guerrier", gender: "Male", portrait: 1, skills: ["heavy_blow", "cleaving_strike"], xp: 59, hp: 274, maxHp: 293, mana: 400, power: 62, defense: 0, critical: 10, dodge: 20 },
+        { id: "full-archer", name: "Céleste", classType: "Archer", gender: "Female", portrait: 0, skills: ["precise_shot", "crippling_shot"], xp: 59, hp: 121, maxHp: 293, mana: 400, power: 26, defense: 3, critical: 20, dodge: 20 },
+        { id: "full-mage", name: "Maëlle", classType: "Mage", gender: "Female", portrait: 1, skills: ["fire_bolt", "lightning_bolt"], xp: 59, hp: 252, maxHp: 293, mana: 400, power: 37, defense: 7, critical: 10, dodge: 20 },
+        { id: "full-acolyte", name: "Abel", classType: "Acolyte", gender: "Male", portrait: 1, skills: ["minor_heal", "benediction", "holy_smite"], xp: 59, hp: 114, maxHp: 293, mana: 400, power: 22, defense: 7, critical: 10, dodge: 20 },
       ] },
   ] },
   /** CDI-160. */
@@ -272,7 +272,7 @@ export const COMBAT_REVIEWS = {
     armed("smuggler-escort", "Passeurs — lame, tir, soigneur", 13, 1, 35, 34),
     armed("barricade-colossus", "Brise-siège — bélier", 33, 1, 45, 91),
     armed("bastion-defenders", "Bastion — masse, tir, soigneur", 33, 1, 29, 91),
-    armed("dead-water-warden", "Gardien des eaux mortes — coup lourd", 30, "last", 8, 131),
+    armed("dead-water-warden", "Gardien des eaux mortes — coup lourd", 30, "last", 8, 328),
     armed("king-herald", "Héraut — grande lame, bâton, soigneur", 45, "last", 29, 171),
   ] },
   /** CDI-162. */
@@ -282,8 +282,8 @@ export const COMBAT_REVIEWS = {
   ] },
   /** CDI-126. */
   intents: { title: "Intentions et protections", fights: [
-    intents("vermin-mother", "Mère des nuisibles", 10, "last", 3, 25),
-    intents("tribute-collector", "Escorte du Collecteur", 20, "last", 2, 63),
+    intents("vermin-mother", "Mère des nuisibles", 10, "last", 3, 175),
+    intents("tribute-collector", "Escorte du Collecteur", 20, "last", 2, 315),
     intents("pipe-slime", "Slime des égouts", 8, 1, 10, 12),
     intents("court-champion", "Champion de la Cour", 45, 1, 5, 49),
     intents("banished-sentinel", "Veilleur sans-bannière", 35, 1, 21, 34),

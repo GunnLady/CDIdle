@@ -25,11 +25,12 @@ export const MONSTERS_LIBRARY: Omit<Monster, "id" | "hp" | "maxHp">[] = [
   { name: "Titan Obscur Écorché", atk: 110, damageType: "physical", def: 75, magicDef: 60, xpYield: 1000, goldYield: 800, image: "🌌", isBoss: false, resistances: { dark: 50, earth: 40, radiant: -25 } }
 ];
 
-export const BOSSES_LIBRARY: Omit<Monster, "id" | "hp" | "maxHp">[] = [
-  { name: "Giga Gobelin 'Roi des Déchets'", atk: 12, damageType: "physical", def: 6, magicDef: 4, xpYield: 60, goldYield: 100, image: "👑", isBoss: true, resistances: { earth: 15, poison: 20 } }, // Floor 5 Boss
-  { name: "Chef de Meute Orc Blindé", atk: 21, damageType: "physical", def: 11, magicDef: 6, xpYield: 150, goldYield: 250, image: "👹", isBoss: true, resistances: { nature: 20 } }, // Floor 10 Boss
-  { name: "Gardien du Portail en Obsidienne", atk: 30, damageType: "physical", def: 19, magicDef: 11, xpYield: 450, goldYield: 600, image: "⛓️", isBoss: true, resistances: { fire: 60, earth: 40, water: -15, ice: -10 } }, // Floor 20 Boss
-  { name: "La Liche Éternelle 'Malakor'", atk: 42, damageType: "arcane", def: 19, magicDef: 33, xpYield: 1200, goldYield: 1500, image: "🔮", isBoss: true, resistances: { arcane: 70, dark: 50, holy: -35 } }, // Floor 30 Boss
-  { name: "Sinueux Dragon Rouge Primordial", atk: 64, damageType: "physical", def: 38, magicDef: 34, xpYield: 5000, goldYield: 6000, image: "🌋", isBoss: true, resistances: { fire: 90, earth: 30, ice: -25 } } // Floor 50+ Boss
+/** Tuned so that a well-prepared full team wins about four first tries out of five (CDI-175). */
+export const BOSSES_LIBRARY: Omit<Monster, "id" | "hp">[] = [
+  { name: "Giga Gobelin 'Roi des Déchets'", maxHp: 1940, atk: 50, damageType: "physical", def: 6, magicDef: 4, xpYield: 60, goldYield: 100, image: "👑", isBoss: true, resistances: { earth: 15, poison: 20 } }, // Floor 10 Boss
+  { name: "Chef de Meute Orc Blindé", maxHp: 3080, atk: 104, damageType: "physical", def: 11, magicDef: 6, xpYield: 150, goldYield: 250, image: "👹", isBoss: true, resistances: { nature: 20 } }, // Floor 20 Boss
+  { name: "Gardien du Portail en Obsidienne", maxHp: 3240, atk: 110, damageType: "physical", def: 15, magicDef: 9, xpYield: 450, goldYield: 600, image: "⛓️", isBoss: true, resistances: { fire: 60, earth: 40, water: -15, ice: -10 } }, // Floor 30 Boss
+  { name: "La Liche Éternelle 'Malakor'", maxHp: 5720, atk: 161, damageType: "arcane", def: 11, magicDef: 20, xpYield: 1200, goldYield: 1500, image: "🔮", isBoss: true, resistances: { arcane: 70, dark: 50, holy: -35 } }, // Floor 40 Boss
+  { name: "Sinueux Dragon Rouge Primordial", maxHp: 6530, atk: 188, damageType: "physical", def: 30, magicDef: 27, xpYield: 5000, goldYield: 6000, image: "🌋", isBoss: true, resistances: { fire: 90, earth: 30, ice: -25 } } // Floor 50 Boss
 ];
 

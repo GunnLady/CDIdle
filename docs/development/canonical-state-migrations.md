@@ -38,8 +38,9 @@ existants avec `legacy-global-v1`; elle ne change pas leur XP.
 
 `migrateTownState` valide d'abord ce format, puis
 `upgradeCanonicalHeroProgression` convertit explicitement l'ancien modèle vers
-`harmonized-level-bands-v2`. Le modèle publié `harmonized-t0-t1-v1`, dont les
-bandes dépendaient encore du tier de classe, suit la même conversion. Pour
+`quick-start-v3`. Les modèles publiés `harmonized-t0-t1-v1`, dont les bandes
+dépendaient encore du tier de classe, et `harmonized-level-bands-v2` suivent la
+même conversion. Pour
 chaque héros, candidat d'onboarding et recrutement en attente, la conversion
 conserve `xp / xpNeeded`, arrondit vers le bas et ne consomme aucun tirage RNG.
 L'identifiant rend cette conversion idempotente.

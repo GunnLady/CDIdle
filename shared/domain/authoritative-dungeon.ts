@@ -69,6 +69,7 @@ import {
   getFirstClearGold,
   getDungeonGoldReward,
   getDungeonRoomCount,
+  ELITE_STRENGTH,
   getMajorBossIndex,
   getRegularEnemyBudget,
   isDungeonFinalRoom,
@@ -502,6 +503,7 @@ function scaleMonster(
   const bossRoom = isDungeonFinalRoom(floor, room);
   const majorBossIndex = bossRoom ? getMajorBossIndex(floor) : null;
   const majorBoss = majorBossIndex !== null;
+  const majorBossDefinition = majorBoss ? BOSSES_LIBRARY[majorBossIndex]! : null;
   let selected: Omit<Monster, "id" | "hp" | "maxHp">;
   const pool = floor <= 5
     ? MONSTERS_LIBRARY.slice(0, 4)
@@ -510,8 +512,8 @@ function scaleMonster(
     : floor <= 29
     ? MONSTERS_LIBRARY.slice(6, 12)
     : MONSTERS_LIBRARY.slice(10);
-  if (majorBoss) {
-    selected = BOSSES_LIBRARY[majorBossIndex];
+  if (majorBossDefinition) {
+    selected = majorBossDefinition;
   } else {
     selected = pool[rng.nextInt(pool.length)];
   }
@@ -521,13 +523,14 @@ function scaleMonster(
     pool.reduce((sum, monster) => sum + monster[field], 0) / pool.length;
   const archetypeFactor = (field: "atk" | "xpYield" | "goldYield") =>
     Math.max(0.75, Math.min(1.3, selected[field] / average(field)));
-  const miniBossFactor = bossRoom && !majorBoss ? 1.2 : 1;
+  const eliteStrength = (bossRoom && !majorBoss ? ELITE_STRENGTH[floor] : undefined) ?? { attack: 1, health: 1 };
+  const miniBossFactor = bossRoom && !majorBoss ? 1.2 * eliteStrength.attack : 1;
   const attack = majorBoss
     ? selected.atk
     : Math.max(1, Math.floor(budget.attack * archetypeFactor("atk") * miniBossFactor));
-  const maxHp = majorBoss
-    ? selected.atk * 24
-    : Math.max(1, Math.floor(attack * 16 * (bossRoom ? 2 : 1)));
+  const maxHp = majorBossDefinition
+    ? majorBossDefinition.maxHp
+    : Math.max(1, Math.floor(attack * 16 * (bossRoom ? 2 * eliteStrength.health : 1)));
   const defenseRatio = selected.def / Math.max(1, selected.atk);
   const magicDefenseRatio = selected.magicDef / Math.max(1, selected.atk);
   const xpSource: DungeonXpRewardSource = majorBoss

@@ -33,9 +33,9 @@ describe("authoritative town commands", () => {
       pendingRecruit: makeHero({ id: "pending", xpNeeded: 120 }),
     });
     const migrated = migrateTownState(current);
-    expect((migrated.heroes as unknown as Hero[])[0].xpNeeded).toBe(100);
-    expect((migrated.onboardingCandidates as unknown as Hero[])[0].xpNeeded).toBe(100);
-    expect((migrated.pendingRecruit as unknown as Hero).xpNeeded).toBe(100);
+    expect((migrated.heroes as unknown as Hero[])[0].xpNeeded).toBe(60);
+    expect((migrated.onboardingCandidates as unknown as Hero[])[0].xpNeeded).toBe(60);
+    expect((migrated.pendingRecruit as unknown as Hero).xpNeeded).toBe(60);
     expect(migrated.rngState).toEqual(current.rngState);
   });
 
@@ -132,7 +132,7 @@ describe("authoritative town commands", () => {
       const seed = `parity-${index}`;
       const novice = generateAuthoritativeNovice(seed, `candidate-${seed}`) as unknown as Hero;
       const refreshed = refreshHeroDerivedStats(novice);
-      expect(novice.xpNeeded).toBe(100);
+      expect(novice.xpNeeded).toBe(60);
       expect(novice.calculatedStats).toEqual(refreshed.calculatedStats);
       expect(novice.currentHp).toBe(novice.calculatedStats.maxHp);
       expect(novice.currentMana).toBe(novice.calculatedStats.maxMana);
@@ -176,7 +176,7 @@ describe("authoritative town commands", () => {
     expect(candidates[0].activeSkills).toHaveLength(1);
     expect(candidates[0].passiveSkills).toHaveLength(1);
     expect(candidates[0].calculatedStats).toBeDefined();
-    expect(candidates[0].xpNeeded).toBe(100);
+    expect(candidates[0].xpNeeded).toBe(60);
     expect(Object.values(candidates[0].baseStats).reduce((sum: number, value) => sum + Number(value), 0)).toBeGreaterThanOrEqual(20);
 
     const result = applyTownCommand(offered.state, {
@@ -302,11 +302,11 @@ describe("authoritative town commands", () => {
     current.resources.gold = 500;
     const recruited = applyTownCommand(current, { type: "hero.recruit", commandId: "hero-command" });
     expect(recruited.state).toMatchObject({
-      resources: { gold: 400 },
+      resources: { gold: 450 },
       heroes: [{
         id: "hero-hero-command",
         isActive: false,
-        xpNeeded: 100,
+        xpNeeded: 60,
         equipment: { mainHand: { rarity: "common" }, armor: { rarity: "common" } },
         calculatedStats: { maxHp: expect.any(Number), maxMana: expect.any(Number) },
       }],
@@ -701,7 +701,7 @@ describe("authoritative town commands", () => {
       pendingRecruit: {
         id: "candidate-offer-command",
         classType: "Novice",
-        xpNeeded: 100,
+        xpNeeded: 60,
         equipment: { mainHand: { rarity: "common" }, armor: { rarity: "common" } },
         calculatedStats: { maxHp: expect.any(Number), maxMana: expect.any(Number) },
       },
@@ -710,7 +710,7 @@ describe("authoritative town commands", () => {
     expect(offered.state.pendingRecruit?.activeSkills).toHaveLength(1);
     expect(offered.state.pendingRecruit?.passiveSkills).toHaveLength(1);
     const confirmed = applyTownCommand(offered.state, { type: "hero.recruit_confirm", name: "Ariane" });
-    expect(confirmed.state).toMatchObject({ resources: { gold: 400 }, pendingRecruit: null, heroes: [{ id: "hero-offer-command", name: "Ariane", equipment: { mainHand: { rarity: "common" }, armor: { rarity: "common" } } }] });
+    expect(confirmed.state).toMatchObject({ resources: { gold: 450 }, pendingRecruit: null, heroes: [{ id: "hero-offer-command", name: "Ariane", equipment: { mainHand: { rarity: "common" }, armor: { rarity: "common" } } }] });
     const offeredCandidate = offered.state.pendingRecruit!;
     expect(offeredCandidate.race).toBe("Humain");
     const confirmedHero = confirmed.state.heroes[0];

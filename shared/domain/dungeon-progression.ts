@@ -10,9 +10,9 @@ export const DUNGEON_PROGRESSION_ANCHORS: readonly ProgressionAnchor[] = [
   { floor: 1, regularAttack: 4, regularXp: 14, regularGold: 4 },
   { floor: 3, regularAttack: 6, regularXp: 18, regularGold: 4 },
   { floor: 5, regularAttack: 8, regularXp: 24, regularGold: 5 },
-  { floor: 10, regularAttack: 10, regularXp: 42, regularGold: 6 },
-  { floor: 20, regularAttack: 17, regularXp: 46, regularGold: 18 },
-  { floor: 30, regularAttack: 24, regularXp: 58, regularGold: 45 },
+  { floor: 10, regularAttack: 10, regularXp: 36, regularGold: 6 },
+  { floor: 20, regularAttack: 17, regularXp: 50, regularGold: 18 },
+  { floor: 30, regularAttack: 24, regularXp: 62, regularGold: 45 },
   { floor: 40, regularAttack: 34.5, regularXp: 98, regularGold: 105 },
   { floor: 50, regularAttack: 45, regularXp: 145, regularGold: 200 },
 ];
@@ -24,6 +24,27 @@ export const MAX_DUNGEON_ROOMS = 50;
 export function getDungeonRoomCount(floor: number): number {
   const safeFloor = Math.max(1, Math.floor(Number.isFinite(floor) ? floor : 1));
   return Math.min(MAX_DUNGEON_ROOMS, safeFloor * 5);
+}
+
+/** Heroes the expedition must bring to open these boss rooms for the first time (CDI-175). */
+export const BOSS_ROOM_REQUIRED_HEROES: Readonly<Record<number, number>> = { 5: 3, 10: 4 };
+
+/** The first elite is a real fight for three heroes; the later ones keep the usual elite strength. */
+export const ELITE_STRENGTH: Readonly<Record<number, { attack: number; health: number }>> = {
+  5: { attack: 2.4, health: 1.5 },
+};
+
+/** The heroes this floor's boss room still asks for, or 0 once it was beaten: an opened room stays open. */
+export function getBossRoomRequirement(floor: number, highestFloorReached: number): number {
+  return highestFloorReached > floor ? 0 : BOSS_ROOM_REQUIRED_HEROES[floor] ?? 0;
+}
+
+/** A fallen hero still counts: they keep their place in the expedition. */
+export function isBossRoomClosed(at: {
+  floor: number; room: number; highestFloorReached: number; heroCount: number;
+}): boolean {
+  return isDungeonFinalRoom(at.floor, at.room)
+    && at.heroCount < getBossRoomRequirement(at.floor, at.highestFloorReached);
 }
 
 export function isDungeonFinalRoom(floor: number, room: number): boolean {

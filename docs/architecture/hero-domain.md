@@ -35,11 +35,12 @@ de l équipement ou du déséquipement d un objet. La récupération 20 % PV / 3
 PM est appliquée une fois par récompense, même si elle provoque plusieurs
 niveaux.
 
-Le modèle actif `harmonized-level-bands-v2` est déclaré dans
+Le modèle actif `quick-start-v3` est déclaré dans
 `shared/data/hero-progression-models.ts`. La courbe dépend uniquement du niveau,
-jamais du tier de la classe : les passages vers les niveaux 2 à 10 partent de
-`100 XP` et croissent à `1.30`; le passage 10 vers 11 est ancré à `1 061 XP`,
-puis les seuils croissent à `1.20`. Un Novice et un héros T1 de même niveau ont
+jamais du tier de la classe : les passages vers les niveaux 2 à 9 partent de
+`60 XP` et croissent à `1.30`, ceux vers les niveaux 10 à 15 partent de `560 XP`
+et croissent à `1.295`. À partir du niveau 16, les seuils rejoignent l'ancienne
+courbe : `2 640 XP`, puis `1.20`. Un Novice et un héros T1 de même niveau ont
 donc toujours le même seuil. Le niveau maximal absolu est 99. Aucun plafond T1
 au niveau 35 n'est appliqué tant que la quête et la transition T2 n'existent pas.
 

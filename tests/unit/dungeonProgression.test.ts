@@ -20,8 +20,8 @@ describe("dungeon progression curve", () => {
     expect(getRegularEnemyBudget(1)).toEqual({ attack: 4, xp: 14, gold: 4 });
     expect(getRegularEnemyBudget(3)).toEqual({ attack: 6, xp: 18, gold: 4 });
     expect(getRegularEnemyBudget(5)).toEqual({ attack: 8, xp: 24, gold: 5 });
-    expect(getRegularEnemyBudget(10)).toEqual({ attack: 10, xp: 42, gold: 6 });
-    expect(getRegularEnemyBudget(30)).toEqual({ attack: 24, xp: 58, gold: 45 });
+    expect(getRegularEnemyBudget(10)).toEqual({ attack: 10, xp: 36, gold: 6 });
+    expect(getRegularEnemyBudget(30)).toEqual({ attack: 24, xp: 62, gold: 45 });
     expect(getRegularEnemyBudget(50)).toEqual({ attack: 45, xp: 145, gold: 200 });
   });
 

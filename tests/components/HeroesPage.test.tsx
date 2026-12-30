@@ -28,7 +28,7 @@ describe("HeroesPage", () => {
     expect(screen.getByTestId("selected-hero-panel")).toHaveTextContent("Ariane");
     expect(screen.getByTestId("hero-equipment-panel")).toBeInTheDocument();
     expect(screen.getByTestId("hero-skills-panel")).toBeInTheDocument();
-    expect(within(screen.getByTestId("selected-hero-panel")).getAllByRole("progressbar", { name: "Expérience" })[0]).toHaveAttribute("aria-valuemax", "100");
+    expect(within(screen.getByTestId("selected-hero-panel")).getAllByRole("progressbar", { name: "Expérience" })[0]).toHaveAttribute("aria-valuemax", "60");
     const resistanceHeading = within(screen.getByTestId("selected-hero-panel")).getByRole("heading", { name: "Résistances" });
     expect(resistanceHeading.nextElementSibling?.querySelectorAll("dt")).toHaveLength(14);
     expect(resistanceHeading.nextElementSibling).toHaveTextContent("Feu");

@@ -11,7 +11,7 @@ import type { Rng } from "./random.ts";
 
 export const ACTIVE_HERO_LIMIT = 4;
 
-export const recruitmentCost = (heroCount: number): number => 100 + Math.max(0, heroCount) * 150;
+export const recruitmentCost = (heroCount: number): number => 50 + Math.max(0, heroCount) * 75;
 export const recruitmentCapacity = (guildLevel: number): number => Math.max(0, guildLevel) + 2;
 
 export type HeroEligibilityError = "INSUFFICIENT_GOLD" | "GUILD_REQUIRED" | "CAPACITY_REACHED";

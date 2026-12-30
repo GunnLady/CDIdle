@@ -34,12 +34,11 @@ describe("gameCalculations", () => {
     expect(getBuildingMaxLevel("forge")).toBe(8);
     expect(getBuildingMaxLevel("inconnu")).toBe(10);
   });
-  it("calcule l'XP de base et applique le multiplicateur de classe", () => {
+  it("calcule l'XP du Novice jusqu'au niveau 10, puis celle de sa vocation", () => {
     expect(calculateXpNeeded(1, "Novice")).toBe(100);
-    expect(calculateXpNeeded(2, "Novice")).toBe(100);
-    expect(calculateXpNeeded(2, "Guerrier")).toBe(100);
-    expect(calculateXpNeeded(10, "Novice")).toBe(816);
-    expect(calculateXpNeeded(10, "Guerrier")).toBe(816);
+    expect(calculateXpNeeded(2, "Novice")).toBe(60);
+    expect(calculateXpNeeded(10, "Novice")).toBe(560);
+    expect(calculateXpNeeded(11, "Guerrier")).toBe(726);
   });
 
   it("ne débloque aucune classe sans bâtiment requis", () => {
@@ -139,8 +138,8 @@ describe("clock and RNG contracts", () => {
 
 describe("hero domain", () => {
   it("calculates recruitment costs predictably", () => {
-    expect(recruitmentCost(0)).toBe(100);
-    expect(recruitmentCost(3)).toBe(550);
+    expect(recruitmentCost(0)).toBe(50);
+    expect(recruitmentCost(3)).toBe(275);
     expect(recruitmentCapacity(0)).toBe(2);
     expect(recruitmentCapacity(3)).toBe(5);
     expect(recruitmentEligibility(0, 0, 0)).toMatchObject({ ok: false, error: "GUILD_REQUIRED" });
@@ -185,7 +184,7 @@ describe("hero domain", () => {
 
   it("recovers health and mana only once after a multi-level reward", () => {
     const hero = makeHero({ id: "hero-multi", currentHp: 1, currentMana: 0 });
-    const leveled = addHeroExperience(hero, 250, seededRng(7));
+    const leveled = addHeroExperience(hero, 158, seededRng(7));
     expect(leveled.level).toBe(3);
     expect(leveled.xp).toBe(20);
     expect(leveled.currentHp).toBe(Math.min(
@@ -236,7 +235,7 @@ describe("hero domain", () => {
       currentHp: 1,
       currentMana: 0,
     });
-    const leveled = addHeroExperience(hero, 250, {
+    const leveled = addHeroExperience(hero, 158, {
       next: () => groupRolls[groupIndex++],
       nextInt: () => 0,
     });
@@ -402,7 +401,7 @@ describe("hero domain", () => {
   });
 
   it("enforces recruitment and active-party invariants", () => {
-    expect(recruitmentEligibility(0, 99, 1)).toMatchObject({ ok: false, error: "INSUFFICIENT_GOLD" });
+    expect(recruitmentEligibility(0, 49, 1)).toMatchObject({ ok: false, error: "INSUFFICIENT_GOLD" });
     expect(recruitmentEligibility(0, 100, 0)).toMatchObject({ ok: false, error: "GUILD_REQUIRED" });
     expect(recruitmentEligibility(3, 1000, 1)).toMatchObject({ ok: false, error: "CAPACITY_REACHED" });
     expect(canActivateHero(makeHero({ currentHp: 0 }), 0)).toBe(false);
@@ -414,7 +413,7 @@ describe("hero domain", () => {
     const state = { heroes: [], resources: { gold: 500, food: 0, wood: 0, stone: 0, ore: 0 }, buildings: { guilde: 1 } };
     const hero = makeHero({ id: "recruited" });
     const result = recruitHero(state, () => hero);
-    expect(result).toMatchObject({ ok: true, cost: 100, state: { resources: { gold: 400 }, heroes: [hero] } });
+    expect(result).toMatchObject({ ok: true, cost: 50, state: { resources: { gold: 450 }, heroes: [hero] } });
   });
 
   it("enforces active-party capacity and health", () => {

@@ -89,10 +89,11 @@ function recoverParty(state: AuthoritativeDungeonState): AuthoritativeDungeonSta
   };
 }
 
-function initialCampaignState(seed: number): AuthoritativeDungeonState {
+function initialCampaignState(seed: number, curve: XpProgressionCurve): AuthoritativeDungeonState {
   const defaults = initialTownState(seed);
   const heroes = Array.from({ length: 4 }, (_, index) => ({
     ...generateAuthoritativeNovice(`xp-simulation-${seed}-${index}`, `xp-hero-${index}`),
+    xpNeeded: calculateXpNeeded(2, "Novice", curve),
     isActive: true,
     status: "idle" as const,
   })) as unknown as Hero[];
@@ -122,7 +123,7 @@ function recordMilestones(result: CampaignResult, heroes: readonly Hero[], floor
 
 function runCampaign(profile: CurveProfile, mode: RecoveryMode, seed: number): CampaignResult {
   const rng = seededRng(seed);
-  let state = initialCampaignState(seed);
+  let state = initialCampaignState(seed, profile.curve);
   const result: CampaignResult = {
     profile: profile.id,
     mode,
@@ -187,6 +188,8 @@ function runCampaign(profile: CurveProfile, mode: RecoveryMode, seed: number): C
   result.finalLevels = (state.heroes ?? []).map((hero) => hero.level).sort((a, b) => a - b);
   return result;
 }
+
+const average = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 function median(values: readonly number[]): number {
   if (values.length === 0) return 0;
@@ -255,17 +258,18 @@ describe("hero XP progression simulation", () => {
     expect(results.every((result) => result.encounters > 0)).toBe(true);
     expect(results.every((result) => result.encounters < MAX_ENCOUNTERS)).toBe(true);
     expect(results.every((result) => result.finalLevels.length === 4)).toBe(true);
-    expect(results.filter((result) => result.profile === "fluid" || result.profile === "harmonized")
-      .every((result) => result.completedTarget)).toBe(true);
+    // These parties never change their starting gear: the floor 10 boss must stop them on every curve (CDI-175).
+    expect(results.every((result) => result.highestFloor <= 10)).toBe(true);
 
     for (const mode of MODES) {
       const levels = (profile: ProfileId) => results
         .filter((result) => result.profile === profile && result.mode === mode)
         .flatMap((result) => result.finalLevels);
 
-      expect(median(levels("moderate"))).toBeGreaterThan(median(levels("legacy")));
-      expect(median(levels("fluid"))).toBeGreaterThanOrEqual(median(levels("moderate")));
-      expect(median(levels("harmonized"))).toBeGreaterThanOrEqual(median(levels("fluid")));
+      // Averages: whole levels tie too easily when every party stops at floor 10.
+      expect(average(levels("moderate"))).toBeGreaterThan(average(levels("legacy")));
+      expect(average(levels("fluid"))).toBeGreaterThanOrEqual(average(levels("moderate")));
+      expect(average(levels("harmonized"))).toBeGreaterThanOrEqual(average(levels("fluid")));
     }
   }, 300_000);
 });

@@ -36,8 +36,8 @@ describe("RecruitmentOfferDialog", () => {
     const props = renderDialog();
     expect(screen.getByRole("dialog", { name: "Nouveau Pacte de Recrutement" })).toBeInTheDocument();
     expect(screen.getByText("▲ FOR (9)")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /SCELLER.*400/ })).toBeEnabled();
-    expect(screen.getByRole("button", { name: /SCELLER.*400/ })).toHaveAttribute("data-state", "ready");
+    expect(screen.getByRole("button", { name: /SCELLER.*200/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /SCELLER.*200/ })).toHaveAttribute("data-state", "ready");
 
     fireEvent.change(screen.getByLabelText("Prénom de l'aventurier"), { target: { value: "Brune" } });
     fireEvent.click(screen.getByRole("button", { name: /SCELLER/ }));

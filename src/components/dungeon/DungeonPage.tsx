@@ -15,12 +15,14 @@ import {
   createDungeonProgressView,
   createUndercityJourneyView,
 } from "../../domain/dungeonPresentation";
+import { createBossRoomView } from "../../domain/bossRoomPresentation";
 import { createHeroRosterView, createSelectedHeroView, resolveSelectedHeroId } from "../../domain/heroPresentation";
 import CurrentEncounterPanel from "./CurrentEncounterPanel";
 import DungeonHistoryPanel from "./DungeonHistoryPanel";
 import DungeonPartyWorkspace from "./DungeonPartyWorkspace";
 import DungeonProgressControls from "./DungeonProgressControls";
 import DungeonCheckpointDecision from "./DungeonCheckpointDecision";
+import DungeonBossRoomNotice from "./DungeonBossRoomNotice";
 import DungeonFarmVocationNotice from "./DungeonFarmVocationNotice";
 import { useDungeonAnimationPreference } from "../../hooks/useDungeonAnimationPreference";
 
@@ -32,6 +34,7 @@ export interface DungeonPageProps {
   dungeonProgress: CanonicalDungeonProgress;
   battleLogs: BattleLogEntry[];
   highestFloorReached: number;
+  campLevel: number;
   canMutate: boolean;
   onToggleAutoExplore: () => void;
   activeEncounter: CanonicalActiveDungeonEncounter | null;
@@ -74,6 +77,11 @@ export default function DungeonPage(props: DungeonPageProps) {
   const skills = useMemo(() => createHeroSkillsView(selectedHero), [selectedHero]);
   const activeHeroCount = party.party.filter(Boolean).length;
   const checkpointPending = props.dungeonProgress.expedition.phase === "checkpoint_decision";
+  const { heroes, dungeonProgress, highestFloorReached, campLevel } = props;
+  const bossRoom = useMemo(
+    () => createBossRoomView({ heroes, dungeonProgress, highestFloorReached, campLevel }),
+    [heroes, dungeonProgress, highestFloorReached, campLevel],
+  );
   const segmentHeroIds = new Set(props.dungeonProgress.expedition.segmentHeroIds);
   const farmVocations = props.dungeonProgress.expedition.mode === "farm"
     ? props.pendingClassTransitions.flatMap((pending) => {
@@ -117,11 +125,12 @@ export default function DungeonPage(props: DungeonPageProps) {
       canMutate={props.canMutate}
       onDecision={props.onCheckpointDecision}
     />}
+    <DungeonBossRoomNotice view={bossRoom} canMutate={props.canMutate} onReturnToTown={props.onRetreatParty} />
     <DungeonFarmVocationNotice heroNames={farmVocations} />
     {/* Everything around the fight is drawn at 80 % (CDI-104). */}
     <div className="grid grid-cols-1 items-start gap-3">
-      <CurrentEncounterPanel view={encounter} canMutate={props.canMutate && !checkpointPending && !journey.halted && !journey.awaitingFarmSelection} activeHeroCount={activeHeroCount} isExploring={props.isExploring} animationsEnabled={animationsEnabled} animationsRunning={animationsRunning} onExplore={props.onExplore} onToggleAnimations={toggleAnimations} playbackSpeed={props.playbackSpeed} actionSpeed={props.encounterPlayback?.speed} onChangePlaybackSpeed={props.onChangePlaybackSpeed} />
-      <div className="min-w-0 [zoom:0.8]"><DungeonProgressControls view={progress} journey={journey} autoExplore={props.autoExplore} canMutate={props.canMutate && !checkpointPending} encounterActive={Boolean(props.activeEncounter)} activeHeroCount={activeHeroCount} resetConfirming={resetConfirming} onChangeFloor={props.onChangeFloor} onToggleAutoExplore={props.onToggleAutoExplore} onRetreatParty={props.onRetreatParty} onResetLevel={handleReset} onResume={props.onResume} onSelectFarmZone={props.onSelectFarmZone} /></div>
+      <CurrentEncounterPanel view={encounter} canMutate={props.canMutate && !checkpointPending && !bossRoom?.closed && !journey.halted && !journey.awaitingFarmSelection} activeHeroCount={activeHeroCount} isExploring={props.isExploring} animationsEnabled={animationsEnabled} animationsRunning={animationsRunning} onExplore={props.onExplore} onToggleAnimations={toggleAnimations} playbackSpeed={props.playbackSpeed} actionSpeed={props.encounterPlayback?.speed} onChangePlaybackSpeed={props.onChangePlaybackSpeed} />
+      <div className="min-w-0 [zoom:0.8]"><DungeonProgressControls view={progress} journey={journey} autoExplore={props.autoExplore} canMutate={props.canMutate && !checkpointPending} bossRoomClosed={Boolean(bossRoom?.closed)} encounterActive={Boolean(props.activeEncounter)} activeHeroCount={activeHeroCount} resetConfirming={resetConfirming} onChangeFloor={props.onChangeFloor} onToggleAutoExplore={props.onToggleAutoExplore} onRetreatParty={props.onRetreatParty} onResetLevel={handleReset} onResume={props.onResume} onSelectFarmZone={props.onSelectFarmZone} /></div>
       <div className="min-w-0 [zoom:0.8]"><DungeonPartyWorkspace party={party.party} reserves={party.reserves} selectedHeroId={resolvedSelectedId} selectedHero={selectedHeroView} equipment={equipment} skills={skills} canMutate={props.canMutate && !props.activeEncounter && props.dungeonProgress.expedition.phase === "preparing"} onSelectHero={setSelectedHeroId} onToggleHeroActive={props.onToggleHeroActive} /></div>
       <div className="min-w-0 [zoom:0.8]"><DungeonHistoryPanel view={history} onClearBattleLogs={props.onClearBattleLogs} /></div>
     </div>

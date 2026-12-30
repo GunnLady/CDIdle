@@ -538,6 +538,7 @@ export default function App() {
     floor: dungeon.activeDungeonFloor,
     room: dungeon.activeDungeonRoom,
     autoExplore: dungeon.autoExplore,
+    highestFloorReached: dungeon.highestFloorReached,
     encounter: currentEncounter,
     isExploring: dungeonAutomation.isRunning,
     canMutate,
@@ -650,6 +651,7 @@ export default function App() {
                 dungeonProgress={dungeon.dungeonProgress}
                 battleLogs={dungeonLogs}
                 highestFloorReached={dungeon.highestFloorReached}
+                campLevel={town.buildings.guilde ?? 0}
                 canMutate={canMutate}
                 onToggleAutoExplore={handleToggleAutoExplore}
                 activeEncounter={currentEncounter}

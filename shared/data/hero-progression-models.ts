@@ -70,13 +70,28 @@ export const HARMONIZED_LEVEL_BANDS_HERO_PROGRESSION_MODEL: HeroProgressionModel
   },
 };
 
+/** Quick first levels that join the previous curve at level 16 (CDI-175). */
+export const QUICK_START_HERO_PROGRESSION_MODEL: HeroProgressionModel = {
+  id: "quick-start-v3",
+  maxLevel: HERO_MAX_LEVEL,
+  xpCurve: {
+    kind: "level-banded",
+    levelBands: [
+      { firstDestinationLevel: 2, firstLevelXp: 60, growthFactor: 1.3 },
+      { firstDestinationLevel: 10, firstLevelXp: 560, growthFactor: 1.295 },
+      { firstDestinationLevel: 16, firstLevelXp: 2_640, growthFactor: 1.2 },
+    ],
+  },
+};
+
 export const HERO_PROGRESSION_MODELS: Readonly<Record<HeroProgressionModelId, HeroProgressionModel>> = {
   "legacy-global-v1": LEGACY_HERO_PROGRESSION_MODEL,
   "harmonized-t0-t1-v1": PUBLISHED_TIER_DEPENDENT_HERO_PROGRESSION_MODEL,
   "harmonized-level-bands-v2": HARMONIZED_LEVEL_BANDS_HERO_PROGRESSION_MODEL,
+  "quick-start-v3": QUICK_START_HERO_PROGRESSION_MODEL,
 };
 
-export const CURRENT_HERO_PROGRESSION_MODEL = HARMONIZED_LEVEL_BANDS_HERO_PROGRESSION_MODEL;
+export const CURRENT_HERO_PROGRESSION_MODEL = QUICK_START_HERO_PROGRESSION_MODEL;
 export const CURRENT_HERO_PROGRESSION_MODEL_ID = CURRENT_HERO_PROGRESSION_MODEL.id;
 
 export function getHeroProgressionModel(id: HeroProgressionModelId): HeroProgressionModel {

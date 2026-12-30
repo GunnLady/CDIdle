@@ -1,6 +1,6 @@
 import type { AuthoritativeDungeonState } from "../../shared/domain/authoritative-dungeon";
 import type { CanonicalDungeonEncounterRecord } from "../../shared/contracts/authoritative";
-import { isMajorBossFloor } from "../../shared/domain/dungeon-progression";
+import { isBossRoomClosed, isMajorBossFloor } from "../../shared/domain/dungeon-progression";
 import {
   type DungeonXpRewardSource,
 } from "../../shared/domain/dungeon-xp-rewards";
@@ -134,6 +134,7 @@ export type LongCampaignReport = {
   roster: number;
   partyOfFourSeconds?: number;
   vocationChoices: number;
+  closedBossRooms: number;
   automaticClassTransitions: number;
   finalLevels: number[];
   finalClasses: Hero["classType"][];
@@ -325,6 +326,7 @@ export function runNormalModeCampaign(profile: RewardProfile, seed: number): Lon
     townStops: 0,
     roster: 0,
     vocationChoices: 0,
+    closedBossRooms: 0,
     automaticClassTransitions: 0,
     finalLevels: [],
     finalClasses: [],
@@ -423,6 +425,15 @@ export function runNormalModeCampaign(profile: RewardProfile, seed: number): Lon
       state = departForDungeon(state);
       itemsSinceTown = 0;
       report.townStops += 1;
+    }
+
+    const atDoor = state.dungeonProgress.expedition;
+    if (atDoor.phase === "running" && isBossRoomClosed({
+      ...atDoor, highestFloorReached: state.highestFloorReached, heroCount: atDoor.segmentHeroIds.length,
+    })) {
+      state = play(state, { type: "dungeon.retreat", dungeonId: UNDERCITY_DUNGEON_ID });
+      report.closedBossRooms += 1;
+      continue;
     }
 
     const floor = state.activeDungeonFloor;

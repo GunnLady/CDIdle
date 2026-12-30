@@ -12,6 +12,7 @@ export default function DungeonProgressControls(props: {
   autoExplore: boolean;
   canMutate: boolean;
   encounterActive: boolean;
+  bossRoomClosed?: boolean;
   activeHeroCount: number;
   resetConfirming: boolean;
   onChangeFloor: (direction: "prev" | "next") => void;
@@ -25,8 +26,8 @@ export default function DungeonProgressControls(props: {
   const progressionUnavailable = props.journey.awaitingFarmSelection;
   const navigationDisabled = props.encounterActive || props.journey.halted || progressionUnavailable || props.journey.mode === "farm";
   const farmZoneSelectionDisabled = props.journey.mode === "farm" && !props.journey.halted;
-  const autoDisabled = !props.canMutate || props.journey.halted || progressionUnavailable || (!props.autoExplore && noParty);
-  const autoUnavailableReason = !props.canMutate ? "Lecture seule" : props.journey.halted ? "Reprenez l’expédition" : progressionUnavailable ? "Choisissez une zone à farmer" : !props.autoExplore && noParty ? "Aucun héros actif" : undefined;
+  const autoDisabled = !props.canMutate || props.journey.halted || progressionUnavailable || props.bossRoomClosed || (!props.autoExplore && noParty);
+  const autoUnavailableReason = !props.canMutate ? "Lecture seule" : props.journey.halted ? "Reprenez l’expédition" : progressionUnavailable ? "Choisissez une zone à farmer" : props.bossRoomClosed ? "Salle du boss fermée" : !props.autoExplore && noParty ? "Aucun héros actif" : undefined;
   const autoAction = <Button type="button" variant={props.autoExplore ? "primary" : "secondary"} size="sm" disabled={autoDisabled} onClick={props.onToggleAutoExplore} className="whitespace-nowrap uppercase">{props.autoExplore ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{props.autoExplore ? "Arrêter l’auto" : "Exploration auto"}</Button>;
   return <Panel title="Progression" subtitle={`Étage ${props.view.floor} · Salle ${props.view.room}/${props.view.roomCount}`} testId="dungeon-progression-panel" variant="strong" compact>
     <div className="flex flex-wrap items-center gap-2">
