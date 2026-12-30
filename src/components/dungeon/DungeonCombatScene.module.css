@@ -98,9 +98,6 @@
   --actor-aura-glow: rgb(220 38 38 / 72%);
 }
 
-/* Heroes at ease fill less of their image than on guard: drawn larger, in the special rooms and after a fight (CDI-104). */
-.actor[data-visual-pose="neutral"] { --room-scale: 1.25; }
-
 /* The chosen hero walks up to the device (CDI-129, CDI-115). */
 .scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor { transition: left calc(500ms * var(--timing-scale, 1)) ease-in-out; }
 .scene:is([data-encounter-kind="enigma"], [data-encounter-kind="trap"], [data-encounter-kind="ambush"], [data-encounter-kind="ritual"], [data-encounter-kind="obstacle"], [data-encounter-kind="negotiation"]) .actor[data-active="true"] .sprite { animation: none; }
@@ -224,8 +221,8 @@
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
   max-width: none;
-  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
-  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
   object-fit: contain;
   object-position: center bottom;
   image-rendering: auto;
@@ -748,8 +745,7 @@
   position: absolute;
   z-index: 40;
   left: var(--effect-origin-x, 50%);
-  /* Follows the head of the heroes at ease, drawn larger. */
-  top: var(--effect-origin-y, calc(-1rem + var(--effect-lane-y, 0rem) - var(--actor-visual-height) * (var(--room-scale, 1) - 1)));
+  top: var(--effect-origin-y, calc(-1rem + var(--effect-lane-y, 0rem)));
   width: max-content;
   color: #fff1d6;
   font-family: "Grenze", serif;
@@ -1015,8 +1011,8 @@
   position: absolute;
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
-  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
-  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
   mask-mode: alpha;
   mask-position: center bottom;
   mask-repeat: no-repeat;
@@ -1290,8 +1286,8 @@
   z-index: 1;
   left: var(--visual-anchor-x);
   bottom: calc(100% - var(--visual-anchor-y));
-  width: calc(100% * var(--visual-scale) * var(--room-scale, 1));
-  height: calc(100% * var(--visual-scale) * var(--room-scale, 1));
+  width: calc(100% * var(--visual-scale));
+  height: calc(100% * var(--visual-scale));
   max-width: none;
   object-fit: contain;
   object-position: center bottom;

@@ -2,8 +2,8 @@
 .label {
   position: absolute;
   z-index: 41;
-  /* Above the head, also where heroes at ease are drawn larger. */
-  top: calc(var(--actor-visual-height) * (1 - var(--room-scale, 1)) - 1.2rem);
+  /* Above the head. */
+  top: -1.2rem;
   left: 50%;
   width: max-content;
   color: #ffb84d;

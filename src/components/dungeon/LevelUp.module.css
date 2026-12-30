@@ -2,11 +2,11 @@
 .layer {
   position: absolute;
   z-index: 3;
-  /* Around the hero, drawn larger once at ease (CDI-104). */
-  top: calc(var(--actor-visual-height) * (1.04 - 1.16 * var(--room-scale, 1)));
-  left: calc(50% - 60% * var(--room-scale, 1));
-  width: calc(120% * var(--room-scale, 1));
-  height: calc(var(--actor-visual-height) * 1.16 * var(--room-scale, 1));
+  /* Around the hero. */
+  top: calc(var(--actor-visual-height) * -0.12);
+  left: -10%;
+  width: 120%;
+  height: calc(var(--actor-visual-height) * 1.16);
   overflow: visible;
   pointer-events: none;
 }
@@ -14,7 +14,7 @@
 .label {
   position: absolute;
   z-index: 41;
-  top: calc(var(--actor-visual-height) * (1 - var(--room-scale, 1)) - 1.9rem);
+  top: -1.9rem;
   left: 50%;
   width: max-content;
   color: #ffe08a;

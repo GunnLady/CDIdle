@@ -727,6 +727,20 @@ test("keeps the PC combat scene composed at the 1024px / 200% zoom equivalent", 
   await expectCombatSceneContained(page);
 });
 
+test("draws a hero at the same size on guard and at ease", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  // Both Novice images hold the same body height: only the scene could make a hero grow or shrink.
+  const drawnHeights = async (options: string, pose: string) => {
+    await page.goto(`/tests/browser/fixtures/dungeon-harness.html?combat-scene=1&heroes=Novice_Female_0,Novice_Male_0&${options}`);
+    const sprites = page.locator(`[data-testid='dungeon-combat-actor'][data-visual-pose='${pose}'] img`);
+    await expect(sprites.first()).toBeVisible();
+    return sprites.evaluateAll((images) => images.map((image) => (image as HTMLImageElement).offsetHeight));
+  };
+  const onGuard = await drawnHeights("step=3", "combat_idle");
+  expect(onGuard.length).toBeGreaterThan(0);
+  expect(await drawnHeights("complete=1", "neutral")).toEqual(onGuard);
+});
+
 test("keeps dodge, critical, KO, result and reduced motion tied to the authoritative step", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
 
