@@ -17,9 +17,6 @@ des idle games. Le mode normal se termine au Roi des Rats, vers le niveau 24
 
 ## Commandes
 
-`run-loot-economy-harness.mjs` ne fonctionne plus depuis les jalons du
-9 septembre 2026 : il modifie le texte de l'ancienne campagne.
-
 ```powershell
 npm.cmd run test:xp-simulation
 npm.cmd run test:xp-tier1

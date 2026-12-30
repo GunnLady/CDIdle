@@ -1,5 +1,9 @@
 # Bestiaire thématique — expérience harness v1
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 Statut : expérimentation uniquement. Aucun catalogue, contrat, écran, sauvegarde
 ou moteur du jeu n'est modifié par cette expérience. Les modifications du dépôt
 antérieures à cette expérience restent présentes et ne font pas partie du lot.

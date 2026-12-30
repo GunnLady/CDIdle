@@ -1,5 +1,9 @@
 # Les Dessous de la Cité — harness de 50 étages
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 Version actuelle : undercity-theme-pools-v1, avec progression personnelle, farm, pools de loot thématiques et série du Roi des Rats recalibrée. La campagne undercity-50-v3 reste la validation historique du contenu de base. Uniquement scripts de simulation ; aucune intégration front, backend ou sauvegarde. Les expériences précédentes à quatre zones et les groupes collectifs restent des résultats historiques, pas la définition actuelle.
 
 Le harness éprouve les règles fonctionnelles validées. Les taux, coûts, quantités et autres paramètres d'équilibrage peuvent varier lorsqu'ils sont signalés comme expérimentaux. Une modification de comportement fonctionnel doit être discutée et validée avant d'être introduite dans un profil de test ; un résultat du harness ne vaut jamais validation produit par lui-même.

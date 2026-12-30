@@ -1,5 +1,9 @@
 # Essais de rythme idle — 6 septembre 2026
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 La dernière décision utilisateur retire toutes les anciennes directions et
 cibles arbitraires : quota de loot 1–3, forge 1–2 améliorations par tranche,
 hausse obligatoire des tentatives et durée/ralentissement imposés.

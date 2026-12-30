@@ -1,5 +1,9 @@
 # Expériences loot/forge — reprise du 5 septembre 2026
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 > Rapport historique v1. [Idle-rhythm-v4](loot-idle-rhythm-v4.md) remplace ses
 > critères produit et décrit le comportement loot maintenant canonique.
 

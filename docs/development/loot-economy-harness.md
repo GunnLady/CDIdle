@@ -1,5 +1,9 @@
 # Calibration du loot et de l'économie — 5 septembre 2026
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 > Rapport historique. Les critères produit de ce document sont remplacés par
 > [idle-rhythm-v4](loot-idle-rhythm-v4.md), qui contient les résultats audités
 > et l'implémentation loot retenue. Les mesures ci-dessous restent valides dans

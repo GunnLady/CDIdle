@@ -1,5 +1,9 @@
 # Forge idle — pilote budget et recherche de procs, v3
 
+> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 > Rapport historique v3. [Idle-rhythm-v4](loot-idle-rhythm-v4.md) conserve ses
 > résultats comme observations et décrit le comportement loot canonique. Les
 > variantes de forge et de recyclage restent expérimentales.
