@@ -17,7 +17,7 @@ describe("authoritative dungeon challenges", () => {
       name: "Probable",
       baseStats: { str: 1, agi: 44, end: 1, int: 1, wiz: 1, dex: 43, luk: 10 },
     });
-    const nextValues = [0.6, 0.99]; // trap, then no material
+    const nextValues = [0.6, 0.99]; // trap, then no material (the challenge roll uses nextInt)
     let nextDraws = 0;
     let nextIntDraws = 0;
     const rng: Rng = {
@@ -52,28 +52,30 @@ describe("authoritative dungeon challenges", () => {
       luck: 1,
       primaryLabel: "AGI",
       secondaryLabel: "DEX",
-      probabilityPercent: 100,
+      gearBonus: 0,
+      probabilityPercent: 90,
     }));
     expect(result.encounter.transcript).toContainEqual(expect.objectContaining({
       type: "challenge.attempted",
-      difficulty: 56,
-      luckRoll: 1,
+      difficulty: 58,
+      roll: 100,
+      requiredRoll: 11,
     }));
     expect(result.encounter.transcript.filter((event) => event.type === "reward.xp"))
       .toEqual([
-        expect.objectContaining({ heroId: "raw-score", source: "challenge", floor: 20, xp: 36 }),
-        expect.objectContaining({ heroId: "probable", source: "challenge", floor: 20, xp: 36 }),
+        expect.objectContaining({ heroId: "raw-score", source: "challenge", floor: 20, xp: 40 }),
+        expect.objectContaining({ heroId: "probable", source: "challenge", floor: 20, xp: 40 }),
       ]);
     expect(nextDraws).toBe(2);
     expect(nextIntDraws).toBe(1);
   });
 
   it.each([
-    ["trap", 0.60, 95, 100],
-    ["enigma", 0.66, 100, 90],
-    ["ambush", 0.72, 95, 100],
-    ["ritual", 0.79, 100, 90],
-    ["obstacle", 0.82, 97, 100],
+    ["trap", 0.60, 900, 1_000],
+    ["enigma", 0.66, 1_000, 800],
+    ["ambush", 0.72, 900, 1_000],
+    ["ritual", 0.79, 1_000, 800],
+    ["obstacle", 0.82, 930, 1_000],
   ] as const)("applies the bounded %s failure consequence and no reward", (
     kind,
     encounterRoll,
@@ -83,8 +85,8 @@ describe("authoritative dungeon challenges", () => {
     const heroes = ["selected", "ally"].map((id) => makeHero({
       id,
       name: id,
-      currentHp: 100,
-      currentMana: 100,
+      currentHp: 1_000,
+      currentMana: 1_000,
       calculatedStats: {
         ...makeHero().calculatedStats,
         maxHp: 1_000,
@@ -116,9 +118,30 @@ describe("authoritative dungeon challenges", () => {
     expect(result.state.heroes[0]).toMatchObject({ currentHp: expectedHp, currentMana: expectedMana });
     expect(result.state.heroes[1]).toMatchObject({
       currentHp: expectedHp,
-      currentMana: 100,
+      currentMana: expectedMana,
     });
     expect(result.state.heroes.every((hero) => hero.currentHp > 0)).toBe(true);
+  });
+
+  it("never wears a hero below a tenth of their health, nor heals one already lower", () => {
+    const heroes = [1_000, 150, 60, 0].map((currentHp) => makeHero({
+      id: `hp-${currentHp}`,
+      currentHp,
+      calculatedStats: { ...makeHero().calculatedStats, maxHp: 1_000, hp: 1_000 },
+    }));
+    const result = resolveAuthoritativeDungeonEncounter({
+      ...initialTownState(42),
+      activeDungeonFloor: 20,
+      activeDungeonRoom: 1,
+      highestFloorReached: 20,
+      resources: makeResources(),
+      heroes,
+      currentEncounter: null,
+      encounterHistory: [],
+      autoExplore: true,
+    }, "failed-trap-low-health", { next: () => 0.60, nextInt: () => 0 }, { challengeDifficultyResolver: () => 10_000 });
+    expect(result.encounter).toMatchObject({ kind: "trap", outcome: "defeat" });
+    expect(result.state.heroes.map((hero) => hero.currentHp)).toEqual([900, 100, 60, 0]);
   });
 
   it("caps a failed negotiation at three ordinary combat gold rewards", () => {

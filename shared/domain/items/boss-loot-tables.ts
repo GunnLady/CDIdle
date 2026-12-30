@@ -44,7 +44,7 @@ export const BOSS_LOOT_TABLES_REGISTRY: Record<string, BossLootTable> = {
       { rarity: "rare", chance: 0.20, levelMin: 0, levelMax: 9 },
       { rarity: "epic", chance: 0.02, levelMin: 0, levelMax: 9 },
     ],
-    blueprints: [{ chance: 0.05, levelMin: 0, levelMax: 10 }],
+    blueprints: [{ chance: 1, levelMin: 0, levelMax: 10 }],
   },
   "Chef de Meute Orc Blindé": {
     bossName: "Chef de Meute Orc Blindé",
@@ -59,7 +59,7 @@ export const BOSS_LOOT_TABLES_REGISTRY: Record<string, BossLootTable> = {
       { rarity: "rare", chance: 0.40, levelMin: 10, levelMax: 15 },
       { rarity: "epic", chance: 0.05, levelMin: 10, levelMax: 15 },
     ],
-    blueprints: [{ chance: 0.05, levelMin: 10, levelMax: 15 }],
+    blueprints: [{ chance: 1, levelMin: 10, levelMax: 15 }],
   },
   "Gardien du Portail en Obsidienne": {
     bossName: "Gardien du Portail en Obsidienne",
@@ -74,7 +74,7 @@ export const BOSS_LOOT_TABLES_REGISTRY: Record<string, BossLootTable> = {
       { rarity: "rare", chance: 0.50, levelMin: 10, levelMax: 25 },
       { rarity: "epic", chance: 0.10, levelMin: 10, levelMax: 25 },
     ],
-    blueprints: [{ chance: 0.05, levelMin: 10, levelMax: 25 }],
+    blueprints: [{ chance: 1, levelMin: 10, levelMax: 25 }],
   },
   "La Liche Éternelle 'Malakor'": {
     bossName: "La Liche Éternelle 'Malakor'",
@@ -89,7 +89,7 @@ export const BOSS_LOOT_TABLES_REGISTRY: Record<string, BossLootTable> = {
       { rarity: "epic", chance: 0.25, levelMin: 20, levelMax: 35 },
       { rarity: "legendary", chance: 0.05, levelMin: 20, levelMax: 35 },
     ],
-    blueprints: [{ chance: 0.05, levelMin: 20, levelMax: 35 }],
+    blueprints: [{ chance: 1, levelMin: 20, levelMax: 35 }],
   },
   "Sinueux Dragon Rouge Primordial": {
     bossName: "Sinueux Dragon Rouge Primordial",
@@ -103,6 +103,6 @@ export const BOSS_LOOT_TABLES_REGISTRY: Record<string, BossLootTable> = {
       { rarity: "epic", chance: 0.50, levelMin: 30, levelMax: 50 },
       { rarity: "legendary", chance: 0.15, levelMin: 30, levelMax: 50 },
     ],
-    blueprints: [{ chance: 0.05, levelMin: 30, levelMax: 50 }],
+    blueprints: [{ chance: 1, levelMin: 30, levelMax: 50 }],
   },
 };

@@ -45,8 +45,8 @@ chaque héros, candidat d'onboarding et recrutement en attente, la conversion
 conserve `xp / xpNeeded`, arrondit vers le bas et ne consomme aucun tirage RNG.
 L'identifiant rend cette conversion idempotente.
 
-Les modèles de récompenses donjon `level-aligned-v3` et de difficulté des défis
-`undercity-normal-mode-v4` ne sont pas persistés dans le snapshot. Leur
+Les modèles de récompenses donjon `level-aligned-v4` et de difficulté des défis
+`undercity-normal-mode-v5` ne sont pas persistés dans le snapshot. Leur
 activation ne déclenche donc aucune migration et ne réécrit jamais l'XP déjà
 acquise. Un replay retourne le résultat de commande persisté au lieu de
 recalculer les récompenses avec la politique courante.

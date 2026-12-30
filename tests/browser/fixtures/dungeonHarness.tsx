@@ -825,7 +825,7 @@ function createChallengeRecord(
         type: "challenge.attempted",
         heroId: "archer-history",
         heroName: "Céleste",
-        luckRoll: 4,
+        roll: 84,
         score: 18,
         difficulty: 20,
         message: "Céleste tente l'épreuve.",

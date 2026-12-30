@@ -181,7 +181,8 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       0.00, 0.00, // guaranteed uncommon material and count
       0.99, // rare material skipped
       0.99, 0.99, 0.99, // item lines skipped
-      0.99, // blueprint skipped
+      0.99, // major bosses always give a plan (CDI-177)
+      0.00, // which plan
     ]);
     const result = resolveAuthoritativeDungeonEncounter(state({
       activeDungeonFloor: 10,
@@ -208,7 +209,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       },
     });
 
-    expect(tape.draws()).toBe(13);
+    expect(tape.draws()).toBe(14);
     expect(result.encounter).toMatchObject({
       kind: "fight",
       room: 50,
@@ -456,7 +457,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     });
     const tape = tapeRng([
       encounterRoll,
-      0.00, // luck roll
+      0.99, // challenge roll
       0.99, // no material
     ]);
     const result = resolveAuthoritativeDungeonEncounter(
@@ -498,7 +499,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       ]));
     }
     expect(result.encounter.transcript).toContainEqual(expect.objectContaining({
-      type: "reward.xp", source: "challenge", floor: 1, xp: 21,
+      type: "reward.xp", source: "challenge", floor: 1, xp: 23,
     }));
   });
 
@@ -509,7 +510,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
     });
     const tape = tapeRng([
       0.67, // encounter -> enigma
-      0.00, // luck roll
+      0.99, // challenge roll
       0.99, // no material
     ]);
     const result = resolveAuthoritativeDungeonEncounter(
@@ -529,10 +530,10 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
   });
 
   it.each([
-    ["trap", 0.60, 19, 20, 50],
-    ["enigma", 0.67, 20, 18, 50],
-    ["ambush", 0.73, 19, 20, 50],
-    ["ritual", 0.79, 20, 18, 50],
+    ["trap", 0.60, 18, 20, 50],
+    ["enigma", 0.67, 20, 16, 50],
+    ["ambush", 0.73, 18, 20, 50],
+    ["ritual", 0.79, 20, 16, 50],
     ["obstacle", 0.85, 19, 20, 50],
     ["negotiation", 0.90, 20, 20, 48],
   ] as const)("preserves the failed %s challenge consequence", (
@@ -2004,7 +2005,7 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
   it("preserves a failed stat-check mutation and consumes no reward rolls", () => {
     const tape = tapeRng([
       0.60, // encounter -> trap
-      0.00, // luck roll
+      0.00, // challenge roll
     ]);
     const source = state({
       heroes: [makeHero({
@@ -2028,11 +2029,11 @@ describe("authoritative dungeon golden behavior characterized from 640f89f", () 
       "challenge.failed",
       "challenge.trap.consequence",
     ]);
-    expect(result.state.heroes?.[0].currentHp).toBe(19);
+    expect(result.state.heroes?.[0].currentHp).toBe(18);
     expect(result.encounter.transcript.at(-1)).toMatchObject({
       type: "challenge.trap.consequence",
-      hpLossPercent: 5,
-      hpLossBasis: "current",
+      hpLossPercent: 10,
+      hpLossBasis: "max",
     });
     expect(result.state.activeDungeonRoom).toBe(2);
   });

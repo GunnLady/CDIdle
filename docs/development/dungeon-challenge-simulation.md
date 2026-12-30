@@ -29,9 +29,10 @@ La génération des profils utilise les vraies règles du jeu :
 ## Règle validée
 
 ```text
-score = attribut A + attribut B
-jet = entier uniforme entre 1 et LUK
-réussite si score + jet >= difficulté
+score = attribut A + attribut B + (somme des niveaux des objets portés / 12, arrondie en dessous)
+chance = part des valeurs 1..LUK qui, ajoutées au score, atteignent la difficulté
+chance gardée entre 25 % et 90 %, arrondie au pour cent
+réussite si un jet de 1 à 100 atteint 101 - chance
 ```
 
 Pour Embuscade et Négociation, `LUK` participe volontairement au score et au
@@ -39,28 +40,28 @@ jet. Le héros choisi est celui qui maximise la probabilité exacte de réussite
 Les égalités sont départagées par score, puis par LUK, puis par l'ordre stable
 du groupe.
 
-Un échec ne donne aucune XP et laisse avancer la salle. Les conséquences sont
-centralisées et non létales : piège et embuscade retirent 5 % des PV actuels
-du groupe, obstacle 3 %, énigme et rituel 10 % du mana actuel du héros choisi,
-et négociation 3 % de l'or courant avec un plafond égal à trois gains de combat
-ordinaire du même étage.
+Un échec ne donne aucune XP et laisse avancer la salle. Il use l'équipe avant le
+boss : piège et embuscade retirent à chaque héros 10 % de ses PV max, obstacle
+7 %, énigme et rituel 20 % du mana max. Un échec ne fait jamais descendre un
+héros sous 10 % de ses PV max. La négociation coûte 3 % de l'or, plafonnés à
+trois gains de combat ordinaire du même étage.
 
 ## Courbe canonique du runtime
 
 Le runtime et la simulation dédiée appliquent la courbe versionnée
-`undercity-normal-mode-v4`, calibrée par type sur un groupe réel de quatre
+`undercity-normal-mode-v5`, calibrée par type sur un groupe réel de quatre
 héros. Les valeurs intermédiaires sont interpolées et arrondies ; chaque
 courbe reste monotone, y compris après la dernière ancre. Le seuil effectif
-ajoute ensuite un décalage global de `+1`.
+ajoute ensuite un décalage global de `+2`.
 
 | Défi | Ancres `étage:difficulté` |
 |---|---|
-| Piège | `1:12, 10:34, 15:46, 20:55, 30:69, 40:77, 50:87` |
-| Énigme | `1:11, 10:34, 15:46, 20:53, 30:64, 40:71, 50:86` |
-| Embuscade | `1:12, 10:34, 15:40, 20:45, 30:57, 40:65, 50:77` |
-| Rituel | `1:11, 10:32, 15:50, 20:62, 30:78, 40:88, 50:108` |
-| Obstacle | `1:12, 10:36, 15:46, 20:58, 30:69, 40:75, 50:92` |
-| Négociation | `1:11, 10:34, 15:45, 20:48, 30:55, 40:60, 50:72` |
+| Piège | `1:18, 5:26, 10:37, 15:48, 20:56, 30:67, 40:79, 50:86` |
+| Énigme | `1:19, 5:26, 10:39, 15:49, 20:57, 30:70, 40:80, 50:88` |
+| Embuscade | `1:21, 5:27, 10:38, 15:44, 20:48, 30:52, 40:56, 50:57` |
+| Rituel | `1:18, 5:25, 10:37, 15:47, 20:53, 30:68, 40:77, 50:87` |
+| Obstacle | `1:18, 5:24, 10:35, 15:42, 20:48, 30:55, 40:62, 50:62` |
+| Négociation | `1:20, 5:27, 10:37, 15:42, 20:47, 30:55, 40:56, 50:60` |
 
 La salle ne modifie pas la difficulté : le seuil reste lisible pendant un
 étage. En progression, la courbe est portée par les paliers d'étage. En farm,
@@ -78,7 +79,7 @@ La simulation couvre :
   l'étage ;
 - un groupe cinq niveaux en retard, adapté et cinq niveaux en avance ;
 - la sélection par probabilité face à la sélection historique par score brut ;
-- les seuils impossibles et garantis ;
+- les limites de 25 % et 90 % ;
 - l'interpolation, l'extrapolation et un unique jet RNG.
 
 Les profils cinq niveaux en retard et en avance encadrent ce ratio observé. Le
@@ -98,8 +99,7 @@ les tests de `DungeonPanel` ainsi que le build de production.
 Le harness de campagne `npm.cmd run test:xp-tier1` complète cette preuve avec
 100 seeds distinctes, chacune rejouée sous les profils optimisé et moyen. Sa
 cible est `66,7 %` de réussite globale, avec une enveloppe explicite par bande
-et par type, et une dernière bande au moins deux points plus difficile que la
-première. Les mesures courantes sont dans
+et par type. Toutes les bandes visent la même réussite. Les mesures courantes sont dans
 [`hero-xp-progression-simulation.md`](hero-xp-progression-simulation.md).
 
 Le choix du candidat et la résolution conservent exactement un tirage RNG par

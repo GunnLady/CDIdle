@@ -6,8 +6,8 @@ La progression repose sur deux politiques versionnées et indépendantes :
 
 | Politique | Identifiant | Responsabilité |
 |---|---|---|
-| seuils de niveaux | `harmonized-level-bands-v2` | calcule `xpNeeded` selon le niveau |
-| gains du donjon | `level-aligned-v3` | calcule le pool d'XP selon l'étage et la source |
+| seuils de niveaux | `quick-start-v3` | calcule `xpNeeded` selon le niveau |
+| gains du donjon | `level-aligned-v4` | calcule le pool d'XP selon l'étage et la source |
 
 Changer de vocation ne modifie ni le seuil courant ni le gain reçu. Les deux
 politiques vivent dans le domaine partagé et sont utilisées directement par le
@@ -15,9 +15,10 @@ résolveur autoritaire et les simulations.
 
 ## Courbe des seuils
 
-- passages vers les niveaux 2 à 10 : base `100`, croissance composée `1,30` ;
-- passage vers le niveau 11 : ancre `1 061` ;
-- passages suivants : croissance composée `1,20` ;
+- passages vers les niveaux 2 à 9 : base `60`, croissance composée `1,30` ;
+- passages vers les niveaux 10 à 15 : base `560`, croissance composée `1,295` ;
+- passages suivants : base `2 640`, croissance composée `1,20`, soit la courbe
+  précédente (CDI-175) ;
 - niveau maximal : 99.
 
 Le niveau, et lui seul, sélectionne la bande. Novice et T1 ont donc le même
@@ -34,7 +35,7 @@ source applique ensuite un multiplicateur :
 | combat régulier | 1,00 |
 | repos | 0,50 |
 | trésor | 0,75 |
-| défi réussi | 1,25 |
+| défi réussi | 1,4 |
 | élite | 2,50 |
 | boss majeur | 4,00 |
 | premier clear | 4,00 |

@@ -23,7 +23,7 @@ import {
   RAT_KING_SIGNATURE_PARAMETERS,
   createRatKingSignatureInstance,
 } from "./items/items_rat_king.ts";
-import { rollBlueprintReward } from "./items/blueprint-rewards.ts";
+import { rollBlueprintReward, TREASURE_BLUEPRINT_CHANCE } from "./items/blueprint-rewards.ts";
 import { nameItem } from "./items/naming.ts";
 import { resolveItemInstance } from "./items/scaling.ts";
 import {
@@ -1411,7 +1411,7 @@ function resolveNonFight(
       blueprints: itemBlueprints,
       source: "treasure",
       floor,
-      chance: 0.05,
+      chance: TREASURE_BLUEPRINT_CHANCE,
       rng,
     });
     itemBlueprints = blueprint.blueprints;
@@ -1516,12 +1516,12 @@ function resolveNonFight(
     const selected = selectBestDungeonChallengeCandidate(activeHeroes, details.statA, details.statB, difficulty);
     if (!selected) throw new Error("NO_ACTIVE_HERO");
     const challengeHeroesBefore = clone(heroes);
-    const challenge = rollDungeonChallenge(selected, difficulty, rng);
-    const luckRoll = challenge.luckRoll;
+    const challenge = rollDungeonChallenge(selected, rng);
+    const roll = challenge.roll;
     victory = challenge.success;
     const statAValue = selected.hero.baseStats[details.statA];
     const statBValue = selected.hero.baseStats[details.statB];
-    const probabilityPercent = Number((selected.successProbability * 100).toFixed(1));
+    const probabilityPercent = Math.round(selected.successProbability * 100);
     log(
       "encounter.started",
       `La chambre ${room} impose l'épreuve « ${details.name} ». ${details.description}`,
@@ -1535,7 +1535,8 @@ function resolveNonFight(
       "challenge.hero_selected",
       `${selected.hero.name} est le héros le plus qualifié (`
         + `${CANONICAL_HERO_STAT_PRESENTATION[details.statA].short} ${statAValue} + `
-        + `${CANONICAL_HERO_STAT_PRESENTATION[details.statB].short} ${statBValue} = ${selected.score}, `
+        + `${CANONICAL_HERO_STAT_PRESENTATION[details.statB].short} ${statBValue}`
+        + `${selected.gearBonus > 0 ? ` + équipement ${selected.gearBonus}` : ""} = ${selected.score}, `
         + `${probabilityPercent} % de réussite).`,
       "info",
       {
@@ -1548,6 +1549,7 @@ function resolveNonFight(
         secondaryLabel: CANONICAL_HERO_STAT_PRESENTATION[details.statB].short,
         primaryValue: statAValue,
         secondaryValue: statBValue,
+        gearBonus: selected.gearBonus,
         luck: selected.luck,
         successProbability: selected.successProbability,
         probabilityPercent,
@@ -1562,7 +1564,8 @@ function resolveNonFight(
         heroName: selected.hero.name,
         score: selected.score,
         luck: selected.luck,
-        luckRoll,
+        roll,
+        requiredRoll: selected.requiredRoll,
         difficulty,
         successProbability: selected.successProbability,
         probabilityPercent,
@@ -1597,10 +1600,10 @@ function resolveNonFight(
       }
       goldReward = applyLootModifiers("goldGain", goldReward, heroes);
       resources.gold = Number(resources.gold ?? 0) + goldReward;
-      log("challenge.succeeded", `Réussite : ${luckRoll} + ${selected.score} ≥ ${difficulty}.`, "victory", {
+      log("challenge.succeeded", `Réussite : jet de ${roll} sur 100, il fallait au moins ${selected.requiredRoll}.`, "victory", {
         heroId: selected.hero.id,
         heroName: selected.hero.name,
-        luckRoll,
+        roll,
         score: selected.score,
         difficulty,
         probabilityPercent,
@@ -1656,25 +1659,29 @@ function resolveNonFight(
       let goldLost = 0;
       if (kind === "trap" || kind === "ambush" || kind === "obstacle") {
         const fraction = kind === "trap"
-          ? DUNGEON_CHALLENGE_FAILURE_PARAMETERS.trapCurrentHpFraction
+          ? DUNGEON_CHALLENGE_FAILURE_PARAMETERS.trapMaxHpFraction
           : kind === "ambush"
-            ? DUNGEON_CHALLENGE_FAILURE_PARAMETERS.ambushCurrentHpFraction
-            : DUNGEON_CHALLENGE_FAILURE_PARAMETERS.obstacleCurrentHpFraction;
+            ? DUNGEON_CHALLENGE_FAILURE_PARAMETERS.ambushMaxHpFraction
+            : DUNGEON_CHALLENGE_FAILURE_PARAMETERS.obstacleMaxHpFraction;
+        const hpAfterFailure = (hero: Hero) => {
+          const protectedHp = Math.round(
+            hero.calculatedStats.maxHp * DUNGEON_CHALLENGE_FAILURE_PARAMETERS.protectedMaxHpFraction,
+          );
+          const wounded = hero.currentHp - Math.max(1, Math.round(hero.calculatedStats.maxHp * fraction));
+          return Math.max(1, Math.min(hero.currentHp, Math.max(protectedHp, wounded)));
+        };
         heroes = heroes.map((hero) => hero.isActive && hero.currentHp > 0
           ? {
               ...hero,
-              currentHp: Math.max(1, hero.currentHp - Math.max(1, Math.round(hero.currentHp * fraction))),
+              currentHp: hpAfterFailure(hero),
             }
           : hero);
       } else if (kind === "enigma" || kind === "ritual") {
         heroes = heroes.map((hero) => {
-          if (hero.id !== selected.hero.id) return hero;
-          const manaLost = hero.currentMana <= 0
-            ? 0
-            : Math.max(1, Math.round(
-                hero.currentMana
-                * DUNGEON_CHALLENGE_FAILURE_PARAMETERS.selectedHeroCurrentManaFraction,
-              ));
+          if (!hero.isActive || hero.currentHp <= 0) return hero;
+          const manaLost = Math.max(1, Math.round(
+            hero.calculatedStats.maxMana * DUNGEON_CHALLENGE_FAILURE_PARAMETERS.partyMaxManaFraction,
+          ));
           return { ...hero, currentMana: Math.max(0, hero.currentMana - manaLost) };
         });
       } else if (kind === "negotiation") {
@@ -1690,20 +1697,20 @@ function resolveNonFight(
         goldLost = Math.min(currentGold, proportionalLoss, cap);
         resources.gold = currentGold - goldLost;
       }
-      log("challenge.failed", `Échec : ${luckRoll} + ${selected.score} < ${difficulty}.`, "defeat", {
+      log("challenge.failed", `Échec : jet de ${roll} sur 100, il fallait au moins ${selected.requiredRoll}.`, "defeat", {
         heroId: selected.hero.id,
         heroName: selected.hero.name,
-        luckRoll,
+        roll,
         score: selected.score,
         difficulty,
         probabilityPercent,
       });
       const failureMessages: Record<Exclude<DungeonEncounterType, "fight" | "treasure" | "rest">, string> = {
-        trap: "Le piège s'active : l'escouade perd 5 % de ses PV actuels.",
-        enigma: `Un contrecoup psychique retire 10 % du mana actuel de ${selected.hero.name}.`,
-        ambush: "L'assaut surprise retire 5 % des PV actuels de l'escouade.",
-        ritual: `Le rituel instable retire 10 % du mana actuel de ${selected.hero.name}.`,
-        obstacle: "Le passage forcé retire 3 % des PV actuels de l'escouade.",
+        trap: "Le piège s'active : chaque héros perd 10 % de ses PV max.",
+        enigma: "Un contrecoup psychique retire à chaque héros 20 % de son mana max.",
+        ambush: "L'assaut surprise retire à chaque héros 10 % de ses PV max.",
+        ritual: "Le rituel instable retire à chaque héros 20 % de son mana max.",
+        obstacle: "Le passage forcé retire à chaque héros 7 % de ses PV max.",
         negotiation: `La négociation échoue et l'escouade perd ${goldLost} or.`,
       };
       log(
@@ -1713,10 +1720,10 @@ function resolveNonFight(
         {
           goldLost,
           hpLossPercent:
-            kind === "trap" || kind === "ambush" ? 5 : kind === "obstacle" ? 3 : 0,
-          hpLossBasis: kind === "trap" || kind === "ambush" || kind === "obstacle" ? "current" : null,
-          manaLossPercent: kind === "enigma" || kind === "ritual" ? 10 : 0,
-          manaLossBasis: kind === "enigma" || kind === "ritual" ? "selected-current" : null,
+            kind === "trap" || kind === "ambush" ? 10 : kind === "obstacle" ? 7 : 0,
+          hpLossBasis: kind === "trap" || kind === "ambush" || kind === "obstacle" ? "max" : null,
+          manaLossPercent: kind === "enigma" || kind === "ritual" ? 20 : 0,
+          manaLossBasis: kind === "enigma" || kind === "ritual" ? "party-max" : null,
           heroChanges: summarizeHeroChanges(challengeHeroesBefore, heroes),
         },
       );

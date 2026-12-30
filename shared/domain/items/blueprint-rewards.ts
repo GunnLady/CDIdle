@@ -5,6 +5,9 @@ import { ITEM_LIBRARY } from "./items.ts";
 
 export type BlueprintRewardSource = "boss" | "treasure";
 
+/** Major bosses always give a plan (boss-loot-tables.ts); chests one time in four. */
+export const TREASURE_BLUEPRINT_CHANCE = 0.25;
+
 export function rollBlueprintReward(options: {
   blueprints: CanonicalItemBlueprint[];
   source: BlueprintRewardSource;

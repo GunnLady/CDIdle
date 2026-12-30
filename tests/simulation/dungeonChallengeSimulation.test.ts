@@ -84,10 +84,10 @@ function simulateBalancedParties(
 }
 
 describe("dungeon challenge probability model", () => {
-  it("keeps the exact score + 1dLUK probability", () => {
-    expect(getDungeonChallengeSuccessProbability(10, 1, 12)).toBe(0);
-    expect(getDungeonChallengeSuccessProbability(11, 1, 12)).toBe(1);
-    expect(getDungeonChallengeSuccessProbability(9, 7, 12)).toBeCloseTo(5 / 7);
+  it("keeps the score + 1dLUK probability inside the two success limits", () => {
+    expect(getDungeonChallengeSuccessProbability(10, 1, 12)).toBe(0.25);
+    expect(getDungeonChallengeSuccessProbability(11, 1, 12)).toBe(0.9);
+    expect(getDungeonChallengeSuccessProbability(9, 7, 12)).toBe(0.71);
   });
 
   it("selects by actual success probability before raw score", () => {
@@ -97,7 +97,7 @@ describe("dungeon challenge probability model", () => {
     ], "str", "dex", 12);
 
     expect(selected?.hero.id).toBe("probability");
-    expect(selected?.successProbability).toBeCloseTo(5 / 7);
+    expect(selected?.successProbability).toBe(0.71);
   });
 
   it("keeps weak, adapted and advanced parties ordered on the approved curve", () => {

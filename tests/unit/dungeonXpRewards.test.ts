@@ -14,7 +14,7 @@ describe("canonical dungeon XP rewards", () => {
       regular_combat: 1,
       rest: 0.5,
       treasure: 0.75,
-      challenge: 1.25,
+      challenge: 1.4,
       elite: 2.5,
       major_boss: 4,
       floor_first_clear: 4,
@@ -33,7 +33,7 @@ describe("canonical dungeon XP rewards", () => {
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "regular_combat", 10)).toBe(36);
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "rest", 10)).toBe(18);
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "treasure", 10)).toBe(27);
-    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "challenge", 10)).toBe(45);
+    expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "challenge", 10)).toBe(50);
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "elite", 10)).toBe(90);
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "major_boss", 10)).toBe(144);
     expect(getPolicyXpPool(CANONICAL_DUNGEON_XP_REWARD_POLICY, "floor_first_clear", 10)).toBe(144);

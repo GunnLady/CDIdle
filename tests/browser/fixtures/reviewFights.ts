@@ -230,7 +230,7 @@ export const COMBAT_REVIEWS = {
   ] },
   /** CDI-130. */
   ambush: { title: "Embuscade", fights: [
-    ambush("solved", "Éventée", 3176299443, ["challenge.ambush.resolved", "reward.gold", "reward.material"]),
+    ambush("solved", "Éventée", 2993451709, ["challenge.ambush.resolved", "reward.gold", "reward.material"]),
     ambush("failed", "Surprise", 4112119562, ["challenge.ambush.consequence"]),
   ] },
   /** CDI-131. */
@@ -245,7 +245,7 @@ export const COMBAT_REVIEWS = {
   ] },
   /** CDI-133. */
   negotiation: { title: "Négociation", fights: [
-    negotiation("solved", "Accord", 1401181143, 900, ["challenge.negotiation.resolved", "reward.gold"]),
+    negotiation("solved", "Accord", 3211220652, 900, ["challenge.negotiation.resolved", "reward.gold"]),
     negotiation("failed", "Refus payant", 2732519868, 900, ["challenge.negotiation.consequence"]),
     negotiation("poor", "Refus sans or", 2732519868, 0, ["challenge.negotiation.consequence"]),
   ] },

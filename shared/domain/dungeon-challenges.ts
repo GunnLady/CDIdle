@@ -16,16 +16,25 @@ export type DungeonChallengeDifficultyResolver = (
   context?: { farm: boolean; partyLevel: number },
 ) => number;
 
-export const DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID = "undercity-normal-mode-v4" as const;
-export const DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET = 1;
+export const DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID = "undercity-normal-mode-v5" as const;
+export const DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET = 2;
 export const DUNGEON_CHALLENGE_FARM_LEVEL_BASELINE = 20;
 export const DUNGEON_CHALLENGE_FARM_DIFFICULTY_PER_LEVEL = 2;
 
+/** No challenge is ever lost or won in advance. */
+export const DUNGEON_CHALLENGE_MIN_SUCCESS = 0.25;
+export const DUNGEON_CHALLENGE_MAX_SUCCESS = 0.9;
+/** Item levels worn for one more point of score: about 1 at floor 10 and 6 at floor 50. */
+export const DUNGEON_CHALLENGE_ITEM_LEVELS_PER_POINT = 12;
+
+/** A failure wears the whole party down before the boss, and never knocks a hero out. */
 export const DUNGEON_CHALLENGE_FAILURE_PARAMETERS = {
-  trapCurrentHpFraction: 0.05,
-  ambushCurrentHpFraction: 0.05,
-  obstacleCurrentHpFraction: 0.03,
-  selectedHeroCurrentManaFraction: 0.10,
+  trapMaxHpFraction: 0.10,
+  ambushMaxHpFraction: 0.10,
+  obstacleMaxHpFraction: 0.07,
+  /** A hero already this low loses nothing more. */
+  protectedMaxHpFraction: 0.10,
+  partyMaxManaFraction: 0.20,
   negotiationCurrentGoldFraction: 0.03,
   negotiationRegularFightCap: 3,
 } as const;
@@ -35,12 +44,12 @@ type DungeonChallengeDifficultyAnchor = { floor: number; difficulty: number };
 export const DUNGEON_CHALLENGE_DIFFICULTY_ANCHORS: Readonly<
   Record<DungeonChallengeKind, readonly DungeonChallengeDifficultyAnchor[]>
 > = {
-  trap: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 55 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 77 }, { floor: 50, difficulty: 87 }],
-  enigma: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 53 }, { floor: 30, difficulty: 64 }, { floor: 40, difficulty: 71 }, { floor: 50, difficulty: 86 }],
-  ambush: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 40 }, { floor: 20, difficulty: 45 }, { floor: 30, difficulty: 57 }, { floor: 40, difficulty: 65 }, { floor: 50, difficulty: 77 }],
-  ritual: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 32 }, { floor: 15, difficulty: 50 }, { floor: 20, difficulty: 62 }, { floor: 30, difficulty: 78 }, { floor: 40, difficulty: 88 }, { floor: 50, difficulty: 108 }],
-  obstacle: [{ floor: 1, difficulty: 12 }, { floor: 10, difficulty: 36 }, { floor: 15, difficulty: 46 }, { floor: 20, difficulty: 58 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 75 }, { floor: 50, difficulty: 92 }],
-  negotiation: [{ floor: 1, difficulty: 11 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 45 }, { floor: 20, difficulty: 48 }, { floor: 30, difficulty: 55 }, { floor: 40, difficulty: 60 }, { floor: 50, difficulty: 72 }],
+  trap: [{ floor: 1, difficulty: 18 }, { floor: 5, difficulty: 26 }, { floor: 10, difficulty: 37 }, { floor: 15, difficulty: 48 }, { floor: 20, difficulty: 56 }, { floor: 30, difficulty: 67 }, { floor: 40, difficulty: 79 }, { floor: 50, difficulty: 86 }],
+  enigma: [{ floor: 1, difficulty: 19 }, { floor: 5, difficulty: 26 }, { floor: 10, difficulty: 39 }, { floor: 15, difficulty: 49 }, { floor: 20, difficulty: 57 }, { floor: 30, difficulty: 70 }, { floor: 40, difficulty: 80 }, { floor: 50, difficulty: 88 }],
+  ambush: [{ floor: 1, difficulty: 21 }, { floor: 5, difficulty: 27 }, { floor: 10, difficulty: 38 }, { floor: 15, difficulty: 44 }, { floor: 20, difficulty: 48 }, { floor: 30, difficulty: 52 }, { floor: 40, difficulty: 56 }, { floor: 50, difficulty: 57 }],
+  ritual: [{ floor: 1, difficulty: 18 }, { floor: 5, difficulty: 25 }, { floor: 10, difficulty: 37 }, { floor: 15, difficulty: 47 }, { floor: 20, difficulty: 53 }, { floor: 30, difficulty: 68 }, { floor: 40, difficulty: 77 }, { floor: 50, difficulty: 87 }],
+  obstacle: [{ floor: 1, difficulty: 18 }, { floor: 5, difficulty: 24 }, { floor: 10, difficulty: 35 }, { floor: 15, difficulty: 42 }, { floor: 20, difficulty: 48 }, { floor: 30, difficulty: 55 }, { floor: 40, difficulty: 62 }, { floor: 50, difficulty: 62 }],
+  negotiation: [{ floor: 1, difficulty: 20 }, { floor: 5, difficulty: 27 }, { floor: 10, difficulty: 37 }, { floor: 15, difficulty: 42 }, { floor: 20, difficulty: 47 }, { floor: 30, difficulty: 55 }, { floor: 40, difficulty: 56 }, { floor: 50, difficulty: 60 }],
 };
 
 export const getCanonicalDungeonChallengeDifficulty: DungeonChallengeDifficultyResolver = (floor, kind, context) => {
@@ -115,39 +124,61 @@ export const DUNGEON_CHALLENGE_DEFINITIONS: Readonly<Record<DungeonChallengeKind
 export type DungeonChallengeCandidate<THero> = {
   hero: THero;
   score: number;
+  /** The part of the score that comes from the items worn. */
+  gearBonus: number;
   luck: number;
+  /** The roll out of 100 must reach this. */
+  requiredRoll: number;
   successProbability: number;
 };
 
+type ChallengeHero = {
+  baseStats: CanonicalHeroBaseStats;
+  equipment?: Partial<Record<string, { itemLevel?: number } | null>>;
+};
+
+/** Luck widens the chance; the result is a whole percentage kept between the two success limits. */
 export function getDungeonChallengeSuccessProbability(
   score: number,
   luck: number,
   difficulty: number,
 ): number {
   const safeLuck = Math.max(1, Math.floor(Number.isFinite(luck) ? luck : 1));
-  const minimumSuccessfulRoll = Math.ceil(difficulty - score);
-  if (minimumSuccessfulRoll <= 1) return 1;
-  if (minimumSuccessfulRoll > safeLuck) return 0;
-  return (safeLuck - minimumSuccessfulRoll + 1) / safeLuck;
+  const winningFaces = safeLuck - Math.ceil(difficulty - score) + 1;
+  const chance = Math.min(
+    DUNGEON_CHALLENGE_MAX_SUCCESS,
+    Math.max(DUNGEON_CHALLENGE_MIN_SUCCESS, winningFaces / safeLuck),
+  );
+  return Math.round(chance * 100) / 100;
 }
 
-export function evaluateDungeonChallengeCandidate<THero extends { baseStats: CanonicalHeroBaseStats }>(
+export function getDungeonChallengeGearBonus(hero: Pick<ChallengeHero, "equipment">): number {
+  const itemLevels = Object.values(hero.equipment ?? {})
+    .reduce((sum, item) => sum + (item ? item.itemLevel ?? 1 : 0), 0);
+  return Math.floor(itemLevels / DUNGEON_CHALLENGE_ITEM_LEVELS_PER_POINT);
+}
+
+export function evaluateDungeonChallengeCandidate<THero extends ChallengeHero>(
   hero: THero,
   statA: DungeonChallengeStat,
   statB: DungeonChallengeStat,
   difficulty: number,
 ): DungeonChallengeCandidate<THero> {
-  const score = hero.baseStats[statA] + hero.baseStats[statB];
-  const luck = Math.max(1, hero.baseStats.luk);
+  const gearBonus = getDungeonChallengeGearBonus(hero);
+  const score = hero.baseStats[statA] + hero.baseStats[statB] + gearBonus;
+  const luck = Math.max(1, Math.floor(hero.baseStats.luk));
+  const successProbability = getDungeonChallengeSuccessProbability(score, luck, difficulty);
   return {
     hero,
     score,
+    gearBonus,
     luck,
-    successProbability: getDungeonChallengeSuccessProbability(score, luck, difficulty),
+    requiredRoll: 101 - Math.round(successProbability * 100),
+    successProbability,
   };
 }
 
-export function selectBestDungeonChallengeCandidate<THero extends { baseStats: CanonicalHeroBaseStats }>(
+export function selectBestDungeonChallengeCandidate<THero extends ChallengeHero>(
   heroes: readonly THero[],
   statA: DungeonChallengeStat,
   statB: DungeonChallengeStat,
@@ -175,14 +206,11 @@ export function selectBestDungeonChallengeCandidate<THero extends { baseStats: C
   return best;
 }
 
+/** One roll out of 100: the higher, the better. */
 export function rollDungeonChallenge(
-  candidate: Pick<DungeonChallengeCandidate<unknown>, "score" | "luck">,
-  difficulty: number,
+  candidate: Pick<DungeonChallengeCandidate<unknown>, "requiredRoll">,
   rng: { nextInt(maxExclusive: number): number },
-): { luckRoll: number; success: boolean } {
-  const luckRoll = rng.nextInt(candidate.luck) + 1;
-  return {
-    luckRoll,
-    success: luckRoll + candidate.score >= difficulty,
-  };
+): { roll: number; success: boolean } {
+  const roll = rng.nextInt(100) + 1;
+  return { roll, success: roll >= candidate.requiredRoll };
 }

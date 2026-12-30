@@ -7,6 +7,7 @@ import {
   DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET,
   DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID,
   getCanonicalDungeonChallengeDifficulty,
+  getDungeonChallengeGearBonus,
   getDungeonChallengeSuccessProbability,
   rollDungeonChallenge,
   selectBestDungeonChallengeCandidate,
@@ -39,21 +40,21 @@ describe("dungeon challenge rules", () => {
   });
 
   it("applies the canonical party-of-four calibration anchors", () => {
-    expect(DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID).toBe("undercity-normal-mode-v4");
+    expect(DUNGEON_CHALLENGE_DIFFICULTY_MODEL_ID).toBe("undercity-normal-mode-v5");
     expect(DUNGEON_CHALLENGE_DIFFICULTY_ANCHORS.trap).toEqual([
-      { floor: 1, difficulty: 12 }, { floor: 10, difficulty: 34 }, { floor: 15, difficulty: 46 },
-      { floor: 20, difficulty: 55 }, { floor: 30, difficulty: 69 }, { floor: 40, difficulty: 77 },
-      { floor: 50, difficulty: 87 },
+      { floor: 1, difficulty: 18 }, { floor: 5, difficulty: 26 }, { floor: 10, difficulty: 37 },
+      { floor: 15, difficulty: 48 }, { floor: 20, difficulty: 56 }, { floor: 30, difficulty: 67 },
+      { floor: 40, difficulty: 79 }, { floor: 50, difficulty: 86 },
     ]);
     expect([1, 10, 15, 20, 30, 40, 50].map((floor) => (
       getCanonicalDungeonChallengeDifficulty(floor, "ritual")
-    ))).toEqual([12, 33, 51, 63, 79, 89, 109]);
+    ))).toEqual([20, 39, 49, 55, 70, 79, 89]);
     expect([1, 10, 15, 20, 30, 40, 50].map((floor) => (
       getCanonicalDungeonChallengeDifficulty(floor, "negotiation")
-    ))).toEqual([12, 35, 46, 49, 56, 61, 73]);
+    ))).toEqual([22, 39, 44, 49, 57, 58, 62]);
     expect(DUNGEON_CHALLENGE_FARM_LEVEL_BASELINE).toBe(20);
     expect(DUNGEON_CHALLENGE_FARM_DIFFICULTY_PER_LEVEL).toBe(2);
-    expect(DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET).toBe(1);
+    expect(DUNGEON_CHALLENGE_GLOBAL_DIFFICULTY_OFFSET).toBe(2);
     expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: false, partyLevel: 40 })).toBe(88);
     expect(getCanonicalDungeonChallengeDifficulty(50, "trap", { farm: true, partyLevel: 40 })).toBe(128);
   });
@@ -78,7 +79,7 @@ describe("dungeon challenge rules", () => {
   });
 
   it("selects the highest probability and preserves party order on a complete tie", () => {
-    const rawScore = { id: "raw", baseStats: { ...baseStats, str: 10, dex: 0, luk: 1 } };
+    const rawScore = { id: "raw", baseStats: { ...baseStats, str: 10, dex: 0, luk: 2 } };
     const probable = { id: "probable", baseStats: { ...baseStats, str: 9, dex: 0, luk: 7 } };
     expect(selectBestDungeonChallengeCandidate([rawScore, probable], "str", "dex", 12)?.hero.id)
       .toBe("probable");
@@ -88,25 +89,27 @@ describe("dungeon challenge rules", () => {
       .toBe("raw");
   });
 
-  it("consumes exactly one RNG draw and resolves both threshold sides", () => {
-    let draws = 0;
-    const rng = {
-      nextInt: (maxExclusive: number) => {
-        draws += 1;
-        return maxExclusive - 1;
-      },
-    };
-
-    expect(rollDungeonChallenge({ score: 10, luck: 5 }, 15, rng))
-      .toEqual({ luckRoll: 5, success: true });
-    expect(draws).toBe(1);
-    expect(rollDungeonChallenge({ score: 9, luck: 5 }, 15, rng))
-      .toEqual({ luckRoll: 5, success: false });
-    expect(draws).toBe(2);
+  it("counts the levels of the items worn in the score", () => {
+    const item = (itemLevel?: number) => ({ itemId: "progression_ring", rarity: "common" as const, itemLevel });
+    const hero = { baseStats, equipment: { mainHand: item(10), armor: item(13), accessory1: item(), offHand: null } };
+    expect(getDungeonChallengeGearBonus({})).toBe(0);
+    expect(getDungeonChallengeGearBonus(hero)).toBe(2);
+    expect(selectBestDungeonChallengeCandidate([hero], "str", "dex", 5)).toMatchObject({ gearBonus: 2, score: 4 });
   });
 
-  it("bounds exact probabilities at impossible and guaranteed outcomes", () => {
-    expect(getDungeonChallengeSuccessProbability(10, 1, 12)).toBe(0);
-    expect(getDungeonChallengeSuccessProbability(11, 1, 12)).toBe(1);
+  it("consumes exactly one roll out of 100 and resolves both threshold sides", () => {
+    const sizes: number[] = [];
+    const rolling = (roll: number) => ({ nextInt: (maxExclusive: number) => { sizes.push(maxExclusive); return roll - 1; } });
+    expect(rollDungeonChallenge({ requiredRoll: 34 }, rolling(34))).toEqual({ roll: 34, success: true });
+    expect(rollDungeonChallenge({ requiredRoll: 34 }, rolling(33))).toEqual({ roll: 33, success: false });
+    expect(sizes).toEqual([100, 100]);
+  });
+
+  it.each([1, 2, 3, 7, 50])("never makes a challenge certain or hopeless with %s luck", (luk) => {
+    const hero = { baseStats: { ...baseStats, luk } };
+    expect(getDungeonChallengeSuccessProbability(0, luk, 10_000)).toBe(0.25);
+    expect(getDungeonChallengeSuccessProbability(10_000, luk, 1)).toBe(0.9);
+    expect(selectBestDungeonChallengeCandidate([hero], "str", "dex", 10_000)?.requiredRoll).toBe(76);
+    expect(selectBestDungeonChallengeCandidate([hero], "str", "dex", 1)?.requiredRoll).toBe(11);
   });
 });

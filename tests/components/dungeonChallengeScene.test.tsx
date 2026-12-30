@@ -113,7 +113,7 @@ function challengeRecord(
         type: "challenge.attempted",
         heroId: "hero-c",
         heroName: "Céleste",
-        luckRoll: 4,
+        roll: 84,
         score: 18,
         difficulty: 20,
         message: "Céleste tente l'épreuve.",
