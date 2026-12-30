@@ -1,5 +1,9 @@
 # Série du Roi des Rats — fiches de conception
 
+> Les scripts d'expérience cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
+> commandes qui les utilisent ne fonctionnent plus.
+
 ## Statut
 
 Décisions validées et intégrées : Croc du Roi, Manteau des Exclus et Chaîne des tributs, chacun avec son blueprint ; un composant commun à leurs recettes. Niveau 35, rareté épique minimale, statistiques fixes, malus sur la version épique et aucun malus sur la version légendaire. Le harness et le jeu appliquent ces règles ; leur équilibrage reste configurable.

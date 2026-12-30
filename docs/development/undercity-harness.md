@@ -1,6 +1,6 @@
 # Les Dessous de la Cité — harness de 50 étages
 
-> Les scripts `loot-*` cités ici ont été supprimés le 30 décembre 2026, car ils ne
+> Les scripts d'expérience cités ici ont été supprimés le 30 décembre 2026, car ils ne
 > suivaient plus les règles du jeu. Ils restent dans l'historique Git ; les
 > commandes qui les utilisent ne fonctionnent plus.
 
