@@ -358,7 +358,7 @@ export type CanonicalGameCommand =
   | { type: "inventory.recycle"; instanceId: string }
   | { type: "inventory.recycle_many"; instanceIds: string[] }
   | { type: "inventory.lock"; instanceIds: string[]; locked: boolean }
-  | { type: 'forge.start'; recipeId: string; levelBandMin?: number }
+  | { type: "forge.start"; recipeId: string; heroId?: string }
   | { type: "forge.finalize"; previewId: string; acceptUpgrade?: boolean; chosenModifierStat?: string }
   | { type: "forge.cancel"; previewId: string }
   | { type: "cheat.grant_resources"; amounts: Partial<Record<"gold" | "food" | "wood" | "stone" | "ore", number>> }
@@ -468,12 +468,9 @@ function validateCanonicalCommandPayload(command: Record<string, unknown>): stri
       break;
     }
     case "forge.start":
-      if (!hasOnlyKeys(command, ["type", "recipeId", "levelBandMin"])) errors.push("command contains unsupported fields");
+      if (!hasOnlyKeys(command, ["type", "recipeId", "heroId"])) errors.push("command contains unsupported fields");
       requireString("recipeId");
-      if (command.levelBandMin !== undefined
-        && (![1, 6, 11, 16, 21, 26, 31, 36].includes(Number(command.levelBandMin)))) {
-        errors.push('command.levelBandMin must start a five-level item band');
-      }
+      if (command.heroId !== undefined) requireString("heroId");
       break;
     case "forge.finalize":
       if (!hasOnlyKeys(command, ["type", "previewId", "acceptUpgrade", "chosenModifierStat"])) errors.push("command contains unsupported fields");

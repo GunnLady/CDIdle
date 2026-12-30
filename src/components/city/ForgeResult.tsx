@@ -44,7 +44,7 @@ export default function ForgeResult({ pending, canMutate, onFinalize, onCancel }
     <div className="shrink-0 space-y-2 border-t border-ui-border-subtle pt-2">
       {!canMutate && <p className="text-[13px] text-amber-300">Lecture seule</p>}
       {confirmCancel ? <Alert variant="warning" title="Abandonner cette fabrication ?">
-        <p>L’objet sera perdu et les matériaux déjà dépensés ne seront pas remboursés.</p>
+        <p>L’objet sera perdu et l’or et les matériaux déjà dépensés ne seront pas remboursés.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setConfirmCancel(false)}>Garder l’objet</Button>
           <Button variant="danger" disabled={!canMutate} onClick={() => onCancel(pending.previewId)}>Confirmer l’abandon</Button>

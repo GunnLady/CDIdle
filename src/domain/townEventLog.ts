@@ -80,7 +80,7 @@ export function formatCanonicalTownEvent(event: Record<string, unknown>): TownEv
     return { message: `${FORGED_PREFIX}${itemName} obtenu en qualité ${rarity}${modifier}.`, type: "victory" };
   }
   if (event.type === "forge.preview_cancelled") {
-    return { message: "🔥 Forge annulée : les matériaux de base restent consumés.", type: "info" };
+    return { message: "🔥 Forge annulée : l’or et les matériaux de base restent dépensés.", type: "info" };
   }
   if ((event.type === "inventory.recycled" || event.type === "inventory.recycled_many") && Array.isArray(event.rewards)) {
     const rewards = event.rewards.map((reward) => {

@@ -166,7 +166,11 @@ const BUILDING_DEFINITIONS: readonly BuildingDefinition[] = [
   }, FORGE_PROGRESSION_LEVELS.map((entry) => entry.upgradeCost), vocationRequirement, (targetLevel) => {
     const progression = FORGE_PROGRESSION_LEVELS[targetLevel - 1]!;
     return targetLevel === 1
-      ? vocationRequirement
+      ? {
+          ...vocationRequirement,
+          requiredFloor: progression.requiredFloor,
+          desc: `Campement Niv. 1, Mine Niv. 1 et Étage atteint ${progression.requiredFloor}`,
+        }
       : { requiredFloor: progression.requiredFloor, desc: progression.requiredFloor > UNDERCITY_MAX_FLOOR
         ? "Mode difficile (à venir)"
         : `Étage atteint ${progression.requiredFloor}` };

@@ -25,11 +25,11 @@ import {
   getForgeLevelForItemLevel,
 } from "../../../shared/data/forge-progression.ts";
 import {
-  FORGE_CRAFT_COST,
   FORGE_RARITY_WEIGHTS,
+  getForgeBaseRarity,
+  getForgeCraftCost,
   getForgeRecycleRewards,
   getForgeUpgradeCost,
-  scaleForgeMaterialsForItemLevel,
 } from "../../../shared/domain/forge-economy.ts";
 export { FORGE_RARITY_WEIGHTS } from "../../../shared/domain/forge-economy.ts";
 export { DEFAULT_NOVICE_ITEM_BLUEPRINTS } from "./forge-blueprints.ts";
@@ -47,7 +47,7 @@ type Recipe = {
 };
 
 export type ForgeCommand =
-  | { type: 'forge.start'; recipeId: string; levelBandMin?: number; commandId?: string }
+  | { type: "forge.start"; recipeId: string; heroId?: string; commandId?: string }
   | { type: "forge.finalize"; previewId: string; acceptUpgrade?: boolean; chosenModifierStat?: string }
   | { type: "forge.cancel"; previewId: string }
   | { type: "inventory.recycle"; instanceId: string }
@@ -146,40 +146,20 @@ const ensureRarity = (rarity: unknown): ForgeRarity => {
   return rarity as ForgeRarity;
 };
 
-const FORGE_LEVEL_BAND_STARTS = FORGE_PROGRESSION_LEVELS.map((entry) => entry.itemLevelRange.min);
-
-function resolveForgeItemLevelRange(
-  recipe: Recipe,
-  requestedBandMin: number | undefined,
-  forgeLevel: number,
-): { minimum: number; maximum: number } {
-  if (recipe.powerModelId === 'legacy-fixed-v1') {
+/** The item is made for one hero, at their level or at the highest the forge can reach. */
+function resolveForgeItemLevel(state: CanonicalGameState, recipe: Recipe, heroId: string | undefined, forgeLevel: number): number {
+  if (recipe.powerModelId === "legacy-fixed-v1") {
     if (forgeLevel < getForgeLevelForItemLevel(recipe.equipLevel ?? recipe.levelRange.min)) {
-      throw new ForgeCommandError('ITEM_LEVEL_LOCKED', 'forge level band is locked');
+      throw new ForgeCommandError("ITEM_LEVEL_LOCKED", "forge level is too low for this item");
     }
-    return { minimum: recipe.levelRange.min, maximum: recipe.levelRange.min };
+    return recipe.levelRange.min;
   }
-  const maximumUnlockedLevel = Math.min(40, Math.max(1, forgeLevel) * 5);
-  const defaultBandMin = [...FORGE_LEVEL_BAND_STARTS]
-    .reverse()
-    .find((start) => start <= maximumUnlockedLevel && start <= recipe.levelRange.max)
-    ?? 1;
-  const bandMin = requestedBandMin ?? defaultBandMin;
-  if (!FORGE_LEVEL_BAND_STARTS.includes(bandMin as typeof FORGE_LEVEL_BAND_STARTS[number])) {
-    throw new ForgeCommandError('INVALID_ITEM_LEVEL', 'forge level band is invalid');
-  }
-  const minimum = Math.max(recipe.levelRange.min, bandMin);
-  const maximum = Math.min(recipe.levelRange.max, bandMin + 4, maximumUnlockedLevel);
-  if (maximum < minimum) throw new ForgeCommandError('ITEM_LEVEL_LOCKED', 'forge level band is locked');
-  return { minimum, maximum };
-}
-
-function rollForgeItemLevel(
-  range: { minimum: number; maximum: number },
-  rng: CanonicalRng,
-): number {
-  const { minimum, maximum } = range;
-  return minimum === maximum ? minimum : minimum + rng.nextInt(maximum - minimum + 1);
+  const hero = heroId === undefined
+    ? [...state.heroes].sort((left, right) => left.level - right.level)[0]
+    : state.heroes.find((entry) => entry.id === heroId);
+  if (!hero) throw new ForgeCommandError("HERO_NOT_FOUND", "forge needs a hero to work for");
+  const highest = FORGE_PROGRESSION_LEVELS[Math.min(forgeLevel, FORGE_PROGRESSION_LEVELS.length) - 1]!.itemLevelRange.max;
+  return Math.max(recipe.levelRange.min, Math.min(recipe.levelRange.max, highest, hero.level));
 }
 
 export function applyForgeCommand(
@@ -204,28 +184,23 @@ export function applyForgeCommand(
     if (pending) throw new ForgeCommandError("FORGE_PENDING", "a forge preview is already pending");
     if (!rng) throw new ForgeCommandError("RNG_REQUIRED", "canonical RNG is required");
     const previewId = `preview-${typed.commandId ?? "command"}`;
-    const itemLevelRange = resolveForgeItemLevelRange(recipe, typed.levelBandMin, forgeLevel);
-    const requestedBandMin = typed.levelBandMin ?? (recipe.powerModelId === 'level-bands-v1'
-      ? FORGE_LEVEL_BAND_STARTS[Math.min(forgeLevel, FORGE_LEVEL_BAND_STARTS.length) - 1]
-      : recipe.levelRange.min);
-    const costLevel = recipe.powerModelId === 'level-bands-v1' ? requestedBandMin : recipe.levelRange.min;
+    const itemLevel = resolveForgeItemLevel(current, recipe, typed.heroId, forgeLevel);
     const signatureRecipe = isRatKingSignature(recipe.itemId);
-    const craftCost = signatureRecipe
-      ? RAT_KING_SIGNATURE_PARAMETERS.recipeCosts
-      : recipe.powerModelId === 'level-bands-v1'
-        ? scaleForgeMaterialsForItemLevel(FORGE_CRAFT_COST, costLevel)
-        : FORGE_CRAFT_COST;
+    const cost = signatureRecipe
+      ? { gold: 0, materials: RAT_KING_SIGNATURE_PARAMETERS.recipeCosts }
+      : getForgeCraftCost(itemLevel);
+    if (current.resources.gold < cost.gold) throw new ForgeCommandError("INSUFFICIENT_GOLD", "insufficient gold");
+    const craftCost = cost.materials;
     const nextMaterials = consume(materials, craftCost);
     const rolledRarity = signatureRecipe
       ? (rng.next() < RAT_KING_SIGNATURE_PARAMETERS.legendaryCraftChance ? "legendary" : "epic")
-      : rollOfferedRarity(rng, forgeLevel);
-    const offeredRarity = rarityRank(rolledRarity) > rarityRank(recipe.minimumRarity)
-      ? rolledRarity
-      : recipe.minimumRarity;
-    const itemLevel = rollForgeItemLevel(itemLevelRange, rng);
+      : rollOfferedRarity(rng, getForgeLevelForItemLevel(itemLevel));
+    const baseRarity = getForgeBaseRarity(recipe.minimumRarity, itemLevel);
+    const offeredRarity = rarityRank(rolledRarity) > rarityRank(baseRarity) ? rolledRarity : baseRarity;
     return {
       state: {
         ...current,
+        resources: { ...current.resources, gold: current.resources.gold - cost.gold },
         forgeMaterials: nextMaterials,
         pendingForge: {
           previewId,
@@ -237,7 +212,7 @@ export function applyForgeCommand(
           offeredRarity,
         },
       },
-      events: [{ type: 'forge.preview_created', previewId, itemId: recipe.itemId, itemLevel, powerModelId: recipe.powerModelId, offeredRarity, craftCost }],
+      events: [{ type: 'forge.preview_created', previewId, itemId: recipe.itemId, itemLevel, powerModelId: recipe.powerModelId, offeredRarity, craftCost, goldCost: cost.gold }],
     };
   }
 
@@ -257,11 +232,14 @@ export function applyForgeCommand(
     const offeredRarity = ensureRarity(pending.offeredRarity);
     const signatureRecipe = isRatKingSignature(recipe.itemId);
 
-    let rarity: ForgeRarity = signatureRecipe ? offeredRarity : recipe.minimumRarity;
+    const baseRarity = powerModelId === "level-bands-v1"
+      ? getForgeBaseRarity(recipe.minimumRarity, itemLevel)
+      : recipe.minimumRarity;
+    let rarity: ForgeRarity = signatureRecipe ? offeredRarity : baseRarity;
     let modifier: CanonicalStatModifier | undefined;
     let nextMaterials = materials;
     if (!signatureRecipe && typed.acceptUpgrade) {
-      if (rarityRank(offeredRarity) <= rarityRank(recipe.minimumRarity)) throw new ForgeCommandError("UPGRADE_UNAVAILABLE", "forge upgrade is unavailable");
+      if (rarityRank(offeredRarity) <= rarityRank(baseRarity)) throw new ForgeCommandError("UPGRADE_UNAVAILABLE", "forge upgrade is unavailable");
       if (!typed.chosenModifierStat) throw new ForgeCommandError("INVALID_MODIFIER", "an upgrade modifier is required");
       const allowed = recipe.itemType === "weapon" ? WEAPON_MODIFIERS : ARMOR_MODIFIERS;
       if (!allowed.has(typed.chosenModifierStat) || !MODIFIER_VALUES[typed.chosenModifierStat]) {

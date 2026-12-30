@@ -608,7 +608,8 @@ export default function App() {
                 onClearCityLogs={() => clearBattleLogs("colony")}
                 canMutate={canMutate}
                 pendingForge={pendingForge}
-                onStartForge={(recipeId, levelBandMin) => { void dispatchAuthoritativeCommand({ type: 'forge.start', recipeId, levelBandMin }); }}
+                heroes={dungeon.displayHeroes}
+                onStartForge={(recipeId, heroId) => { void dispatchAuthoritativeCommand({ type: "forge.start", recipeId, ...(heroId ? { heroId } : {}) }); }}
                 onFinalizeForge={(previewId, acceptUpgrade, chosenModifierStat) => { void dispatchAuthoritativeCommand({ type: "forge.finalize", previewId, acceptUpgrade, chosenModifierStat }); }}
                 onCancelForge={(previewId) => { void dispatchAuthoritativeCommand({ type: "forge.cancel", previewId }); }}
               />

@@ -2,9 +2,16 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CityDashboard from "../../src/components/city/CityDashboard";
+import { makeHero } from "../fixtures/game";
 import { formatCanonicalTownEvent } from "../../src/domain/townEventLog";
 
 afterEach(cleanup);
+
+const heroes = [
+  makeHero({ id: "reserve", name: "Réserve", level: 12, isActive: false }),
+  makeHero({ id: "ariane", name: "Ariane", level: 1 }),
+  makeHero({ id: "borin", name: "Borin", level: 18 }),
+];
 
 const baseProps = () => ({
   resources: { gold: 1_000, food: 1_000, wood: 1_000, stone: 1_000, ore: 1_000 },
@@ -15,8 +22,9 @@ const baseProps = () => ({
   onAllocateCitizen: vi.fn(),
   citizenGrowthProgress: 0,
   highestFloorReached: 1,
+  heroes,
   forgeMaterials: [
-    { materialId: "metal_scrap", rarity: "common" as const, count: 6 },
+    { materialId: "metal_scrap", rarity: "common" as const, count: 24 },
     { materialId: "refined_metal", rarity: "uncommon" as const, count: 3 },
   ],
   itemBlueprints: [{ itemId: "progression_sword", unlocked: true }],
@@ -61,26 +69,36 @@ describe('Forge workshop interaction', () => {
     expect(props.onStartForge).not.toHaveBeenCalled();
   });
 
-  it('sends the selected level band and updates material requirements', () => {
+  it('forges for the chosen hero and updates the level and the price', () => {
     const props = baseProps();
-    render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 3 }} forgeMaterials={props.forgeMaterials.map((entry) => ({ ...entry, count: 30 }))} />);
+    render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 2 }} forgeMaterials={props.forgeMaterials.map((entry) => ({ ...entry, count: 100 }))} />);
     openCrafting();
-    fireEvent.click(screen.getByRole('button', { name: '1 à 5' }));
-    expect(screen.getByRole('list', { name: 'Matériaux nécessaires' })).toHaveTextContent('6 sur 30');
-    fireEvent.click(screen.getByRole('button', { name: '11 à 15' }));
-    expect(screen.getByRole('list', { name: 'Matériaux nécessaires' })).toHaveTextContent('12 sur 30');
-    expect(screen.getByText('16 à 20 : améliorez la Forge')).toBeInTheDocument();
-    expect(screen.getByText(/^Dégâts niv. 11/)).toBeInTheDocument();
-    expect(screen.getByText(/^Dégâts niv. 15/)).toBeInTheDocument();
+    const choices = within(screen.getByRole('group', { name: 'Pour quel héros' }));
+    expect(choices.getAllByRole('button').map((button) => button.textContent)).toEqual(['Ariane · niv. 1', 'Borin · niv. 18', 'Réserve · niv. 12']);
+    expect(choices.getByRole('button', { name: 'Ariane · niv. 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('list', { name: 'Coût demandé' })).toHaveTextContent('24 sur 100');
+    fireEvent.click(choices.getByRole('button', { name: 'Borin · niv. 18' }));
+    expect(screen.getByText('Objet de niveau 15')).toBeInTheDocument();
+    expect(screen.getByText('Cette Forge s’arrête au niveau 15. La suivante ira jusqu’au niveau 20.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Coût demandé' })).toHaveTextContent('80 sur 100');
+    expect(screen.getByRole('list', { name: 'Coût demandé' })).toHaveTextContent(/Or/);
     fireEvent.click(screen.getByRole('button', { name: 'Forger' }));
-    expect(props.onStartForge).toHaveBeenCalledWith('progression_sword', 11);
+    expect(props.onStartForge).toHaveBeenCalledWith('progression_sword', 'borin');
+  });
+
+  it('blocks a craft the player cannot pay in gold', () => {
+    const props = baseProps();
+    render(<CityDashboard {...props} resources={{ ...props.resources, gold: 4 }} />);
+    openCrafting();
+    expect(screen.getByText(/il en manque 1/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Forger' })).toBeDisabled();
   });
 
   it('explains missing materials and preserves browsing in read-only mode', () => {
     const props = baseProps();
     render(<CityDashboard {...props} forgeMaterials={[]} canMutate={false} />);
     openCrafting();
-    expect(screen.getByText(/il en manque 6/)).toBeInTheDocument();
+    expect(screen.getByText(/il en manque 24/)).toBeInTheDocument();
     expect(screen.getByText(/Lecture seule/)).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Forger' })).toBeDisabled();
@@ -174,13 +192,13 @@ describe('Forge workshop interaction', () => {
 
   it('shows the maximum forge without an upgrade action', () => {
     const props = baseProps();
-    render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 8 }} />);
+    render(<CityDashboard {...props} buildings={{ ...props.buildings, forge: 7 }} />);
     fireEvent.click(screen.getByTestId('building-forge'));
     const panel = within(screen.getByTestId('selected-building-panel'));
     expect(panel.getByText(/niveau maximum/)).toBeInTheDocument();
     expect(panel.queryByRole('button', { name: 'Améliorer' })).not.toBeInTheDocument();
     fireEvent.click(panel.getByRole('button', { name: 'Fabriquer' }));
-    expect(within(screen.getByRole('group', { name: 'Niveau de l’objet' })).getAllByRole('button')).toHaveLength(8);
+    expect(screen.queryByText(/^Cette Forge s’arrête/)).not.toBeInTheDocument();
   });
 });
 
@@ -223,8 +241,8 @@ describe("CityDashboard city controls", () => {
 
     fireEvent.click(screen.getByTestId("building-forge"));
     expect(screen.getByTestId("selected-building-panel")).toHaveAttribute("aria-labelledby");
-    expect(screen.getByText(/objets jusqu’au niveau 5/)).toBeInTheDocument();
-    expect(screen.getByText("Prochain niveau de Forge : jusqu’au niveau 10")).toBeInTheDocument();
+    expect(screen.getByText(/objets jusqu’au niveau 10/)).toBeInTheDocument();
+    expect(screen.getByText("Prochain niveau de Forge : jusqu’au niveau 15")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Forger" })).not.toBeInTheDocument();
     fireEvent.click(within(screen.getByTestId("selected-building-panel")).getByRole("button", { name: "Fabriquer" }));
     expect(screen.getByRole("button", { name: "Forger" })).toHaveAttribute("data-state", "ready");
@@ -233,6 +251,7 @@ describe("CityDashboard city controls", () => {
   it("keeps the selected building, assignments and building list visible without nested tabs", () => {
     const onUpgradeBuilding = vi.fn();
     render(<CityDashboard
+      heroes={heroes}
       resources={{ gold: 1_000, food: 1_000, wood: 1_000, stone: 1_000, ore: 1_000 }}
       buildings={{ habitation: 1, ferme: 1, scierie: 1, carriere: 1, mine: 1, maison_chef: 0, guilde: 1, caserne: 0, temple: 0, academie: 0, cercle: 0, lair: 0, poste_chasse: 0, forge: 0 }}
       citizens={{ farmers: 0, woodcutters: 0, quarrymen: 0, miners: 0, unassigned: 3 }}
@@ -314,7 +333,7 @@ describe("CityDashboard city controls", () => {
     fireEvent.click(screen.getByTestId("building-forge"));
 
     expect(screen.queryByRole("button", { name: "Fabrication" })).not.toBeInTheDocument();
-    expect(within(screen.getByTestId("selected-building-panel")).getByText(/Campement Niv\. 1, Mine Niv\. 1 et Étage atteint 3/i)).toBeInTheDocument();
+    expect(within(screen.getByTestId("selected-building-panel")).getByText(/Campement Niv\. 1, Mine Niv\. 1 et Étage atteint 6/i)).toBeInTheDocument();
     expect(screen.getByTestId("assignment-panel")).toBeInTheDocument();
     expect(screen.getByTestId("building-list-panel")).toBeInTheDocument();
   });
@@ -324,7 +343,7 @@ describe("CityDashboard city controls", () => {
     render(<CityDashboard
       {...props}
       buildings={{ ...props.buildings, guilde: 1, mine: 1, forge: 0 }}
-      highestFloorReached={3}
+      highestFloorReached={6}
     />);
 
     fireEvent.click(screen.getByTestId("building-forge"));

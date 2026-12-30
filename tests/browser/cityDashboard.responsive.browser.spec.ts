@@ -94,7 +94,7 @@ for (const [width, height, plans] of [[360, 800, 0], [390, 844, 0], [768, 900, 0
     }
     await page.getByRole("button", { name: /^Sabre évolutif/ }).click();
     await expect(anvil).toContainText("Sabre · Une main");
-    await anvil.getByRole("button", { name: "6 à 10" }).click();
+    await anvil.getByRole("button", { name: "Abel · niv. 9" }).click();
     await expect(forge).toBeInViewport({ ratio: 1 });
     await check("plan");
 

@@ -3,9 +3,9 @@
 ## Forge, inventaire et recyclage
 
 - `inventory.add` et `inventory.remove` ne font plus partie du contrat client.
-- `forge.start({ recipeId, levelBandMin? })` vérifie Forge, publication, plan,
-  tranche et matériaux avant tout tirage. Il tire la rareté proposée puis le
-  niveau exact avec le RNG canonique, consomme le coût et persiste une preview
+- `forge.start({ recipeId, heroId? })` vérifie Forge, publication, plan, héros,
+  or et matériaux avant tout tirage. L'objet prend le niveau du héros, plafonné
+  par la Forge. La commande tire la rareté proposée, consomme le coût et persiste une preview
   v4 avec `offeredRarity`, `itemLevel` et `powerModelId`.
 - `forge.finalize({ previewId, acceptUpgrade, chosenModifierStat })` ne tire
   aucun RNG. Il produit la rareté minimale si l’offre est refusée, ou paie et

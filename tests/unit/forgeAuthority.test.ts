@@ -9,6 +9,8 @@ import { initialCanonicalRngState } from "../../supabase/functions/game-api/auth
 import { initialTownState } from "../../supabase/functions/game-api/town-authority";
 import type { CanonicalForgeMaterialStack, CanonicalGameState } from "../../shared/contracts/authoritative";
 import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
+import { getForgeCraftCost, getForgeUpgradeCost } from "../../shared/domain/forge-economy";
+import { makeHero } from "../fixtures/game";
 import type { CanonicalStatModifier } from "../../shared/domain/hero-stats";
 
 const rngAt = (value: number): CanonicalRng => ({
@@ -17,58 +19,83 @@ const rngAt = (value: number): CanonicalRng => ({
   snapshot: () => initialCanonicalRngState(42),
 });
 
-const forgeState = (materials: CanonicalForgeMaterialStack[] = [
-  { materialId: "metal_scrap", rarity: "common", count: 6 },
-  { materialId: "refined_metal", rarity: "uncommon", count: 1 },
-]): CanonicalGameState => ({
+const craftMaterials = (itemLevel: number) => getForgeCraftCost(itemLevel).materials;
+
+const forgeState = (
+  materials: CanonicalForgeMaterialStack[] = craftMaterials(1),
+  heroLevel = 1,
+): CanonicalGameState => ({
   ...initialTownState(42),
+  resources: { ...initialTownState(42).resources, gold: 1_000_000 },
   buildings: { ...initialTownState(42).buildings, forge: 1 },
+  heroes: [makeHero({ id: "smith-client", level: heroLevel })],
   storedItems: [],
   forgeMaterials: materials,
   itemBlueprints: DEFAULT_NOVICE_ITEM_BLUEPRINTS.map((entry) => ({ ...entry })),
 });
 
 describe("authoritative novice forge", () => {
-  it("accepts each unlocked five-level band and rejects the next one before RNG", () => {
+  it("makes the item at the hero's level, up to the highest the forge can reach", () => {
     for (const progression of FORGE_PROGRESSION_LEVELS) {
-      const state = {
-        ...forgeState([
-          { materialId: "metal_scrap", rarity: "common", count: 100 },
-          { materialId: "refined_metal", rarity: "uncommon", count: 100 },
-        ]),
-        buildings: { ...forgeState().buildings, forge: progression.level },
-      };
-      const started = applyForgeCommand(state, {
-        type: "forge.start",
-        recipeId: "progression_sword",
-        levelBandMin: progression.itemLevelRange.min,
-        commandId: `band-${progression.level}`,
-      }, rngAt(0));
-      expect(started.state.pendingForge?.itemLevel).toBe(progression.itemLevelRange.min);
-
-      if (progression.level < FORGE_PROGRESSION_LEVELS.length) {
-        let draws = 0;
-        const rng: CanonicalRng = {
-          ...rngAt(0),
-          next: () => { draws += 1; return 0; },
-          nextInt: () => { draws += 1; return 0; },
+      const { min, max } = progression.itemLevelRange;
+      for (const [heroLevel, itemLevel] of [[min, min], [max, max], [max + 1, max], [99, max]] as const) {
+        const cost = getForgeCraftCost(itemLevel);
+        const state = {
+          ...forgeState(cost.materials, heroLevel),
+          resources: { ...forgeState().resources, gold: cost.gold },
+          buildings: { ...forgeState().buildings, forge: progression.level },
         };
-        expect(() => applyForgeCommand(state, {
-          type: "forge.start",
-          recipeId: "progression_sword",
-          levelBandMin: progression.itemLevelRange.max + 1,
-          commandId: `locked-band-${progression.level}`,
-        }, rng)).toThrow("forge level band is locked");
-        expect(draws).toBe(0);
+        const started = applyForgeCommand(state, {
+          type: "forge.start", recipeId: "progression_sword", heroId: "smith-client", commandId: "level",
+        }, rngAt(0));
+        expect(started.state.pendingForge?.itemLevel).toBe(itemLevel);
+        expect(started.state).toMatchObject({ resources: { gold: 0 }, forgeMaterials: [] });
       }
     }
+  });
+
+  it("works for the lowest hero by default and refuses an unknown one", () => {
+    const state = {
+      ...forgeState(craftMaterials(9)),
+      heroes: [makeHero({ id: "high", level: 9 }), makeHero({ id: "low", level: 4 })],
+    };
+    const start = (heroId?: string) => applyForgeCommand(state, { type: "forge.start", recipeId: "progression_sword", heroId, commandId: "who" }, rngAt(0));
+    expect(start().state.pendingForge?.itemLevel).toBe(4);
+    expect(start("high").state.pendingForge?.itemLevel).toBe(9);
+    expect(() => start("gone")).toThrow("forge needs a hero to work for");
+  });
+
+  it("refuses a craft without enough gold, before any roll or payment", () => {
+    const { gold, materials } = getForgeCraftCost(10);
+    const state = { ...forgeState(materials, 10), resources: { ...forgeState().resources, gold: gold - 1 } };
+    const before = structuredClone(state);
+    let draws = 0;
+    const rng: CanonicalRng = { ...rngAt(0), next: () => { draws += 1; return 0; } };
+    expect(() => applyForgeCommand(state, { type: "forge.start", recipeId: "progression_sword", commandId: "poor-gold" }, rng)).toThrow("insufficient gold");
+    expect(state).toEqual(before);
+    expect(draws).toBe(0);
+  });
+
+  it("raises the gold price at every level without a sudden jump", () => {
+    const prices = Array.from({ length: 40 }, (_, index) => getForgeCraftCost(index + 1).gold);
+    expect([prices[0], prices[9], prices[14], prices[19], prices[24]]).toEqual([5, 40, 360, 3_200, 28_500]);
+    for (let level = 10; level < 40; level += 1) {
+      expect(prices[level]! / prices[level - 1]!, `level ${level + 1}`).toBeGreaterThan(1.1);
+      expect(prices[level]! / prices[level - 1]!, `level ${level + 1}`).toBeLessThan(1.65);
+    }
+  });
+
+  it("uses the odds of the item level, not those of a better forge", () => {
+    const state = { ...forgeState(craftMaterials(5), 5), buildings: { ...forgeState().buildings, forge: 7 } };
+    const started = applyForgeCommand(state, { type: "forge.start", recipeId: "progression_sword", commandId: "odds" }, rngAt(0.5));
+    expect(started.state.pendingForge?.offeredRarity).toBe("common");
   });
 
   it("does not publish fixed legacy models as parallel recipes", () => {
     const recipeId = "embercleaver_greataxe";
     const state = {
       ...forgeState(),
-      buildings: { ...forgeState().buildings, forge: 8 },
+      buildings: { ...forgeState().buildings, forge: 7 },
       itemBlueprints: [{ itemId: recipeId, unlocked: true }],
     };
     expect(() => applyForgeCommand(state, {
@@ -78,11 +105,13 @@ describe("authoritative novice forge", () => {
 
   it.each([
     [0, "common"],
-    [0.719999, "common"],
-    [0.72, "uncommon"],
-    [0.949999, "uncommon"],
-    [0.95, "rare"],
-    [0.999999, "rare"],
+    [0.619999, "common"],
+    [0.62, "uncommon"],
+    [0.909999, "uncommon"],
+    [0.91, "rare"],
+    [0.989999, "rare"],
+    [0.99, "epic"],
+    [0.999999, "epic"],
   ] as const)("maps Forge 1 RNG %s to %s and persists the offered rarity", (roll, expected) => {
     const started = applyForgeCommand(forgeState(), { type: "forge.start", recipeId: "progression_sword", commandId: "roll" }, rngAt(roll));
     expect(started.state.pendingForge).toMatchObject({ previewId: "preview-roll", offeredRarity: expected });
@@ -92,10 +121,8 @@ describe("authoritative novice forge", () => {
       itemId: 'progression_sword',
       powerModelId: 'level-bands-v1',
       offeredRarity: expected,
-      craftCost: [
-        { materialId: 'metal_scrap', rarity: 'common', count: 6 },
-        { materialId: 'refined_metal', rarity: 'uncommon', count: 1 },
-      ],
+      craftCost: craftMaterials(1),
+      goldCost: 5,
     })]);
   });
 
@@ -109,68 +136,34 @@ describe("authoritative novice forge", () => {
     });
   });
 
-  it('persists a scalable item level from an unlocked five-level forge band', () => {
-    const state = {
-      ...forgeState([
-        { materialId: 'metal_scrap', rarity: 'common', count: 30 },
-        { materialId: 'refined_metal', rarity: 'uncommon', count: 10 },
-      ]),
-      buildings: { ...forgeState().buildings, forge: 4 },
-      itemBlueprints: [{ itemId: 'progression_sword', unlocked: true }],
-    };
-    const started = applyForgeCommand(state, {
-      type: 'forge.start', recipeId: 'progression_sword', levelBandMin: 16, commandId: 'scaled',
-    }, rngAt(0.5));
-    expect(started.state.pendingForge).toMatchObject({
-      itemId: 'progression_sword', itemLevel: 18, powerModelId: 'level-bands-v1',
-    });
-    expect(started.state.forgeMaterials).toEqual([
-      { materialId: 'metal_scrap', rarity: 'common', count: 18 },
-      { materialId: 'refined_metal', rarity: 'uncommon', count: 8 },
-    ]);
-    const finalized = applyForgeCommand(started.state, {
-      type: 'forge.finalize', previewId: 'preview-scaled', acceptUpgrade: false,
-    });
-    expect(finalized.state.storedItems.at(-1)).toMatchObject({
-      itemId: 'progression_sword', itemLevel: 18, powerModelId: 'level-bands-v1', rarity: 'common',
-    });
+  it("never leaves a common item past level 10, even when the upgrade is declined", () => {
+    const state = { ...forgeState(craftMaterials(18), 18), buildings: { ...forgeState().buildings, forge: 3 } };
+    const started = applyForgeCommand(state, { type: "forge.start", recipeId: "progression_sword", commandId: "scaled" }, rngAt(0));
+    expect(started.state.pendingForge).toMatchObject({ itemLevel: 18, offeredRarity: "uncommon", powerModelId: "level-bands-v1" });
+    expect(() => applyForgeCommand(started.state, {
+      type: "forge.finalize", previewId: "preview-scaled", acceptUpgrade: true, chosenModifierStat: "physicalDamage",
+    })).toThrow("forge upgrade is unavailable");
+    const finalized = applyForgeCommand(started.state, { type: "forge.finalize", previewId: "preview-scaled", acceptUpgrade: false });
+    expect(finalized.state.storedItems.at(-1)).toMatchObject({ itemLevel: 18, rarity: "uncommon", powerModelId: "level-bands-v1" });
   });
 
-  it('scales an accepted upgrade cost and chosen bonus with the crafted level band', () => {
+  it("scales an accepted upgrade cost and chosen bonus with the crafted level", () => {
+    const upgrade = getForgeUpgradeCost("rare", 18);
     const state = {
-      ...forgeState([
-        { materialId: 'metal_scrap', rarity: 'common', count: 24 },
-        { materialId: 'refined_metal', rarity: 'uncommon', count: 12 },
-      ]),
-      buildings: { ...forgeState().buildings, forge: 4 },
-      itemBlueprints: [{ itemId: 'progression_sword', unlocked: true }],
+      ...forgeState([...craftMaterials(18), { materialId: "enchanted_fragment", rarity: "rare", count: 50 }], 18),
+      buildings: { ...forgeState().buildings, forge: 3 },
     };
-    const started = applyForgeCommand(state, {
-      type: 'forge.start', recipeId: 'progression_sword', levelBandMin: 16, commandId: 'scaled-upgrade',
-    }, rngAt(0.5));
-    expect(started.state.pendingForge).toMatchObject({ itemLevel: 18, offeredRarity: 'uncommon' });
-    expect(started.state.forgeMaterials).toEqual([
-      { materialId: 'metal_scrap', rarity: 'common', count: 12 },
-      { materialId: 'refined_metal', rarity: 'uncommon', count: 10 },
-    ]);
-
-    const finalized = applyForgeCommand(started.state, {
-      type: 'forge.finalize',
-      previewId: 'preview-scaled-upgrade',
-      acceptUpgrade: true,
-      chosenModifierStat: 'physicalDamage',
+    const started = applyForgeCommand(state, { type: "forge.start", recipeId: "progression_sword", commandId: "scaled-upgrade" }, rngAt(0.8));
+    expect(started.state.pendingForge).toMatchObject({ itemLevel: 18, offeredRarity: "rare" });
+    const paid = { ...started.state, forgeMaterials: upgrade };
+    const finalized = applyForgeCommand(paid, {
+      type: "forge.finalize", previewId: "preview-scaled-upgrade", acceptUpgrade: true, chosenModifierStat: "physicalDamage",
     });
-    expect(finalized.state.forgeMaterials).toEqual([
-      { materialId: 'metal_scrap', rarity: 'common', count: 12 },
-      { materialId: 'refined_metal', rarity: 'uncommon', count: 6 },
-    ]);
-    expect(finalized.state.storedItems.at(-1)).toMatchObject({
-      itemLevel: 18,
-      rarity: 'uncommon',
-      modifiers: expect.arrayContaining([
-        { stat: 'physicalDamage', type: 'flat', value: 5 },
-      ]),
-    });
+    expect(finalized.state.forgeMaterials).toEqual([]);
+    const flat = (item: { modifiers?: Array<{ stat: string; value: number }> }) => item.modifiers?.find((entry) => entry.stat === "physicalDamage")?.value ?? 0;
+    const declined = applyForgeCommand(paid, { type: "forge.finalize", previewId: "preview-scaled-upgrade", acceptUpgrade: false });
+    expect(finalized.state.storedItems.at(-1)).toMatchObject({ itemLevel: 18, rarity: "rare" });
+    expect(flat(finalized.state.storedItems.at(-1)!)).toBeGreaterThan(flat(declined.state.storedItems.at(-1)!));
   });
 
   it.each([
@@ -180,10 +173,10 @@ describe("authoritative novice forge", () => {
   ] as const)("crafts the evolving family %s introduced from the legacy catalog", (itemId) => {
     const state = {
       ...forgeState(),
-      buildings: { ...forgeState().buildings, forge: 8 },
+      buildings: { ...forgeState().buildings, forge: 7 },
       itemBlueprints: [{ itemId, unlocked: true }],
     };
-    const started = applyForgeCommand(state, { type: "forge.start", recipeId: itemId, levelBandMin: 1, commandId: itemId }, rngAt(0));
+    const started = applyForgeCommand(state, { type: "forge.start", recipeId: itemId, commandId: itemId }, rngAt(0));
     expect(started.state.pendingForge).toMatchObject({ itemId, offeredRarity: "common", powerModelId: "level-bands-v1" });
     const finalized = applyForgeCommand(started.state, {
       type: "forge.finalize",
@@ -198,8 +191,8 @@ describe("authoritative novice forge", () => {
 
   it("charges and applies an uncommon upgrade", () => {
     const started = applyForgeCommand(forgeState([
-      { materialId: "metal_scrap", rarity: "common", count: 6 },
-      { materialId: "refined_metal", rarity: "uncommon", count: 3 },
+      { materialId: "metal_scrap", rarity: "common", count: 24 },
+      { materialId: "refined_metal", rarity: "uncommon", count: 4 },
     ]), { type: "forge.start", recipeId: "progression_dagger", commandId: "uncommon" }, rngAt(0.8));
     const finalized = applyForgeCommand(started.state, {
       type: "forge.finalize",
@@ -212,7 +205,7 @@ describe("authoritative novice forge", () => {
       forgeMaterials: [],
       storedItems: [{
         instanceId: "item:forge:preview-uncommon",
-        itemId: "progression_dagger", itemLevel: 5, powerModelId: "level-bands-v1",
+        itemId: "progression_dagger", itemLevel: 1, powerModelId: "level-bands-v1",
         rarity: "uncommon",
       }],
     });
@@ -223,10 +216,10 @@ describe("authoritative novice forge", () => {
 
   it("charges the complete rare upgrade cost and accepts armor resistances", () => {
     const started = applyForgeCommand(forgeState([
-      { materialId: "metal_scrap", rarity: "common", count: 6 },
-      { materialId: "refined_metal", rarity: "uncommon", count: 5 },
+      { materialId: "metal_scrap", rarity: "common", count: 24 },
+      { materialId: "refined_metal", rarity: "uncommon", count: 6 },
       { materialId: "enchanted_fragment", rarity: "rare", count: 1 },
-    ]), { type: "forge.start", recipeId: "progression_cloth_armor", commandId: "rare" }, rngAt(0.99));
+    ]), { type: "forge.start", recipeId: "progression_cloth_armor", commandId: "rare" }, rngAt(0.95));
     const finalized = applyForgeCommand(started.state, {
       type: "forge.finalize",
       previewId: "preview-rare",
@@ -238,7 +231,7 @@ describe("authoritative novice forge", () => {
       forgeMaterials: [],
       storedItems: [{
         instanceId: "item:forge:preview-rare",
-        itemId: "progression_cloth_armor", itemLevel: 5, powerModelId: "level-bands-v1",
+        itemId: "progression_cloth_armor", itemLevel: 1, powerModelId: "level-bands-v1",
         rarity: "rare",
       }],
     });

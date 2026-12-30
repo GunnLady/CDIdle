@@ -8,6 +8,7 @@ import ResourceHeader from "../../../src/components/app-shell/ResourceHeader";
 import { createDungeonProgressBannerView } from "../../../src/domain/dungeonProgressBannerPresentation";
 import { createForgeWorkspaceView } from "../../../src/domain/forgePresentation";
 import type { Rarity } from "../../../shared/contracts/game";
+import { makeHero } from "../../fixtures/game";
 import "../../../src/index.css";
 
 const params = new URLSearchParams(window.location.search);
@@ -15,7 +16,9 @@ const readOnly = params.get("readonly") === "1";
 const forgeLevel = Number(params.get("forge") ?? 1);
 /** The whole game frame, two plans in three known and every material owned. */
 const workshop = params.get("workshop") === "1";
-const plans = createForgeWorkspaceView({ materials: [], blueprints: [], selectedRecipeId: "" }).recipes.filter((_, index) => index % 3 !== 2);
+const plans = createForgeWorkspaceView({ materials: [], blueprints: [], selectedRecipeId: "", heroes: [], gold: 0 }).recipes.filter((_, index) => index % 3 !== 2);
+const party = ([["Ariane", 13], ["Borin", 13], ["Céleste", 12], ["Maëlle", 12], ["Abel", 9]] as const)
+  .map(([name, level], index) => makeHero({ id: `hero-${index}`, name, level, isActive: index < 4 }));
 type Pending = { previewId: string; itemId: string; itemLevel?: number; offeredRarity: Rarity };
 
 function Harness() {
@@ -34,15 +37,16 @@ function Harness() {
       citizens={{ farmers: 0, woodcutters: 0, quarrymen: 0, miners: 0, unassigned: 3 }}
       totalCitizensCount={3}
       citizenGrowthProgress={50}
-      highestFloorReached={3}
+      highestFloorReached={6}
       canMutate={!readOnly}
+      heroes={party}
       pendingForge={pending}
       forgeMaterials={workshop ? [
-        { materialId: "metal_scrap", rarity: "common", count: 64 }, { materialId: "refined_metal", rarity: "uncommon", count: 11 },
+        { materialId: "metal_scrap", rarity: "common", count: 120 }, { materialId: "refined_metal", rarity: "uncommon", count: 60 },
         { materialId: "enchanted_fragment", rarity: "rare", count: 3 }, { materialId: "arcane_core", rarity: "epic", count: 2 },
         { materialId: "legendary_essence", rarity: "legendary", count: 1 }, { materialId: "rat_king_mark", rarity: "epic", count: 2 },
       ] : [
-        { materialId: "metal_scrap", rarity: "common", count: 6 },
+        { materialId: "metal_scrap", rarity: "common", count: 24 },
         { materialId: "refined_metal", rarity: "uncommon", count: 2 },
       ]}
       itemBlueprints={workshop ? plans.map((plan) => ({ itemId: plan.id, unlocked: true })) : [{ itemId: "starter_sword", unlocked: true }]}
@@ -53,7 +57,7 @@ function Harness() {
       onClearCityLogs={recordMutation}
       onUpgradeBuilding={recordMutation}
       onAllocateCitizen={recordMutation}
-      onStartForge={(itemId, band = 1) => { recordMutation(); setPending({ previewId: `preview-${itemId}`, itemId, itemLevel: band + 2, offeredRarity: "rare" }); }}
+      onStartForge={(itemId, heroId) => { recordMutation(); setPending({ previewId: `preview-${itemId}`, itemId, itemLevel: party.find((hero) => hero.id === heroId)?.level ?? 1, offeredRarity: "rare" }); }}
       onFinalizeForge={() => { recordMutation(); setPending(null); }}
       onCancelForge={() => { recordMutation(); setPending(null); }}
     />

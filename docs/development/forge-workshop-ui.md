@@ -13,9 +13,9 @@ conserve ses 48 familles et les previews historiques restent finalisables.
 - Réserve compacte puis livre de plans : recherche insensible aux accents,
   filtres par famille et plans connus uniquement par défaut. Les plans inconnus
   sont consultables en désactivant ce filtre ; ils ne peuvent pas être forgés.
-- Fiche de fabrication : plan, qualité minimale, tranche ouverte, aperçu et
-  matériaux possédés/requis avec manque explicite. Le bouton envoie toujours
-  l’identifiant du plan et la tranche sélectionnée à `forge.start`.
+- Fiche de fabrication : plan, qualité de base, choix du héros, aperçu, or et
+  matériaux possédés/requis avec manque explicite. L’équipe active vient en
+  premier. Le bouton envoie l’identifiant du plan et du héros à `forge.start`.
 - Résultat : niveau exact, qualité finale de base, offre supérieure distincte,
   coût supplémentaire et choix d’infusion. Sans acceptation, `forge.finalize`
   récupère la qualité minimale, pas la rareté proposée.
@@ -29,9 +29,8 @@ conserve ses 48 familles et les previews historiques restent finalisables.
 
 `forgePresentation.ts` prépare les catégories, filtres, sources de plans et coûts
 à partir du catalogue et de l’économie partagés. Il utilise les fonctions
-existantes de scaling pour les deux bornes de la tranche, à la rareté minimale.
-L’aperçu n’invente ni niveau exact ni bonus aléatoires : ceux-ci dépendent du
-résultat final. Les libellés d’infusion désignent la statistique sans réutiliser
+existantes de scaling au niveau exact de l’objet et à sa qualité de base. Seule
+la qualité proposée reste une surprise. Les libellés d’infusion désignent la statistique sans réutiliser
 les anciennes valeurs fixes, trompeuses pour les objets évolutifs.
 
 `ForgeWorkspace` orchestre la sélection et les callbacks ; `ForgeCatalog`,
@@ -61,7 +60,7 @@ Les tests ciblés couvrent recherche, filtres, clavier, plans verrouillés,
 coûts/manques, tranches, lecture seule, rareté finale, offre non finançable,
 changement de ressources, nouvelle preview, abandon confirmé/révoqué, plafond
 du bâtiment et compatibilité historique. Les aperçus d’armes sont comparés
-au scaling partagé pour les huit tranches et toutes les familles concernées.
+au scaling partagé pour les sept tranches et toutes les familles concernées.
 
 Ces tests DOM ne prouvent pas le rendu visuel ou l’absence de débordement réel.
 Validation technique du 5 septembre 2026 : 34 tests ciblés réussis ; suite

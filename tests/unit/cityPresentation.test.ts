@@ -19,7 +19,7 @@ describe("createCityDashboardView", () => {
     }
     expect(view.buildings.find((building) => building.id === "caserne")?.prerequisite).toBeUndefined();
     expect(view.buildings.find((building) => building.id === "guilde")?.prerequisite).toBe("Carrière Niv. 1");
-    expect(view.buildings.find((building) => building.id === "forge")?.prerequisite).toBe("Étage atteint 8");
+    expect(view.buildings.find((building) => building.id === "forge")?.prerequisite).toBe("Étage atteint 10");
   });
 
   it("projects precise building categories", () => {

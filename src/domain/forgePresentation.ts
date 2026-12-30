@@ -4,11 +4,11 @@ import {
   FORGE_MATERIALS,
 } from "../utils/gameCalculations";
 import {
-  FORGE_CRAFT_COST,
+  getForgeBaseRarity,
+  getForgeCraftCost,
   getForgeUpgradeCost,
-  scaleForgeMaterialsForItemLevel,
 } from "../../shared/domain/forge-economy";
-import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
+import { FORGE_PROGRESSION_LEVELS, getForgeLevelForItemLevel } from "../../shared/data/forge-progression";
 import { RAT_KING_SIGNATURE_IDS, RAT_KING_SIGNATURE_PARAMETERS, type RatKingSignatureId } from "../../shared/domain/items/items_rat_king";
 import { createForgeMaterialReserveView } from "./forgeMaterialPresentation";
 import { getItemTypeLabel } from "./itemTypePresentation";
@@ -36,14 +36,30 @@ export interface ForgeRecipeView {
   rarityLabel: string;
   unlocked: boolean;
   powerModelId: 'legacy-fixed-v1' | 'level-bands-v1';
-  availableLevelBands: number[];
-  /** What the item gives at both ends of the chosen level band. */
+  /** False when this forge is too low for a fixed-level item. */
+  craftable: boolean;
+  itemLevel: number;
+  /** What the item gives at its level, before any better quality. */
   facts: ForgeFactView[];
 }
 
 export interface ForgeFactView {
   label: string;
   value: string;
+}
+
+/** A hero the item can be made for. */
+export interface ForgeHeroView {
+  id: string;
+  name: string;
+  level: number;
+}
+
+/** The party comes first, so the first one is a good default. */
+export function createForgeHeroes(heroes: ReadonlyArray<ForgeHeroView & { isActive: boolean }>): ForgeHeroView[] {
+  return [...heroes]
+    .sort((left, right) => Number(right.isActive) - Number(left.isActive))
+    .map(({ id, name, level }) => ({ id, name, level }));
 }
 
 export interface ForgeModifierOptionView {
@@ -107,11 +123,12 @@ export interface ForgeStockView {
 
 export interface ForgeWorkspaceView {
   stock: ForgeStockView[];
-  /** Levels the next Forge would open for the chosen plan. */
-  nextLevelRangeLabel?: string;
+  heroes: ForgeHeroView[];
+  selectedHeroId?: string;
+  /** Set when the forge holds the item below the hero's level. */
+  forgeLimitLabel?: string;
   recipes: ForgeRecipeView[];
   selectedRecipe: ForgeRecipeView | null;
-  selectedLevelBandMin: number;
   baseAffordable: boolean;
   baseCosts: ForgeCostView[];
   pending: ForgePendingView | null;
@@ -146,21 +163,17 @@ const rarityLabels = {
 } as const;
 
 const rarityOrder: Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
-function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: number, selectedBand?: number): ForgeRecipeView {
-  const availableLevelBands = item.powerModelId === 'legacy-fixed-v1'
-    ? [Math.floor((getItemEquipLevel(item, item.requiredLevel) - 1) / 5) * 5 + 1]
-    : [1, 6, 11, 16, 21, 26, 31, 36].filter((start) => (
-        start <= forgeLevel * 5 && start <= item.levelRange.max && start + 4 >= item.levelRange.min
-      ));
-  const band = availableLevelBands.includes(selectedBand ?? -1) ? selectedBand! : availableLevelBands.at(-1);
-  const lowLevel = item.powerModelId === 'legacy-fixed-v1' ? item.requiredLevel : Math.max(item.levelRange.min, band ?? item.levelRange.min);
-  const highLevel = item.powerModelId === 'legacy-fixed-v1' ? lowLevel : Math.min(item.levelRange.max, lowLevel + 4);
-  const low = applyItemRarityScaling(applyItemLevelScaling(item, lowLevel), item.minimumRarity, true);
-  const high = applyItemRarityScaling(applyItemLevelScaling(item, highLevel), item.minimumRarity, true);
+function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: number, craftLevel: number): ForgeRecipeView {
+  const fixedLevel = item.powerModelId === 'legacy-fixed-v1';
+  const itemLevel = fixedLevel
+    ? item.requiredLevel
+    : Math.max(item.levelRange.min, Math.min(item.levelRange.max, craftLevel));
+  const baseRarity = fixedLevel ? item.minimumRarity : getForgeBaseRarity(item.minimumRarity, itemLevel);
+  const result = applyItemRarityScaling(applyItemLevelScaling(item, itemLevel), baseRarity, true);
   const weaponFacts: ForgeFactView[] = item.itemType === "weapon"
     ? [
-        ...(low.itemType === 'weapon' && low.damageRange && high.itemType === 'weapon' && high.damageRange
-          ? [{ label: `Dégâts niv. ${lowLevel}`, value: `${low.damageRange.min}–${low.damageRange.max}` }, ...(highLevel !== lowLevel ? [{ label: `Dégâts niv. ${highLevel}`, value: `${high.damageRange.min}–${high.damageRange.max}` }] : [])] : []),
+        ...(result.itemType === 'weapon' && result.damageRange
+          ? [{ label: 'Dégâts', value: `${result.damageRange.min}–${result.damageRange.max}` }] : []),
         { label: "Caractéristique", value: getWeaponScalingLabel(item) },
         { label: "Profil d’attaque", value: getWeaponAttackProfileLabel(item) },
         { label: "Vitesse d’attaque", value: formatWeaponAttackSpeed(item.attackSpeed ?? 1) },
@@ -175,16 +188,15 @@ function toRecipeView(item: ItemInfo, unlockedIds: Set<string>, forgeLevel: numb
       : 'Plan de départ',
     name: item.name,
     description: item.description,
-    rarityLabel: rarityLabels[item.minimumRarity],
+    rarityLabel: rarityLabels[baseRarity],
     unlocked: unlockedIds.has(item.id),
     powerModelId: item.powerModelId,
-    availableLevelBands,
-    facts: [...weaponFacts, ...(low.modifiers ?? []).map((entry, index) => {
-      const end = high.modifiers?.[index]?.value ?? entry.value;
-      const label = modifierLabels[entry.stat] ?? entry.stat;
-      const value = (n: number) => `${n >= 0 ? '+' : ''}${n}${entry.type === 'percent' ? ' %' : ''}`;
-      return { label, value: `${value(entry.value)}${end !== entry.value ? ` → ${value(end)}` : ''}` };
-    })],
+    craftable: !fixedLevel || forgeLevel >= getForgeLevelForItemLevel(getItemEquipLevel(item, item.requiredLevel)),
+    itemLevel,
+    facts: [...weaponFacts, ...(result.modifiers ?? []).map((entry) => ({
+      label: modifierLabels[entry.stat] ?? entry.stat,
+      value: `${entry.value >= 0 ? '+' : ''}${entry.value}${entry.type === 'percent' ? ' %' : ''}`,
+    }))],
   };
 }
 
@@ -202,13 +214,16 @@ export function createForgeWorkspaceView(input: {
   materials: StoredForgeMaterialStack[];
   blueprints: ItemBlueprint[];
   selectedRecipeId: string;
-  selectedLevelBandMin?: number;
+  heroes: ForgeHeroView[];
+  selectedHeroId?: string;
+  gold: number;
   forgeLevel?: number;
   pending?: ForgePendingViewInput | null;
 }): ForgeWorkspaceView {
   const materialCounts = new Map(input.materials.map((stack) => [stack.materialId, stack.count]));
   const count = (id: string) => materialCounts.get(id) ?? 0;
   const materialRarity = (id: string): Rarity => FORGE_MATERIALS.find((material) => material.id === id)?.rarity ?? "common";
+  const gold = Math.floor(input.gold);
   const costViews = (cost: readonly { materialId: string; count: number }[]): ForgeCostView[] => cost.map((entry) => ({
     id: entry.materialId,
     name: FORGE_MATERIALS.find((material) => material.id === entry.materialId)?.name ?? entry.materialId,
@@ -224,24 +239,26 @@ export function createForgeWorkspaceView(input: {
     && item.blueprintDiscovery.kind !== "none"
   ));
   const forgeLevel = Math.max(1, input.forgeLevel ?? 1);
-  const nextProgression = FORGE_PROGRESSION_LEVELS[forgeLevel];
-  const recipes = forgeItems.map((item) => toRecipeView(item, unlockedIds, forgeLevel, input.selectedLevelBandMin));
+  const hero = input.heroes.find((entry) => entry.id === input.selectedHeroId) ?? input.heroes[0];
+  const { maxItemLevel, nextMaxItemLevel } = createForgeProgressionView(forgeLevel);
+  const craftLevel = Math.min(maxItemLevel, hero?.level ?? 1);
+  const recipes = forgeItems.map((item) => toRecipeView(item, unlockedIds, forgeLevel, craftLevel));
   const selectedRecipe = recipes.find((recipe) => recipe.id === input.selectedRecipeId) ?? recipes.find((recipe) => recipe.unlocked) ?? recipes[0] ?? null;
-  const selectedLevelBandMin = selectedRecipe?.availableLevelBands.includes(input.selectedLevelBandMin ?? -1)
-    ? input.selectedLevelBandMin!
-    : selectedRecipe?.availableLevelBands.at(-1) ?? 1;
   const selectedIsSignature = RAT_KING_SIGNATURE_IDS.includes(selectedRecipe?.id as RatKingSignatureId);
   const baseCost = selectedIsSignature
-    ? [...RAT_KING_SIGNATURE_PARAMETERS.recipeCosts]
-    : selectedRecipe?.powerModelId === 'level-bands-v1'
-      ? scaleForgeMaterialsForItemLevel(FORGE_CRAFT_COST, selectedLevelBandMin)
-      : [...FORGE_CRAFT_COST];
+    ? { gold: 0, materials: RAT_KING_SIGNATURE_PARAMETERS.recipeCosts }
+    : getForgeCraftCost(selectedRecipe?.itemLevel ?? craftLevel);
   const pendingItem = input.pending ? ITEM_LIBRARY.find((item) => item.id === input.pending?.itemId) : undefined;
   const offeredRarity = input.pending?.offeredRarity ?? pendingItem?.minimumRarity ?? "common";
   const pendingIsSignature = RAT_KING_SIGNATURE_IDS.includes(pendingItem?.id as RatKingSignatureId);
+  const pendingBaseRarity: Rarity = !pendingItem ? 'common'
+    : pendingIsSignature ? offeredRarity
+      : pendingItem.powerModelId === 'level-bands-v1'
+        ? getForgeBaseRarity(pendingItem.minimumRarity, input.pending?.itemLevel ?? 1)
+        : pendingItem.minimumRarity;
   const upgradeAvailable = Boolean(pendingItem)
     && !pendingIsSignature
-    && rarityOrder.indexOf(offeredRarity) > rarityOrder.indexOf(pendingItem.minimumRarity);
+    && rarityOrder.indexOf(offeredRarity) > rarityOrder.indexOf(pendingBaseRarity);
   const compatibleModifiers = pendingItem?.itemType === "weapon" ? weaponModifiers : armorModifiers;
   const upgradeCost = getForgeUpgradeCost(
     offeredRarity,
@@ -251,21 +268,29 @@ export function createForgeWorkspaceView(input: {
     && upgradeCost.every((entry) => count(entry.materialId) >= entry.count);
 
   const reserve = createForgeMaterialReserveView(input.materials);
-  const baseCosts = costViews(baseCost);
-  const neededIds = new Set(baseCosts.map((cost) => cost.id));
-  const selectedItem = forgeItems.find((item) => item.id === selectedRecipe?.id);
-  const nextLevelRange = selectedItem?.powerModelId === 'level-bands-v1' && nextProgression && nextProgression.itemLevelRange.min <= selectedItem.levelRange.max
-    ? nextProgression.itemLevelRange : undefined;
+  const materialCosts = costViews(baseCost.materials);
+  const baseCosts: ForgeCostView[] = [
+    ...(baseCost.gold > 0 ? [{
+      id: 'gold', name: 'Or', rarity: 'common' as const,
+      owned: gold, required: baseCost.gold, missing: Math.max(0, baseCost.gold - gold),
+    }] : []),
+    ...materialCosts,
+  ];
+  const neededIds = new Set(materialCosts.map((cost) => cost.id));
+  const forgeLimited = hero !== undefined && selectedRecipe?.powerModelId === 'level-bands-v1' && hero.level > maxItemLevel;
 
   return {
     // Boss components only take room once owned or needed.
     stock: [...reserve.materials, ...reserve.bossComponents.filter((material) => material.count > 0 || neededIds.has(material.id))]
       .map((material) => ({ id: material.id, name: material.name, count: material.count, rarity: materialRarity(material.id), needed: neededIds.has(material.id) })),
-    ...(nextLevelRange ? { nextLevelRangeLabel: `${nextLevelRange.min} à ${nextLevelRange.max}` } : {}),
+    heroes: input.heroes,
+    ...(hero ? { selectedHeroId: hero.id } : {}),
+    ...(forgeLimited ? {
+      forgeLimitLabel: `Cette Forge s’arrête au niveau ${maxItemLevel}.${nextMaxItemLevel ? ` La suivante ira jusqu’au niveau ${nextMaxItemLevel}.` : ''}`,
+    } : {}),
     recipes,
     selectedRecipe,
-    selectedLevelBandMin,
-    baseAffordable: baseCost.every((entry) => count(entry.materialId) >= entry.count),
+    baseAffordable: baseCosts.every((entry) => entry.missing === 0),
     baseCosts,
     pending: input.pending ? {
       previewId: input.pending.previewId,
@@ -275,8 +300,8 @@ export function createForgeWorkspaceView(input: {
         ? getItemEquipLevel(pendingItem, input.pending.itemLevel ?? pendingItem.requiredLevel)
         : input.pending.itemLevel ?? 1,
       rarityLabel: rarityLabels[offeredRarity],
-      baseRarityLabel: rarityLabels[pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common'],
-      baseRarity: pendingIsSignature ? offeredRarity : pendingItem?.minimumRarity ?? 'common',
+      baseRarityLabel: rarityLabels[pendingBaseRarity],
+      baseRarity: pendingBaseRarity,
       offeredRarity,
       upgradeAvailable,
       upgradeAffordable: upgradeAvailable && upgradeAffordable,

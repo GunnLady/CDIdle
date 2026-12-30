@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   FORGE_PROGRESSION_LEVELS,
   MAX_FORGE_LEVEL,
+  getForgeLevelForItemLevel,
 } from "../../shared/data/forge-progression";
 import { getBuildingMaxLevel, getBuildingUpgradeCost } from "../../shared/data/buildings";
-import { FORGE_RARITY_WEIGHTS } from "../../shared/domain/forge-economy";
+import { makeHero } from "../fixtures/game";
+import { FORGE_RARITY_WEIGHTS, getForgeBaseRarity } from "../../shared/domain/forge-economy";
 import { rollBlueprintReward } from "../../shared/domain/items/blueprint-rewards";
 import { ITEM_LIBRARY } from "../../shared/domain/items/items";
 import { applyTownCommand, initialTownState } from "../../supabase/functions/game-api/town-authority";
@@ -18,21 +20,22 @@ const rngAt = (value: number): CanonicalRng => ({
 });
 
 describe("shared Forge progression", () => {
-  it("keeps the eight validated bands, floors and exact costs", () => {
-    expect(getBuildingMaxLevel("forge")).toBe(8);
-    expect(MAX_FORGE_LEVEL).toBe(8);
+  it("keeps the seven validated bands, floors and exact costs", () => {
+    expect(getBuildingMaxLevel("forge")).toBe(7);
+    expect(MAX_FORGE_LEVEL).toBe(7);
     expect(FORGE_PROGRESSION_LEVELS.map(({ level, itemLevelRange, requiredFloor }) => ({ level, itemLevelRange, requiredFloor }))).toEqual([
-      { level: 1, itemLevelRange: { min: 1, max: 5 }, requiredFloor: 3 },
-      { level: 2, itemLevelRange: { min: 6, max: 10 }, requiredFloor: 8 },
-      { level: 3, itemLevelRange: { min: 11, max: 15 }, requiredFloor: 11 },
-      { level: 4, itemLevelRange: { min: 16, max: 20 }, requiredFloor: 25 },
-      { level: 5, itemLevelRange: { min: 21, max: 25 }, requiredFloor: 43 },
-      { level: 6, itemLevelRange: { min: 26, max: 30 }, requiredFloor: 51 },
-      { level: 7, itemLevelRange: { min: 31, max: 35 }, requiredFloor: 61 },
-      { level: 8, itemLevelRange: { min: 36, max: 40 }, requiredFloor: 76 },
+      { level: 1, itemLevelRange: { min: 1, max: 10 }, requiredFloor: 6 },
+      { level: 2, itemLevelRange: { min: 11, max: 15 }, requiredFloor: 10 },
+      { level: 3, itemLevelRange: { min: 16, max: 20 }, requiredFloor: 18 },
+      { level: 4, itemLevelRange: { min: 21, max: 25 }, requiredFloor: 35 },
+      { level: 5, itemLevelRange: { min: 26, max: 30 }, requiredFloor: 51 },
+      { level: 6, itemLevelRange: { min: 31, max: 35 }, requiredFloor: 61 },
+      { level: 7, itemLevelRange: { min: 36, max: 40 }, requiredFloor: 76 },
     ]);
     for (const entry of FORGE_PROGRESSION_LEVELS) {
       expect(getBuildingUpgradeCost("forge", entry.level - 1)).toEqual(entry.upgradeCost);
+      expect(getForgeLevelForItemLevel(entry.itemLevelRange.min)).toBe(entry.level);
+      expect(getForgeLevelForItemLevel(entry.itemLevelRange.max)).toBe(entry.level);
     }
   });
 
@@ -81,9 +84,11 @@ describe("shared Forge progression", () => {
     } as const;
     for (const forge of FORGE_PROGRESSION_LEVELS) {
       for (const offeredRarity of rarities) {
-        const initialMaterials = Object.entries(materialRarities).map(([materialId, rarity]) => ({ materialId, rarity, count: 100 }));
+        const initialMaterials = Object.entries(materialRarities).map(([materialId, rarity]) => ({ materialId, rarity, count: 1_000 }));
         const source = {
           ...initialTownState(42),
+          resources: { ...initialTownState(42).resources, gold: 1e9 },
+          heroes: [makeHero({ id: "smith-client", level: forge.itemLevelRange.min })],
           buildings: { ...initialTownState(42).buildings, forge: forge.level },
           forgeMaterials: initialMaterials,
           itemBlueprints: [{ itemId: "progression_sword", unlocked: true }],
@@ -91,15 +96,16 @@ describe("shared Forge progression", () => {
         const started = applyForgeCommand(source, {
           type: "forge.start",
           recipeId: "progression_sword",
-          levelBandMin: forge.itemLevelRange.min,
           commandId: `cycle-${forge.level}-${offeredRarity}`,
         }, rngAt(0));
         const preview = { ...started.state.pendingForge!, offeredRarity };
+        const base = getForgeBaseRarity("common", preview.itemLevel!);
+        const upgraded = rarities.indexOf(offeredRarity) > rarities.indexOf(base);
         const finalized = applyForgeCommand({ ...started.state, pendingForge: preview }, {
           type: "forge.finalize",
           previewId: preview.previewId,
-          acceptUpgrade: offeredRarity !== "common",
-          ...(offeredRarity === "common" ? {} : { chosenModifierStat: "physicalDamage" }),
+          acceptUpgrade: upgraded,
+          ...(upgraded ? { chosenModifierStat: "physicalDamage" } : {}),
         });
         const recycled = applyForgeCommand(finalized.state, {
           type: "inventory.recycle",

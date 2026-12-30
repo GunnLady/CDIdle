@@ -4,10 +4,30 @@ import type { CanonicalRarity } from "./items/types.ts";
 export type ForgeEconomyRarity = CanonicalRarity;
 export type ForgeEconomyMaterialStack = CanonicalForgeMaterialStack;
 
-export const FORGE_CRAFT_COST: readonly ForgeEconomyMaterialStack[] = [
-  { materialId: "metal_scrap", rarity: "common", count: 6 },
-  { materialId: "refined_metal", rarity: "uncommon", count: 1 },
-];
+const roundPrice = (value: number): number => {
+  const step = value < 100 ? 5 : value < 1_000 ? 10 : value < 10_000 ? 100 : 500;
+  return Math.max(5, Math.round(value / step) * step);
+};
+
+/**
+ * The price climbs with every item level, without steps: gold by 55 % a level.
+ * Past level 25 it climbs by 20 % until the hard mode is tuned (CDI-172).
+ */
+export function getForgeCraftCost(itemLevel: number): { gold: number; materials: ForgeEconomyMaterialStack[] } {
+  const level = Math.max(1, Math.min(40, Math.floor(itemLevel)));
+  return {
+    gold: roundPrice(40 * 1.55 ** (Math.min(level, 25) - 10) * 1.2 ** Math.max(0, level - 25)),
+    materials: [
+      { materialId: "metal_scrap", rarity: "common", count: 4 * level + 20 },
+      { materialId: "refined_metal", rarity: "uncommon", count: Math.max(2, Math.round(level * level / 8)) },
+    ],
+  };
+}
+
+/** A forged item is never common past level 10. */
+export function getForgeBaseRarity(minimumRarity: ForgeEconomyRarity, itemLevel: number): ForgeEconomyRarity {
+  return minimumRarity === "common" && itemLevel > 10 ? "uncommon" : minimumRarity;
+}
 
 export const FORGE_UPGRADE_COSTS: Readonly<Record<Exclude<ForgeEconomyRarity, "common">, readonly ForgeEconomyMaterialStack[]>> = {
   uncommon: [{ materialId: "refined_metal", rarity: "uncommon", count: 2 }],
@@ -33,15 +53,15 @@ export const FORGE_RECYCLE_REWARDS: Readonly<Record<ForgeEconomyRarity, readonly
   legendary: [{ materialId: "enchanted_fragment", rarity: "rare", count: 4 }, { materialId: "arcane_core", rarity: "epic", count: 2 }, { materialId: "legendary_essence", rarity: "legendary", count: 1 }],
 };
 
+/** Keyed by the forge level the item level belongs to, so cheap low items never use the best odds. */
 export const FORGE_RARITY_WEIGHTS: Readonly<Record<number, readonly [ForgeEconomyRarity, number][]>> = {
-  1: [["common", 72], ["uncommon", 23], ["rare", 5], ["epic", 0], ["legendary", 0]],
-  2: [["common", 62], ["uncommon", 29], ["rare", 8], ["epic", 1], ["legendary", 0]],
-  3: [["common", 50], ["uncommon", 34], ["rare", 13], ["epic", 3], ["legendary", 0]],
-  4: [["common", 38], ["uncommon", 38], ["rare", 19], ["epic", 5], ["legendary", 0]],
-  5: [["common", 28], ["uncommon", 38], ["rare", 26], ["epic", 7], ["legendary", 1]],
-  6: [["common", 18], ["uncommon", 34], ["rare", 35], ["epic", 11], ["legendary", 2]],
-  7: [["common", 10], ["uncommon", 27], ["rare", 40], ["epic", 19], ["legendary", 4]],
-  8: [["common", 5], ["uncommon", 20], ["rare", 40], ["epic", 28], ["legendary", 7]],
+  1: [["common", 62], ["uncommon", 29], ["rare", 8], ["epic", 1], ["legendary", 0]],
+  2: [["common", 0], ["uncommon", 84], ["rare", 13], ["epic", 3], ["legendary", 0]],
+  3: [["common", 0], ["uncommon", 76], ["rare", 19], ["epic", 5], ["legendary", 0]],
+  4: [["common", 0], ["uncommon", 66], ["rare", 26], ["epic", 7], ["legendary", 1]],
+  5: [["common", 0], ["uncommon", 52], ["rare", 35], ["epic", 11], ["legendary", 2]],
+  6: [["common", 0], ["uncommon", 37], ["rare", 40], ["epic", 19], ["legendary", 4]],
+  7: [["common", 0], ["uncommon", 25], ["rare", 40], ["epic", 28], ["legendary", 7]],
 };
 
 export function getForgeMaterialMultiplier(itemLevel: number): number {

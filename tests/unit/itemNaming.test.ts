@@ -182,10 +182,10 @@ describe('naming with real game authorities, not a parallel item generator', () 
 
   it('preserves real forge rolls, accept/decline/infusion, reload and equipped identity', () => {
     const source = initialTownState(42);
-    const state = { ...source, buildings: { ...source.buildings, forge: 8 }, storedItems: [],
+    const state = { ...source, buildings: { ...source.buildings, forge: 7 }, heroes: [makeHero({ level: 40 })], resources: { ...source.resources, gold: 1e9 }, storedItems: [],
       forgeMaterials: [
-        { materialId: 'metal_scrap', rarity: 'common' as const, count: 100 },
-        { materialId: 'refined_metal', rarity: 'uncommon' as const, count: 100 },
+        { materialId: 'metal_scrap', rarity: 'common' as const, count: 1_000 },
+        { materialId: 'refined_metal', rarity: 'uncommon' as const, count: 1_000 },
         { materialId: 'enchanted_fragment', rarity: 'rare' as const, count: 100 },
         { materialId: 'arcane_core', rarity: 'epic' as const, count: 100 },
         { materialId: 'legendary_essence', rarity: 'legendary' as const, count: 100 },
@@ -196,20 +196,20 @@ describe('naming with real game authorities, not a parallel item generator', () 
       const mixedSeed = (0x515050 + Math.imul(seed, 0x9e3779b1)) >>> 0;
       const rng = restoreCanonicalRng(initialCanonicalRngState(mixedSeed));
       const baselineRng = restoreCanonicalRng(initialCanonicalRngState(mixedSeed));
-      const command = { type: 'forge.start', recipeId: 'progression_sword', levelBandMin: 36, commandId: `name:${seed}` };
+      const command = { type: 'forge.start', recipeId: 'progression_sword', commandId: `name:${seed}` };
       const started = applyForgeCommand(state, command, rng);
       expect(started).toEqual(applyForgeCommand(state, command, baselineRng));
       const preview = started.state.pendingForge!;
       offers.add(preview.offeredRarity);
       for (const accept of [false, true]) {
-        if (accept && preview.offeredRarity === 'common') continue;
+        if (accept && preview.offeredRarity === 'uncommon') continue;
         const finish = { type: 'forge.finalize', previewId: preview.previewId, acceptUpgrade: accept, ...(accept ? { chosenModifierStat: 'speed' } : {}) };
         const result = applyForgeCommand(started.state, finish);
         const before = structuredClone(result);
         const item = result.state.storedItems.at(-1)!;
         const name = named(item);
         expect(result.events.find((event) => event.type === 'forge.finalized')?.itemName).toBe(name.name);
-        expect(item.rarity).toBe(accept ? preview.offeredRarity : 'common');
+        expect(item.rarity).toBe(accept ? preview.offeredRarity : 'uncommon');
         if (accept) { upgraded += 1; expect(item.modifiers?.some((modifier) => modifier.stat === 'speed' && modifier.value > 0)).toBe(true); }
         expect(named(JSON.parse(JSON.stringify(item)))).toEqual(name);
         const equipped = applyInventoryCommand({ ...result.state, heroes: [makeHero({ level: 40 })] }, { type: 'hero.equip', heroId: 'hero-fixture', instanceId: item.instanceId });
@@ -227,7 +227,7 @@ describe('naming with real game authorities, not a parallel item generator', () 
       expect(rng.next()).toBe(baselineRng.next());
     }
     expect(upgraded).toBeGreaterThan(0);
-    expect([...offers].sort()).toEqual([...RARITY_ORDER].sort());
+    expect([...offers].sort()).toEqual(RARITY_ORDER.filter((rarity) => rarity !== 'common').sort());
   });
 
   it.each([

@@ -1,8 +1,8 @@
 import { Hammer } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { BattleLogEntry, CitizenAllocation, ItemBlueprint, Rarity, ResourceRates, Resources, StoredForgeMaterialStack } from "../../../shared/contracts/game";
+import type { BattleLogEntry, CitizenAllocation, Hero, ItemBlueprint, Rarity, ResourceRates, Resources, StoredForgeMaterialStack } from "../../../shared/contracts/game";
 import { createCityDashboardView, createCityHistoryView } from "../../domain/cityPresentation";
-import { createForgeProgressionView } from "../../domain/forgePresentation";
+import { createForgeHeroes, createForgeProgressionView } from "../../domain/forgePresentation";
 import { getJustForgedMessage } from "../../domain/townEventLog";
 import Button from "../../ui/primitives/Button";
 import AssignmentPanel from "./AssignmentPanel";
@@ -14,16 +14,17 @@ import CityHistoryPanel from "./CityHistoryPanel";
 interface CityDashboardProps {
   resources: Resources; buildings: Record<string, number>; citizens: CitizenAllocation; totalCitizensCount: number;
   citizenGrowthProgress: number; highestFloorReached: number; canMutate: boolean; rates?: ResourceRates;
-  forgeMaterials: StoredForgeMaterialStack[]; itemBlueprints: ItemBlueprint[];
+  heroes: Hero[]; forgeMaterials: StoredForgeMaterialStack[]; itemBlueprints: ItemBlueprint[];
   battleLogs?: BattleLogEntry[]; onClearCityLogs?: () => void;
   pendingForge?: { previewId: string; itemId: string; itemLevel?: number; offeredRarity: Rarity } | null;
   onUpgradeBuilding: (id: string) => void; onAllocateCitizen: (role: keyof Omit<CitizenAllocation, "unassigned">, amount: number) => void;
-  onStartForge: (recipeId: string, levelBandMin?: number) => void; onFinalizeForge: (previewId: string, acceptUpgrade: boolean, chosenModifierStat?: string) => void; onCancelForge: (previewId: string) => void;
+  onStartForge: (recipeId: string, heroId?: string) => void; onFinalizeForge: (previewId: string, acceptUpgrade: boolean, chosenModifierStat?: string) => void; onCancelForge: (previewId: string) => void;
 }
 
 export default function CityDashboard(props: CityDashboardProps) {
   const view = useMemo(() => createCityDashboardView({ resources: props.resources, buildings: props.buildings, citizens: props.citizens, totalCitizens: props.totalCitizensCount, citizenGrowthProgress: props.citizenGrowthProgress, highestFloorReached: props.highestFloorReached, rates: props.rates }), [props.resources, props.buildings, props.citizens, props.totalCitizensCount, props.citizenGrowthProgress, props.highestFloorReached, props.rates]);
   const history = useMemo(() => createCityHistoryView(props.battleLogs ?? []), [props.battleLogs]);
+  const forgeHeroes = useMemo(() => createForgeHeroes(props.heroes), [props.heroes]);
   const [selectedBuildingId, setSelectedBuildingId] = useState("habitation");
   const forgeLevel = props.buildings.forge ?? 0;
   const pendingId = props.pendingForge?.previewId;
@@ -41,7 +42,7 @@ export default function CityDashboard(props: CityDashboardProps) {
   return <section aria-labelledby="city-page-title" className="space-y-2 animate-fade-in motion-reduce:animate-none">
     <h2 id="city-page-title" className="sr-only">Cité</h2>
     {forgeLevel > 0 && <div role="group" aria-label="Sections de la cité" className="flex flex-wrap gap-1">{sectionButton("buildings", "Bâtiments")}{sectionButton("craft", "Fabrication")}</div>}
-    {crafting ? <ForgeWorkspace forgeLevel={forgeLevel} canMutate={props.canMutate} materials={props.forgeMaterials} blueprints={props.itemBlueprints} pending={props.pendingForge} justForged={getJustForgedMessage(props.battleLogs ?? [])} onStart={props.onStartForge} onFinalize={props.onFinalizeForge} onCancel={props.onCancelForge} /> : <div className="space-y-6">
+    {crafting ? <ForgeWorkspace forgeLevel={forgeLevel} gold={props.resources.gold} heroes={forgeHeroes} canMutate={props.canMutate} materials={props.forgeMaterials} blueprints={props.itemBlueprints} pending={props.pendingForge} justForged={getJustForgedMessage(props.battleLogs ?? [])} onStart={props.onStartForge} onFinalize={props.onFinalizeForge} onCancel={props.onCancelForge} /> : <div className="space-y-6">
     <div className="grid grid-cols-1 items-start gap-4 xl:flex xl:items-stretch">
       <div data-testid="city-primary-column" className="contents xl:flex xl:min-w-0 xl:flex-[2.2_1_0%] xl:flex-col xl:gap-4">
         <SelectedBuildingPanel building={selected} canMutate={props.canMutate} onUpgrade={props.onUpgradeBuilding}>

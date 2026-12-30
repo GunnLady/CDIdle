@@ -109,13 +109,18 @@ describe("tier-one class building economy", () => {
   });
 
   it("unlocks every tier-one class building from the shared floor-three prerequisites", () => {
-    for (const buildingId of ["caserne", "poste_chasse", "lair", "temple", "academie", "cercle", "forge"]) {
+    for (const buildingId of ["caserne", "poste_chasse", "lair", "temple", "academie", "cercle"]) {
       expect(BUILDING_UNLOCKS[buildingId]).toEqual({
         requiredBuildings: { guilde: 1, mine: 1 },
         requiredFloor: 3,
         desc: "Campement Niv. 1, Mine Niv. 1 et Étage atteint 3",
       });
     }
+    expect(BUILDING_UNLOCKS.forge).toEqual({
+      requiredBuildings: { guilde: 1, mine: 1 },
+      requiredFloor: 6,
+      desc: "Campement Niv. 1, Mine Niv. 1 et Étage atteint 6",
+    });
   });
 
   it("keeps all seven class buildings finite and explicitly priced", () => {

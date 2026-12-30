@@ -54,7 +54,7 @@ describe('integrated item naming surfaces', () => {
   it('leaves recipe and unfinalized forge labels at catalogue family level', () => {
     const item = instance();
     const baseName = getItemById(item.itemId)!.name;
-    const view = createForgeWorkspaceView({ materials: [], blueprints: [{ itemId: item.itemId, unlocked: true }], selectedRecipeId: item.itemId, forgeLevel: 8,
+    const view = createForgeWorkspaceView({ materials: [], blueprints: [{ itemId: item.itemId, unlocked: true }], selectedRecipeId: item.itemId, forgeLevel: 7, heroes: [{ id: "hero", name: "Ariane", level: 11 }], gold: 0,
       pending: { previewId: 'pending', itemId: item.itemId, itemLevel: 11, offeredRarity: 'legendary' } });
     expect(view.selectedRecipe?.name).toBe(baseName);
     expect(view.pending?.itemName).toBe(baseName);

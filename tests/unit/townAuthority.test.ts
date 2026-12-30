@@ -899,8 +899,9 @@ describe("authoritative town commands", () => {
   it("recalculates Tier 1 stats with persisted rarity and forge modifiers", () => {
     const warrior = refreshHeroDerivedStats({
       ...generateAuthoritativeNovice("tier-one-equipment", "hero-warrior"),
+      level: 10,
       classType: "Guerrier",
-      xpNeeded: calculateXpNeeded(2, "Guerrier"),
+      xpNeeded: calculateXpNeeded(11, "Guerrier"),
       passiveSkills: ["weapon_training"],
       equipment: {},
     });
@@ -909,10 +910,10 @@ describe("authoritative town commands", () => {
       buildings: { ...initialTownState().buildings, forge: 1 },
       heroes: [warrior],
       forgeMaterials: [
-        { materialId: "metal_scrap", rarity: "common", count: 6 },
-        { materialId: "refined_metal", rarity: "uncommon", count: 3 },
+        { materialId: "metal_scrap", rarity: "common", count: 60 },
+        { materialId: "refined_metal", rarity: "uncommon", count: 15 },
       ],
-    }, { type: "forge.start", recipeId: "progression_sword", commandId: "tier-one-forge" });
+    }, { type: "forge.start", recipeId: "progression_sword", heroId: warrior.id, commandId: "tier-one-forge" });
     const finalized = applyTownCommand({
       ...started.state,
       pendingForge: { ...started.state.pendingForge!, itemLevel: 1, offeredRarity: "uncommon" },
@@ -994,13 +995,14 @@ describe("authoritative town commands", () => {
   });
 
   it("keeps forge preview and recycling atomic", () => {
-    const current = { ...initialTownState(), buildings: { ...initialTownState().buildings, forge: 1 }, forgeMaterials: [
-      { materialId: "metal_scrap", rarity: "common", count: 6 },
-      { materialId: "refined_metal", rarity: "uncommon", count: 1 },
+    const current = { ...initialTownState(), buildings: { ...initialTownState().buildings, forge: 1 }, heroes: [generateAuthoritativeNovice("forge-client", "hero-forge-client")], forgeMaterials: [
+      { materialId: "metal_scrap", rarity: "common", count: 24 },
+      { materialId: "refined_metal", rarity: "uncommon", count: 2 },
     ], storedItems: [makeStoredItem({ instanceId: "item-existing", itemId: "starter_sword" })] };
     const started = applyTownCommand(current, { type: "forge.start", recipeId: "progression_sword", commandId: "forge-command" });
     expect(started.state).toMatchObject({ forgeMaterials: [], pendingForge: { previewId: "preview-forge-command" } });
-    expect((started.state.rngState as { draws: number }).draws).toBe(current.rngState.draws + 2);
+    expect((started.state.rngState as { draws: number }).draws).toBe(current.rngState.draws + 1);
+    expect(started.state.resources.gold).toBe(current.resources.gold - 5);
     const finalized = applyTownCommand(started.state, { type: "forge.finalize", previewId: "preview-forge-command", acceptUpgrade: false });
     expect(finalized.state).toMatchObject({ pendingForge: null, storedItems: [{ instanceId: "item-existing" }, { instanceId: "item:forge:preview-forge-command" }] });
     expect(finalized.state.rngState).toEqual(started.state.rngState);
@@ -1023,8 +1025,8 @@ describe("authoritative town commands", () => {
       forgeMaterials: [{ materialId: "metal_scrap", rarity: "common", count: 2 }],
     });
     const secondPreview = applyTownCommand({ ...current, forgeMaterials: [
-      { materialId: "metal_scrap", rarity: "common", count: 6 },
-      { materialId: "refined_metal", rarity: "uncommon", count: 1 },
+      { materialId: "metal_scrap", rarity: "common", count: 24 },
+      { materialId: "refined_metal", rarity: "uncommon", count: 2 },
     ] }, { type: "forge.start", recipeId: "progression_dagger", commandId: "second-forge" });
     expect(() => applyTownCommand({
       ...secondPreview.state,
