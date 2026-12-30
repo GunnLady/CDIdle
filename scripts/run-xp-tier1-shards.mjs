@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { getDungeonChallengeSuccessProbability } from "../shared/domain/dungeon-challenges.ts";
 import { calculateXpNeeded } from "../shared/domain/hero-xp.ts";
 
 const SHARD_COUNT = Number(process.env.XP_SHARD_COUNT ?? 10);
@@ -14,7 +15,8 @@ const MILESTONES = [10, 15, 20];
 /** Normal mode ends with the Rat King (CDI-171). */
 const KING_FLOOR = 50;
 const KING_LEVEL = [23, 25];
-const KING_HOURS = [8, 12];
+/** Harder bosses send casual players back to level up (CDI-175). */
+const KING_HOURS = [8, 13];
 const MAJOR_BOSS_FLOORS = [10, 20, 30, 40, 50];
 const PROFILE_IDS = ["optimized", "average"];
 const OUTPUT_DIRECTORY = resolve(process.env.XP_OUTPUT_DIRECTORY ?? join("test-results", "xp-tier1"));
@@ -224,13 +226,6 @@ for (const metrics of Object.values(profileMetrics)) {
   }
 }
 
-function candidateProbability(score, luck, difficulty) {
-  const minimumSuccessfulRoll = Math.ceil(difficulty - score);
-  if (minimumSuccessfulRoll <= 1) return 1;
-  if (minimumSuccessfulRoll > luck) return 0;
-  return (luck - minimumSuccessfulRoll + 1) / luck;
-}
-
 function isotonicTargets(kind) {
   const samplesByFloor = {};
   for (const [key, count] of Object.entries(challengeCandidateHistogram)) {
@@ -245,7 +240,7 @@ function isotonicTargets(kind) {
     let bestDistance = Number.POSITIVE_INFINITY;
     for (let difficulty = 1; difficulty <= 400; difficulty += 1) {
       const probability = samples.reduce((sum, sample) => (
-        sum + candidateProbability(sample.score, sample.luck, difficulty) * sample.count
+        sum + getDungeonChallengeSuccessProbability(sample.score, sample.luck, difficulty) * sample.count
       ), 0) / attempts;
       const distance = Math.abs(probability - TARGET);
       if (distance < bestDistance) {
@@ -282,7 +277,8 @@ const totalSuccesses = Object.values(challengeByLevelBand).reduce((sum, result) 
 assertBetween(totalSuccesses / totalAttempts, TARGET - 0.02, TARGET + 0.02, "Taux global des defis");
 for (const band of CHALLENGE_LEVEL_BANDS) {
   const result = challengeByLevelBand[band];
-  assertBetween(result.successes / result.attempts, 0.55, 0.80, `Defis ${band}`);
+  // About two out of three at every level (CDI-177).
+  assertBetween(result.successes / result.attempts, 0.60, 0.74, `Defis ${band}`);
 }
 for (const kind of CHALLENGE_KINDS) {
   const attempts = CHALLENGE_LEVEL_BANDS.reduce(
@@ -297,9 +293,6 @@ for (const kind of CHALLENGE_KINDS) {
 }
 const firstBandRate = challengeByLevelBand["1-9"].successes / challengeByLevelBand["1-9"].attempts;
 const finalBandRate = challengeByLevelBand["20-40"].successes / challengeByLevelBand["20-40"].attempts;
-if (finalBandRate > firstBandRate - 0.02) {
-  violations.push(`Les defis ne deviennent pas plus difficiles: ${(firstBandRate * 100).toFixed(2)} % -> ${(finalBandRate * 100).toFixed(2)} %.`);
-}
 
 const milestoneMedian = Object.fromEntries(MILESTONES.map((level) => [level,
   percentile(reports.map((report) => report.milestones[level]), 0.5)

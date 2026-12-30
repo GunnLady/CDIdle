@@ -3,7 +3,9 @@ import { spawn } from "node:child_process";
 const SHARD_COUNT = Number(process.env.FORGE_SHARD_COUNT ?? 10);
 const SEEDS_PER_SHARD = Number(process.env.FORGE_SEEDS_PER_SHARD ?? 10);
 const ENFORCE = process.env.FORGE_ENFORCE !== "0";
-const ITEM_LEVEL_BANDS = ["1-5", "6-10", "11-15", "16-20", "21-25"];
+const ITEM_LEVEL_BANDS = ["1-10", "11-15", "16-20", "21-25"];
+/** Share of the careful player's games where an item forged in the band is worn (CDI-177). */
+const WORN_CRAFT_TARGET = 0.8;
 /** The other levels wait for the hard mode (CDI-172). */
 const LAST_FORGE_LEVEL = ITEM_LEVEL_BANDS.length;
 const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
@@ -81,23 +83,19 @@ objectiveRows.push({ objectif: "Au moins un plan evolutif", resultat: anyProgres
 if (anyProgressionPlanRate < 0.95) failures.push(`Plan evolutif connu dans ${(anyProgressionPlanRate * 100).toFixed(1)} % des campagnes.`);
 
 const bandRows = ITEM_LEVEL_BANDS.map((band) => {
-  let withinFirstThird = 0;
-  let eligible = 0;
-  let usefulCampaigns = 0;
+  let wornCampaigns = 0;
   const delays = [];
   const upgradeExplorations = [];
   const plansAtUpgrade = [];
   const firstMaterialsAvailable = [];
   const firstRecipeAvailable = [];
   let crafts = 0;
-  let usefulCrafts = 0;
   let equippedCrafts = 0;
   for (const report of forgeReports) {
     const result = report.bands[band];
     crafts += result.crafts;
-    usefulCrafts += result.usefulCrafts;
     equippedCrafts += result.equippedCrafts;
-    if (result.usefulCrafts > 0) usefulCampaigns += 1;
+    if (result.equippedCrafts > 0) wornCampaigns += 1;
     if (result.buildingUpgradeExploration !== undefined) upgradeExplorations.push(result.buildingUpgradeExploration);
     if (result.plansKnownAtUpgrade !== undefined) plansAtUpgrade.push(result.plansKnownAtUpgrade);
     if (result.firstMaterialsAvailableExploration !== undefined) {
@@ -106,23 +104,14 @@ const bandRows = ITEM_LEVEL_BANDS.map((band) => {
     if (result.firstRecipeAvailableExploration !== undefined) {
       firstRecipeAvailable.push(result.firstRecipeAvailableExploration);
     }
-    if (
-      result.heroEntryExploration === undefined
-      || result.heroExitExploration === undefined
-      || result.firstUsefulCraftExploration === undefined
-    ) continue;
-    eligible += 1;
-    const start = Math.max(result.heroEntryExploration, result.buildingUpgradeExploration ?? 0);
-    const duration = Math.max(1, result.heroExitExploration - result.heroEntryExploration);
-    const delay = Math.max(0, result.firstUsefulCraftExploration - start);
-    delays.push(delay);
-    if (delay <= duration / 3) withinFirstThird += 1;
+    if (result.firstEquippedCraftExploration !== undefined) {
+      delays.push(Math.max(0, result.firstEquippedCraftExploration - (result.buildingUpgradeExploration ?? 0)));
+    }
   }
-  const firstThirdRate = eligible === 0 ? 0 : withinFirstThird / forgeReports.length;
-  const target = band === "1-5" ? 0.8 : 0.9;
-  const status = firstThirdRate >= target ? "PASS" : "FAIL";
+  const wornRate = wornCampaigns / forgeReports.length;
+  const status = wornRate >= WORN_CRAFT_TARGET ? "PASS" : "FAIL";
   if (status === "FAIL") {
-    failures.push(`Premier craft utile ${band}: ${(firstThirdRate * 100).toFixed(1)} % des campagnes, cible ${(target * 100).toFixed(0)} %.`);
+    failures.push(`Objet forge porte ${band}: ${(wornRate * 100).toFixed(1)} % des campagnes, cible ${(WORN_CRAFT_TARGET * 100).toFixed(0)} %.`);
   }
   return {
     niveaux: band,
@@ -139,12 +128,10 @@ const bandRows = ITEM_LEVEL_BANDS.map((band) => {
       0,
     ),
     crafts,
-    crafts_utiles: usefulCrafts,
     crafts_equipes_immediatement: equippedCrafts,
-    campagnes_avec_craft_utile_pct: Number((usefulCampaigns / forgeReports.length * 100).toFixed(1)),
-    delai_craft_utile_median: percentile(delays, 0.5),
-    premier_tiers_pct: Number((firstThirdRate * 100).toFixed(1)),
-    cible_pct: target * 100,
+    campagnes_avec_objet_forge_porte_pct: Number((wornRate * 100).toFixed(1)),
+    delai_premier_objet_porte_median: percentile(delays, 0.5),
+    cible_pct: WORN_CRAFT_TARGET * 100,
     statut: status,
   };
 });
@@ -222,8 +209,8 @@ if (reports.length <= 10) {
     etage: report.highestFloor,
     forge: report.forgeCandidate.finalLevel,
     replis_limite_combat: report.combatLimitRetreats,
-    crafts_utiles: ITEM_LEVEL_BANDS.map((band) => (
-      report.forgeCandidate.bands[band].firstUsefulCraftExploration ?? "-"
+    premier_objet_porte: ITEM_LEVEL_BANDS.map((band) => (
+      report.forgeCandidate.bands[band].firstEquippedCraftExploration ?? "-"
     )).join("/"),
   })));
 }

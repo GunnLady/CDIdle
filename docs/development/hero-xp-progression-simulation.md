@@ -5,9 +5,9 @@
 Les tests distinguent deux courbes canoniques complémentaires :
 
 - `xpNeeded(level)` : coût du prochain niveau, modèle
-  `harmonized-level-bands-v2` ;
+  `quick-start-v3` ;
 - `xpGained(floor, source)` : budget attribué par le contenu, modèle
-  `level-aligned-v3`.
+  `level-aligned-v4`.
 
 La première dépend uniquement du niveau du héros, jamais de sa classe ni de
 son tier. La seconde dépend de l'étage et de la source de récompense. Leur
@@ -54,12 +54,10 @@ commande échoue si :
 - les 100 seeds ne sont pas présentes exactement une fois dans chacun des deux
   profils ;
 - une campagne ne bat pas le Roi des Rats ;
-- la médiane d'un profil au Roi sort du niveau `23 à 25` ou de `8 à 12 heures` ;
+- la médiane d'un profil au Roi sort du niveau `23 à 25` ou de `8 à 13 heures` ;
 - le taux global des défis sort de `66,7 % ± 2 points` ;
-- une bande de niveaux sort de l'enveloppe `55 à 80 %` ;
+- une bande de niveaux sort de l'enveloppe `60 à 74 %` ;
 - un type de défi sort de l'enveloppe globale `40 à 95 %` ;
-- la dernière bande n'est pas au moins deux points plus difficile que la
-  première ;
 - le coût médian par niveau ne ralentit pas strictement entre les phases
   1–10, 10–15 et 15–20.
 
@@ -139,23 +137,54 @@ allocation, choix de recette, acceptation, équipement et recyclage. Aucun
 matériau ni plan futur n'est injecté.
 
 Les objectifs bloquants sont : 100 % des campagnes au Roi des Rats, 100 % avec
-Forge 5, au moins 95 % avec un plan évolutif, puis un craft utile dans le
-premier tiers de chaque tranche pour 80 % des campagnes en 1–5 et 90 % dans
-les autres tranches. L'utilité est le gain projeté au niveau requis ; les
-crafts immédiatement équipés sont comptés séparément. Le gestionnaire limite
-ses essais à huit par tranche et se replie d'un étage si une composition
-atteint la limite de 100 tours.
+Forge 4, au moins 95 % avec un plan évolutif, puis un objet forgé porté dans
+chaque tranche de Forge pour 80 % des campagnes. CDI-177 remplace ainsi l'ancienne
+cible « craft utile dans le premier tiers de la tranche » : la Forge sert à
+combler un manque ou à préparer un boss. Le joueur soigneux fabrique jusqu'à dix
+objets par visite tant qu'il peut espérer mieux, l'occasionnel deux.
 
-La validation runtime du 4 septembre 2026 passe les 100 seeds. Les taux de
-craft utile précoce par tranche sont
-100 / 100 / 96 / 94 / 100 / 99 / 100 / 100 %. Les médianes d'achat Forge 1–8
-sont 51 / 140 / 276 / 626 / 1 027 / 1 532 / 2 207 / 2 930 explorations.
-Les jalons héros médians 10 / 20 / 30 / 35 / 40 sont
-261 / 918 / 1 878 / 2 644 / 3 652 explorations. Les trésors donnent 550 plans
-sur 11 642 jets éligibles, soit 4,72 %, et les boss en donnent 29. La médiane
-finale est de 12 plans évolutifs connus.
+## Résultat courant : équilibre global, 100 parties complètes par profil
 
-## Résultat courant : mode normal, 24 parties complètes par profil
+Mesure du 30 décembre 2026, après CDI-177, sans fabrication : 200 parties sur 200
+battent le Roi des Rats. Niveau et heures médians à la première victoire :
+
+| Boss | Optimisé | Moyen |
+|---:|---:|---:|
+| 10 | 13,5 · 2,2 h | 13,75 · 2,6 h |
+| 20 | 17 · 4,1 h | 17,25 · 4,5 h |
+| 30 | 20 · 5,9 h | 20 · 6,6 h |
+| 40 | 22 · 8,0 h | 23 · 8,9 h |
+| 50 | 25 · 10,6 h | 25,25 · 11,6 h |
+
+Défis réussis par bande de niveaux : 62 % (1–9), 68 % (10–14), 68 % (15–19) et
+69 % (20–40).
+
+Deux objectifs ne sont pas atteints :
+
+- `test:xp-tier1` : le joueur moyen bat le Roi au niveau 25,25, pour un maximum
+  de 25.
+- `test:forge-progression`, 100 parties : un objet forgé est porté dans 91 / 69 /
+  95 / 95 % des parties en 1–10 / 11–15 / 16–20 / 21–25. La tranche 11–15 manque
+  la cible de 80 %.
+
+## Après CDI-175 : boss difficiles, 30 parties complètes par profil
+
+Mesure du 30 décembre 2026, après CDI-175 : 60 parties sur 60 battent le Roi des
+Rats, sans refus du serveur. Niveau et heures médians à la première victoire :
+
+| Boss | Optimisé | Moyen |
+|---:|---:|---:|
+| 10 | 12,5 · 2,2 h | 14 · 2,6 h |
+| 20 | 16,75 · 3,8 h | 17,75 · 4,9 h |
+| 30 | 19,75 · 5,4 h | 20,75 · 7,5 h |
+| 40 | 22 · 7,7 h | 23 · 9,9 h |
+| 50 | 24,25 · 9,6 h | 25 · 12,0 h |
+
+La commande échoue encore sur les défis : 74,3 % de réussite au lieu de 66,7 %,
+surtout aux niveaux 1 à 14 (83 à 85 %). Les héros montent plus vite, donc ils
+arrivent plus forts devant les mêmes défis.
+
+## Après CDI-171 : 24 parties complètes par profil
 
 Mesure du 29 décembre 2026, après CDI-171 : 48 parties sur 48 battent le Roi des
 Rats, sans refus du serveur. Niveau et heures médians à la première victoire :
@@ -250,7 +279,9 @@ jackpots de rareté dépassent encore 100 % après le niveau 10.
 ## Autres simulations
 
 `test:xp-simulation` compare les modèles historiques sur des campagnes plus
-courtes et conserve un mode isolé ainsi qu'un mode avec attrition.
+courtes et conserve un mode isolé ainsi qu'un mode avec attrition. Ses groupes
+gardent leur équipement de départ : depuis CDI-175, aucun ne passe le boss de
+l'étage 10, et la simulation le vérifie.
 `test:xp-tier-projection` projette les tiers T2/T3 encore absents ; ses
 résultats ne sont pas une règle runtime et devront être remplacés par une
 simulation autoritaire lorsque leur contenu existera. Avec les ancres finales

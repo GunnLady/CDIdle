@@ -9,16 +9,23 @@ import {
   getItemById,
   rarityRank,
 } from "../../shared/domain/items/items";
-import { FORGE_PROGRESSION_LEVELS } from "../../shared/data/forge-progression";
+import { FORGE_PROGRESSION_LEVELS, getForgeLevelForItemLevel } from "../../shared/data/forge-progression";
 import { UNDERCITY_MAX_FLOOR } from "../../shared/domain/undercity";
 import { resolveAuthoritativeNoviceItemModifiers } from "../../supabase/functions/game-api/novice-stats-authority";
 import type { CanonicalRng } from "../../supabase/functions/game-api/authoritative-rng";
 import { applyTownCommand } from "../../supabase/functions/game-api/town-authority";
-import type { ItemLevelBand } from "./heroXpTier1Campaign";
+import { getForgeBaseRarity } from "../../shared/domain/forge-economy";
+import type { EquipmentStrategy } from "./heroXpTier1Campaign";
 
 export const FORGE_CANDIDATE_ENABLED = process.env.FORGE_CANDIDATE === "1";
-const CRAFT_COOLDOWN_EXPLORATIONS = 8;
-const MAX_CRAFTS_PER_BAND = 8;
+const MIN_RELATIVE_GAIN = 0.01;
+const CRAFT_POLICY: Record<EquipmentStrategy, { craftsPerVisit: number; hopedRarity: CanonicalRarity }> = {
+  optimized: { craftsPerVisit: 10, hopedRarity: "rare" },
+  average: { craftsPerVisit: 2, hopedRarity: "uncommon" },
+};
+const isTooPoor = (error: unknown): boolean => (
+  ["INSUFFICIENT_GOLD", "INSUFFICIENT_MATERIALS"].includes((error as { code?: string }).code ?? "")
+);
 
 /** Levels the normal mode opens; the others wait for the hard mode. */
 export const FORGE_CANDIDATE_LEVELS = FORGE_PROGRESSION_LEVELS.filter((entry) => entry.requiredFloor <= UNDERCITY_MAX_FLOOR).map((entry) => ({
@@ -28,11 +35,11 @@ export const FORGE_CANDIDATE_LEVELS = FORGE_PROGRESSION_LEVELS.filter((entry) =>
   requiredFloor: entry.requiredFloor,
 }));
 
+/** Item levels one forge level opens, such as "11-15". */
+export type ForgeBand = `${number}-${number}`;
+
 export type ForgeCandidateBandResult = {
-  heroEntryExploration?: number;
-  heroExitExploration?: number;
   buildingUpgradeExploration?: number;
-  firstUsefulCraftExploration?: number;
   firstEquippedCraftExploration?: number;
   plansKnownAtUpgrade?: number;
   firstMaterialsAvailableExploration?: number;
@@ -40,7 +47,6 @@ export type ForgeCandidateBandResult = {
   materialBlockedChecks: number;
   recipeBlockedChecks: number;
   crafts: number;
-  usefulCrafts: number;
   equippedCrafts: number;
   rarityOffers: Record<CanonicalRarity, number>;
   rarityAccepted: Record<CanonicalRarity, number>;
@@ -56,16 +62,15 @@ export type ForgeCandidateReport = {
   knownPlans: number;
   knownProgressionPlans: number;
   crafts: number;
-  usefulCrafts: number;
   equippedCrafts: number;
   rejectedRarityOffers: number;
   recycledCrafts: number;
-  bands: Record<ItemLevelBand, ForgeCandidateBandResult>;
+  bands: Record<ForgeBand, ForgeCandidateBandResult>;
 };
 
 export type ForgeCandidateContext = {
   rng: CanonicalRng;
-  lastCraftAttempt: number;
+  strategy: EquipmentStrategy;
   report: ForgeCandidateReport;
 };
 
@@ -85,10 +90,10 @@ const emptyRarityCounters = (): Record<CanonicalRarity, number> => ({
   legendary: 0,
 });
 
-export function createForgeCandidateContext(rng: CanonicalRng): ForgeCandidateContext {
+export function createForgeCandidateContext(rng: CanonicalRng, strategy: EquipmentStrategy): ForgeCandidateContext {
   return {
     rng,
-    lastCraftAttempt: -CRAFT_COOLDOWN_EXPLORATIONS,
+    strategy,
     report: {
       finalLevel: 0,
       buildingUpgrades: 0,
@@ -99,7 +104,6 @@ export function createForgeCandidateContext(rng: CanonicalRng): ForgeCandidateCo
       knownPlans: 0,
       knownProgressionPlans: 0,
       crafts: 0,
-      usefulCrafts: 0,
       equippedCrafts: 0,
       rejectedRarityOffers: 0,
       recycledCrafts: 0,
@@ -107,37 +111,20 @@ export function createForgeCandidateContext(rng: CanonicalRng): ForgeCandidateCo
         `${entry.levelMin}-${entry.levelMax}`,
         {
           crafts: 0,
-          usefulCrafts: 0,
           equippedCrafts: 0,
           materialBlockedChecks: 0,
           recipeBlockedChecks: 0,
           rarityOffers: emptyRarityCounters(),
           rarityAccepted: emptyRarityCounters(),
         },
-      ])) as Record<ItemLevelBand, ForgeCandidateBandResult>,
+      ])) as Record<ForgeBand, ForgeCandidateBandResult>,
     },
   };
 }
 
-function bandForForgeLevel(level: number): ItemLevelBand {
+function bandForForgeLevel(level: number): ForgeBand {
   const definition = FORGE_CANDIDATE_LEVELS[level - 1]!;
-  return `${definition.levelMin}-${definition.levelMax}` as ItemLevelBand;
-}
-
-export function trackForgeCandidateHeroBand(
-  context: ForgeCandidateContext,
-  partyLevel: number,
-  exploration: number,
-): void {
-  const currentBand = bandForForgeLevel(Math.min(FORGE_CANDIDATE_LEVELS.length, Math.floor((Math.max(1, partyLevel) - 1) / 5) + 1));
-  const current = context.report.bands[currentBand];
-  current.heroEntryExploration ??= exploration;
-  for (const definition of FORGE_CANDIDATE_LEVELS) {
-    const band = bandForForgeLevel(definition.level);
-    if (definition.levelMax < partyLevel) {
-      context.report.bands[band].heroExitExploration ??= exploration;
-    }
-  }
+  return `${definition.levelMin}-${definition.levelMax}` as ForgeBand;
 }
 
 /** The city plan buys the forge: this only notes when each level came and what was known then. */
@@ -181,151 +168,101 @@ function createCandidateItem(
   };
 }
 
-function chooseManagedRecipe(
+/** The best known plan for the party, judged at the quality the player hopes for. */
+function chooseRecipe(
   state: CanonicalGameState,
-  forgeLevel: number,
+  itemLevel: number,
+  hopedRarity: CanonicalRarity,
   optimizeEquipment: OptimizeEquipment,
 ): string | null {
-  const definition = FORGE_CANDIDATE_LEVELS[forgeLevel - 1]!;
-  const evaluationRarity: CanonicalRarity = "rare";
   const unlocked = new Set(state.itemBlueprints.filter((entry) => entry.unlocked).map((entry) => entry.itemId));
   let best: { itemId: string; gain: number } | null = null;
   for (const item of ITEM_LIBRARY) {
-    if (!unlocked.has(item.id) || !item.blueprintAvailable || !item.provenances.includes("forge")) continue;
-    const minimum = Math.max(item.levelRange.min, definition.levelMin);
-    const maximum = Math.min(item.levelRange.max, definition.levelMax);
-    if (minimum > maximum) continue;
-    const evaluationLevel = Math.round((minimum + maximum) / 2);
-    const instance = createCandidateItem(
-      item.id,
-      evaluationLevel,
-      maxRarity(item.minimumRarity, evaluationRarity),
-      `candidate:preview:${item.id}`,
-    );
-    const projectedState = {
-      ...state,
-      heroes: state.heroes.map((hero) => ({ ...hero, level: Math.max(hero.level, evaluationLevel) })),
-      storedItems: [...state.storedItems, instance],
-    };
-    const evaluated = optimizeEquipment(
-      projectedState,
-      [instance.instanceId],
-    );
-    const gain = evaluated.gains.reduce((sum, entry) => sum + entry.absolute, 0);
-    if (gain > 0.01 && (!best || gain > best.gain)) best = { itemId: item.id, gain };
+    if (!unlocked.has(item.id) || item.powerModelId !== "level-bands-v1" || !item.blueprintAvailable) continue;
+    const instance = createCandidateItem(item.id, itemLevel, maxRarity(item.minimumRarity, hopedRarity), `candidate:preview:${item.id}`);
+    const gain = optimizeEquipment({ ...state, storedItems: [...state.storedItems, instance] }, [instance.instanceId])
+      .gains.reduce((sum, entry) => sum + entry.relative, 0);
+    if (gain > MIN_RELATIVE_GAIN && (!best || gain > best.gain)) best = { itemId: item.id, gain };
   }
   return best?.itemId ?? null;
 }
 
-function attemptManagedCraft(
+/** One craft with the real orders: null when gold or materials run out. */
+function craftOnce(
+  source: CanonicalGameState,
+  recipeId: string,
+  heroId: string,
+  commandId: string,
+): { state: CanonicalGameState; instanceId: string; offered: CanonicalRarity; accepted: CanonicalRarity } | null {
+  let state: CanonicalGameState;
+  try {
+    state = applyTownCommand(source, { type: "forge.start", recipeId, heroId, commandId }).state;
+  } catch (error) {
+    if (isTooPoor(error)) return null;
+    throw error;
+  }
+  const { previewId, offeredRarity: offered, itemLevel } = state.pendingForge!;
+  const model = getItemById(recipeId)!;
+  const base = getForgeBaseRarity(model.minimumRarity, itemLevel);
+  const finalize = (acceptUpgrade: boolean) => applyTownCommand(state, {
+    type: "forge.finalize",
+    previewId,
+    acceptUpgrade,
+    ...(acceptUpgrade ? { chosenModifierStat: model.itemType === "weapon" ? "physicalDamage" : "maxHp" } : {}),
+  }).state;
+  const instanceId = `item:forge:${previewId}`;
+  if (rarityRank(offered) > rarityRank(base)) {
+    try {
+      return { state: finalize(true), instanceId, offered, accepted: offered };
+    } catch (error) {
+      if (!isTooPoor(error)) throw error;
+    }
+  }
+  return { state: finalize(false), instanceId, offered, accepted: base };
+}
+
+/** The careful player crafts again for a better quality, the casual one stops after two. */
+function craftInTown(
   source: CanonicalGameState,
   context: ForgeCandidateContext,
   exploration: number,
   optimizeEquipment: OptimizeEquipment,
 ): CanonicalGameState {
-  if (exploration - context.lastCraftAttempt < CRAFT_COOLDOWN_EXPLORATIONS) return source;
-  const forgeLevel = Math.max(0, Math.min(FORGE_CANDIDATE_LEVELS.length, Number(source.buildings.forge ?? 0)));
+  const forgeLevel = Math.min(FORGE_CANDIDATE_LEVELS.length, Number(source.buildings.forge ?? 0));
   if (forgeLevel === 0) return source;
-  const minimumHeroLevel = Math.min(...source.heroes.map((hero) => hero.level));
-  const heroBandLevel = Math.max(1, Math.min(FORGE_CANDIDATE_LEVELS.length, Math.floor((minimumHeroLevel - 1) / 5) + 1));
-  const craftBandLevel = Math.min(forgeLevel, heroBandLevel);
-  const band = bandForForgeLevel(craftBandLevel);
-  const bandReport = context.report.bands[band];
-  if (bandReport.usefulCrafts > 0) return source;
-  if (bandReport.crafts >= MAX_CRAFTS_PER_BAND) return source;
-  const recipeId = chooseManagedRecipe(source, craftBandLevel, optimizeEquipment);
-  if (!recipeId) {
-    bandReport.recipeBlockedChecks += 1;
-    return source;
-  }
-  bandReport.firstRecipeAvailableExploration ??= exploration;
-  context.lastCraftAttempt = exploration;
-  const model = getItemById(recipeId)!;
-  let started: CanonicalGameState;
-  try {
-    started = applyTownCommand(source, {
-      type: "forge.start",
-      recipeId,
-      levelBandMin: FORGE_CANDIDATE_LEVELS[craftBandLevel - 1]!.levelMin,
-      commandId: `candidate-${context.rng.snapshot().seed}-${exploration}`,
-    }).state;
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("insufficient forge materials")) {
+  const lowest = [...source.heroes].sort((left, right) => left.level - right.level)[0]!;
+  const itemLevel = Math.min(FORGE_CANDIDATE_LEVELS[forgeLevel - 1]!.levelMax, lowest.level);
+  const bandReport = context.report.bands[bandForForgeLevel(getForgeLevelForItemLevel(itemLevel))];
+  const policy = CRAFT_POLICY[context.strategy];
+  let state = source;
+  for (let index = 0; index < policy.craftsPerVisit; index += 1) {
+    const recipeId = chooseRecipe(state, itemLevel, policy.hopedRarity, optimizeEquipment);
+    if (!recipeId) {
+      bandReport.recipeBlockedChecks += 1;
+      break;
+    }
+    bandReport.firstRecipeAvailableExploration ??= exploration;
+    const commandId = `candidate-${context.rng.snapshot().seed}-${exploration}-${index}`;
+    const crafted = craftOnce(state, recipeId, lowest.id, commandId);
+    if (!crafted) {
       bandReport.materialBlockedChecks += 1;
-      return source;
+      break;
     }
-    throw error;
-  }
-  bandReport.firstMaterialsAvailableExploration ??= exploration;
-  const pending = started.pendingForge!;
-  const itemLevel = pending.itemLevel;
-  const offeredRarity = pending.offeredRarity;
-  bandReport.rarityOffers[offeredRarity] += 1;
-  let state = started;
-  let acceptedRarity: CanonicalRarity = model.minimumRarity;
-  if (rarityRank(offeredRarity) > rarityRank(model.minimumRarity)) {
-    const chosenModifierStat = model.itemType === "weapon" ? "physicalDamage" : "maxHp";
-    try {
-      state = applyTownCommand(state, {
-        type: "forge.finalize",
-        previewId: pending.previewId,
-        acceptUpgrade: true,
-        chosenModifierStat,
-      }).state;
-      acceptedRarity = offeredRarity;
-    } catch (error) {
-      if (!(error instanceof Error) || !error.message.includes("insufficient forge materials")) throw error;
-      context.report.rejectedRarityOffers += 1;
-      state = applyTownCommand(state, {
-        type: "forge.finalize",
-        previewId: pending.previewId,
-        acceptUpgrade: false,
-      }).state;
-    }
-  } else {
-    state = applyTownCommand(state, {
-      type: "forge.finalize",
-      previewId: pending.previewId,
-      acceptUpgrade: false,
-    }).state;
-  }
-  bandReport.rarityAccepted[acceptedRarity] += 1;
-  const instance = state.storedItems.find((entry) => entry.instanceId === `item:forge:${pending.previewId}`)!;
-  const projected = optimizeEquipment(
-    {
-      ...state,
-      heroes: state.heroes.map((hero) => ({ ...hero, level: Math.max(hero.level, itemLevel) })),
-    },
-    [instance.instanceId],
-  );
-  const optimized = optimizeEquipment(
-    state,
-    [instance.instanceId],
-  );
-  state = optimized.state;
-  const useful = projected.gains.some((gain) => gain.absolute > 0.01);
-  const equipped = optimized.gains.some((gain) => gain.absolute > 0.01);
-  context.report.crafts += 1;
-  context.report.bands[band].crafts += 1;
-  if (useful) {
-    context.report.usefulCrafts += 1;
-    context.report.bands[band].usefulCrafts += 1;
-    context.report.bands[band].firstUsefulCraftExploration ??= exploration;
-  }
-  if (equipped) {
-    context.report.equippedCrafts += 1;
-    context.report.bands[band].equippedCrafts += 1;
-    context.report.bands[band].firstEquippedCraftExploration ??= exploration;
-  }
-  if (!useful) {
-    try {
-      state = applyTownCommand(state, {
-        type: "inventory.recycle",
-        instanceId: instance.instanceId,
-      }).state;
+    bandReport.firstMaterialsAvailableExploration ??= exploration;
+    bandReport.rarityOffers[crafted.offered] += 1;
+    bandReport.rarityAccepted[crafted.accepted] += 1;
+    context.report.crafts += 1;
+    bandReport.crafts += 1;
+    if (crafted.accepted !== crafted.offered) context.report.rejectedRarityOffers += 1;
+    const worn = optimizeEquipment(crafted.state, [crafted.instanceId]);
+    state = worn.state;
+    if (worn.gains.length > 0) {
+      context.report.equippedCrafts += 1;
+      bandReport.equippedCrafts += 1;
+      bandReport.firstEquippedCraftExploration ??= exploration;
+    } else {
+      state = applyTownCommand(state, { type: "inventory.recycle", instanceId: crafted.instanceId }).state;
       context.report.recycledCrafts += 1;
-    } catch {
-      // A crafted item that was equipped or otherwise consumed is not recyclable.
     }
   }
   return state;
@@ -358,21 +295,11 @@ export function visitForge(
   optimizeEquipment: OptimizeEquipment,
 ): CanonicalGameState {
   recordForgeLevels(source, context, exploration);
-  const state = attemptManagedCraft(source, context, exploration, optimizeEquipment);
+  const state = craftInTown(source, context, exploration, optimizeEquipment);
   const unlocked = state.itemBlueprints.filter((entry) => entry.unlocked);
   context.report.knownPlans = unlocked.length;
   context.report.knownProgressionPlans = unlocked.filter((entry) => (
     getItemById(entry.itemId)?.powerModelId === "level-bands-v1"
   )).length;
   return state;
-}
-
-export function finalizeForgeCandidateReport(
-  context: ForgeCandidateContext,
-  exploration: number,
-): ForgeCandidateReport {
-  for (const band of Object.values(context.report.bands)) {
-    if (band.heroEntryExploration !== undefined) band.heroExitExploration ??= exploration;
-  }
-  return context.report;
 }

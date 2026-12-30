@@ -67,7 +67,7 @@ function nextPurchase(state: State): Purchase | null {
   const band = Math.min(8, Math.floor((Math.min(...state.heroes.map((hero) => hero.level)) - 1) / 5) + 1);
   const wanted: Array<[string, number]> = [
     ["ferme", 1], ["scierie", 1], ["habitation", 3], ["carriere", 1], ["mine", 1], ["guilde", 1],
-    ["recruit", 3], ["caserne", 1], ["temple", 1], ["guilde", 2], ["recruit", 4], ["academie", 1], ["lair", 1], ["forge", 1],
+    ["recruit", 3], ["guilde", 2], ["recruit", 4], ["forge", 1], ["caserne", 1], ["temple", 1], ["academie", 1], ["lair", 1],
     ["forge", band], ["habitation", Math.min(10, band + 2)], ["ferme", band], ["scierie", band], ["carriere", band], ["mine", band],
     ["maison_chef", Math.ceil(band / 2)],
   ];

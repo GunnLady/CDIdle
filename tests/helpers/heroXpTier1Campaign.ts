@@ -33,10 +33,8 @@ import { UNDERCITY_DUNGEON_ID, UNDERCITY_MAX_FLOOR } from "../../shared/domain/u
 import {
   FORGE_CANDIDATE_ENABLED,
   createForgeCandidateContext,
-  finalizeForgeCandidateReport,
   visitForge,
   recordForgeLoot,
-  trackForgeCandidateHeroBand,
   type ForgeCandidateReport,
 } from "./forgeProgressionCandidate";
 
@@ -299,6 +297,7 @@ export function runNormalModeCampaign(profile: RewardProfile, seed: number): Lon
   let state = startNewGame(seed);
   const forgeContext = createForgeCandidateContext(
     restoreCanonicalRng(initialCanonicalRngState((seed ^ 0x464f5247) >>> 0)),
+    profile.equipmentStrategy,
   );
   const clock = createPlayerClock();
   let itemsSinceTown = 0;
@@ -397,11 +396,6 @@ export function runNormalModeCampaign(profile: RewardProfile, seed: number): Lon
   };
 
   while (!report.majorBossFirstWins[UNDERCITY_MAX_FLOOR] && report.explorations < MAX_EXPLORATIONS) {
-    trackForgeCandidateHeroBand(
-      forgeContext,
-      Math.min(...state.heroes.map((hero) => hero.level)),
-      report.explorations,
-    );
     // The careful player keeps the city open beside the dungeon, the casual one sees it between two expeditions.
     if (isInTown(state) || profile.equipmentStrategy === "optimized") {
       state = manageCity(state);
@@ -629,7 +623,7 @@ export function runNormalModeCampaign(profile: RewardProfile, seed: number): Lon
   report.finalLevels = (state.heroes ?? []).map((hero) => hero.level);
   report.finalClasses = (state.heroes ?? []).map((hero) => hero.classType);
   if (FORGE_CANDIDATE_ENABLED) {
-    report.forgeCandidate = finalizeForgeCandidateReport(forgeContext, report.explorations);
+    report.forgeCandidate = forgeContext.report;
   }
   return report;
 }
